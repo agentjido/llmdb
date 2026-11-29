@@ -16,6 +16,7 @@ defmodule LLMDB.Loader do
     Merge,
     Model,
     Packaged,
+    Prepared,
     Pricing,
     Provider,
     Runtime,
@@ -212,17 +213,7 @@ defmodule LLMDB.Loader do
     with {:ok, base} <- load_base(opts, :filters),
          filtered_models <- Engine.apply_filters(base.models, base.runtime.filters),
          :ok <- validate_not_empty(filtered_models, base.runtime) do
-      snapshot =
-        build_snapshot(
-          base.providers,
-          filtered_models,
-          base.models,
-          base.runtime,
-          base.generated_at,
-          base.source_snapshot_id
-        )
-
-      {:ok, defer(snapshot, base.deferred, opts)}
+      {:ok, base |> build_snapshot(filtered_models) |> defer(base.deferred, opts)}
     end
   end
 
@@ -232,7 +223,7 @@ defmodule LLMDB.Loader do
   # `:filters` for those the allow and deny rules can let through, or
   # `{:except, ids}` for all but those.
   defp load_base(opts, selection) do
-    with {:ok, {providers, models, generated_at, source_snapshot_id, deferred}} <-
+    with {:ok, {providers, models, generated_at, source_snapshot_id, deferred, prepared}} <-
            load_packaged(opts, selection),
          runtime <- Runtime.compile(opts ++ [provider_ids: Enum.map(providers, & &1.id)]),
          {providers2, models2} <- merge_custom({providers, models}, runtime.custom),
@@ -247,7 +238,8 @@ defmodule LLMDB.Loader do
          runtime: runtime,
          generated_at: generated_at,
          source_snapshot_id: source_snapshot_id,
-         deferred: deferred
+         deferred: deferred,
+         prepared: prepared
        }}
     end
   end
@@ -403,17 +395,94 @@ defmodule LLMDB.Loader do
   defp load_packaged(opts, selection) do
     source = snapshot_source(opts)
 
-    case load_slices(source, opts, selection) do
-      {:ok, loaded} ->
-        {:ok, loaded}
-
-      :whole ->
-        with {:ok, snapshot} <- load_snapshot_document(source),
-             {:ok, {providers, models, generated_at, snapshot_id}} <-
-               deserialize_snapshot_document(snapshot) do
-          {:ok, {providers, models, generated_at, snapshot_id, []}}
-        end
+    with :read <- load_prepared(source, opts, selection),
+         :whole <- load_slices(source, opts, selection),
+         {:ok, snapshot} <- load_snapshot_document(source),
+         {:ok, {providers, models, generated_at, snapshot_id}} <-
+           deserialize_snapshot_document(snapshot) do
+      {:ok, {providers, models, generated_at, snapshot_id, [], nil}}
     end
+  end
+
+  # The packaged snapshot's structs as the `llm_db_prepared` compiler wrote
+  # them (`LLMDB.Prepared`): the output of reading the snapshot, so nothing is
+  # decoded or validated here, and only the providers the selection takes are
+  # read from disk. `:read` when there are no current prepared files, or any
+  # of them doesn't read: the snapshot is read instead.
+  defp load_prepared(:packaged, opts, selection) do
+    with true <- Prepared.enabled?(),
+         policy when policy in [:strict, :warn, :off] <- integrity_policy(),
+         {:ok, manifest} <- Prepared.open(policy) do
+      read_prepared(manifest, policy, opts, selection)
+    else
+      _other -> :read
+    end
+  rescue
+    _error -> :read
+  catch
+    :read -> :read
+  end
+
+  defp load_prepared(_source, _opts, _selection), do: :read
+
+  defp read_prepared(manifest, policy, opts, selection) do
+    read? = selector(selection, opts, Enum.map(manifest.providers, & &1.id))
+
+    entries =
+      Enum.map(manifest.providers, fn provider ->
+        {provider,
+         if(read?.(provider.id),
+           do: prepared_models(manifest, provider.id, policy),
+           else: :deferred
+         )}
+      end)
+
+    {:ok,
+     {manifest.providers, Enum.flat_map(entries, &read_models/1), manifest.source.generated_at,
+      manifest.source.snapshot_id, for({provider, :deferred} <- entries, do: provider.id),
+      manifest.source.sha256}}
+  end
+
+  defp prepared_models(manifest, provider, policy) do
+    case Prepared.models(manifest, provider, policy) do
+      {:ok, models} -> models
+      :error -> throw(:read)
+    end
+  end
+
+  # The packaged snapshot read and checked under the strict policy, with its
+  # bytes: what `LLMDB.Prepared.build/2` writes down.
+  @doc false
+  @spec __read_packaged__() ::
+          {:ok, binary(), {[Provider.t()], [Model.t()], String.t() | nil, String.t() | nil}}
+          | {:error, term()}
+  def __read_packaged__ do
+    with {:ok, content} <- packaged_content(),
+         {:ok, slices} <- open_slices(content),
+         {:ok, {providers, models, generated_at, snapshot_id, [], nil}} <-
+           read_all_slices(slices) do
+      {:ok, content, {providers, models, generated_at, snapshot_id}}
+    end
+  end
+
+  # A compile-embedded snapshot has no file to read.
+  defp packaged_content do
+    case Packaged.read() do
+      {:ok, content} -> {:ok, content}
+      _no_file -> {:error, :no_packaged_file}
+    end
+  end
+
+  defp open_slices(content) do
+    with :unsupported <- Slices.open(content), do: {:error, :unsupported_snapshot}
+  end
+
+  defp read_all_slices(slices) do
+    read_slices(slices, :strict, [], {:except, []})
+  rescue
+    error -> {:error, error}
+  catch
+    :whole -> {:error, :invalid_snapshot}
   end
 
   # A source that is JSON bytes on disk is read one provider at a time
@@ -462,7 +531,7 @@ defmodule LLMDB.Loader do
     {:ok,
      {Enum.map(entries, &elem(&1, 0)), Enum.flat_map(entries, &read_models/1),
       slices.header["generated_at"], snapshot_snapshot_id(slices.header),
-      for({provider, :deferred} <- entries, do: provider.id)}}
+      for({provider, :deferred} <- entries, do: provider.id), nil}}
   end
 
   # Each provider is decoded, digested and turned into structs in a process of
@@ -796,25 +865,45 @@ defmodule LLMDB.Loader do
     models
   end
 
-  defp build_snapshot(
-         providers,
-         filtered_models,
-         base_models,
-         runtime,
-         generated_at,
-         source_snapshot_id
-       ) do
-    Catalog.build(providers, filtered_models, base_models,
-      filters: runtime.filters,
-      prefer: runtime.prefer,
-      source_generated_at: generated_at,
-      source_snapshot_id: source_snapshot_id,
+  defp build_snapshot(base, filtered_models) do
+    source = %{
+      source_generated_at: base.generated_at,
+      source_snapshot_id: base.source_snapshot_id
+    }
+
+    Catalog.build(base.providers, filtered_models, base.models,
+      filters: base.runtime.filters,
+      prefer: base.runtime.prefer,
+      source_generated_at: base.generated_at,
+      source_snapshot_id: base.source_snapshot_id,
       loaded_at: DateTime.utc_now() |> DateTime.to_iso8601(),
-      digest:
-        compute_digest(providers, base_models, runtime, %{
-          source_generated_at: generated_at,
-          source_snapshot_id: source_snapshot_id
-        })
+      digest: digest(base, source)
+    )
+  end
+
+  defp digest(%{prepared: nil} = base, source) do
+    compute_digest(base.providers, base.models, base.runtime, source)
+  end
+
+  # Prepared structs are the packaged file's, and the file is named by the
+  # SHA-256 the load checked: with the providers read, the custom overlay, the
+  # filters and the code's version that says what the catalog holds, without
+  # hashing eleven thousand models to say it again.
+  defp digest(%{prepared: content_sha256} = base, source) do
+    read = base.providers |> Enum.map(& &1.id) |> Kernel.--(base.deferred) |> Enum.sort()
+
+    Digest.sha256(
+      %{
+        version: 3,
+        content: content_sha256,
+        code: Prepared.version(),
+        read: read,
+        custom: base.runtime.custom,
+        filters: base.runtime.filters,
+        prefer: base.runtime.prefer,
+        source: source
+      },
+      &__digest_node__/1
     )
   end
 

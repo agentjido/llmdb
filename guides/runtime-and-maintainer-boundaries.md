@@ -27,6 +27,7 @@ Runtime implementation modules are internal even though they remain shipped:
 | LLMDB.Generated.ProviderRegistry, LLMDB.Generated.ProviderRegistry.Source, LLMDB.Generated.ValidModalities | Generated bounded decode registries and fail-closed trusted snapshot compiler input |
 | LLMDB.Snapshot.ReleaseStore, LLMDB.Snapshot.Sparse | Shared remote snapshot/history transport and schema-v2 sparse wire codec used by configured runtime readers and maintainer tasks |
 | LLMDB.Snapshot.Slices | Reads a snapshot's JSON one provider at a time for the runtime loader |
+| LLMDB.Prepared | The packaged snapshot's structs written at compile time and read by the runtime loader |
 
 The internal module layout and raw map/index shapes are not compatibility
 contracts. Consumers should enter through `LLMDB`, `LLMDB.History`, or the
@@ -40,6 +41,7 @@ module it currently calls:
 | Task | Ownership |
 | --- | --- |
 | `mix llm_db.models` | Read-only catalog inspection |
+| `mix compile.llm_db_prepared` | Compiler step, run by `mix compile`: prepares the packaged snapshot's structs for the runtime loader |
 | `mix llm_db.install` | Optional Igniter-based consumer installation |
 | `mix llm_db.snapshot.fetch` | Fetch/install a published snapshot |
 | `mix llm_db.pull` | Maintainer-only upstream synchronization and the sole automatic dotenv boundary |
@@ -50,7 +52,7 @@ module it currently calls:
 | `mix llm_db.history.rebuild`, `mix llm_db.history.sync`, `mix llm_db.history.check` | Published history maintenance |
 | `mix llm_db.version` | Maintainer-only CalVer bump |
 
-The corresponding task modules are `Mix.Tasks.LlmDb.Build`,
+The corresponding task modules are `Mix.Tasks.Compile.LlmDbPrepared`, `Mix.Tasks.LlmDb.Build`,
 `Mix.Tasks.LlmDb.History.Backfill`, `Mix.Tasks.LlmDb.History.Check`,
 `Mix.Tasks.LlmDb.History.MigrateGit`, `Mix.Tasks.LlmDb.History.Rebuild`,
 `Mix.Tasks.LlmDb.History.Sync`, `Mix.Tasks.LlmDb.Install`,

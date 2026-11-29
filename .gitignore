@@ -17,6 +17,9 @@
 /priv/llm_db/history/state.json
 /priv/llm_db/history/.incremental-transaction/
 
+# Written when the library is compiled (mix compile.llm_db_prepared).
+/priv/llm_db/prepared/
+
 # If the VM crashes, it generates a dump, let's ignore it too.
 erl_crash.dump
 

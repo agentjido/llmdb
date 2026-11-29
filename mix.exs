@@ -16,6 +16,8 @@ defmodule LLMDB.MixProject do
       description: @description,
       package: package(),
       elixirc_paths: elixirc_paths(Mix.env()),
+      # Writes the packaged snapshot's structs to priv/llm_db/prepared.
+      compilers: Mix.compilers() ++ [:llm_db_prepared],
       test_coverage: [summary: [threshold: 50]],
 
       # Dialyzer configuration

@@ -64,6 +64,27 @@ would; an invalid snapshot reports that reader's error.
 
 Set `config :llm_db, slice_loading: false` to read every source whole.
 
+### Prepared structs
+
+Reading the packaged snapshot does the same work at every boot: decode the
+JSON, check it against its snapshot ID, validate every provider and model into
+structs. The `llm_db_prepared` compiler step does it once, when `llm_db` is
+compiled, and writes the structs to `priv/llm_db/prepared`, one file per
+provider, where a release carries them with the rest of `priv`. A load then
+reads the files of the providers it needs and nothing else.
+
+The files are used only while they are current: the packaged snapshot still
+has the size and SHA-256 they were prepared from, the library is the version
+and the code that prepared them, and each file matches the SHA-256 recorded
+for it. Otherwise, or for any other snapshot source, the snapshot is read as
+described above. The catalog is the same either way, except that
+`meta.digest` names a catalog loaded from prepared structs by the packaged
+file's hash and the load's options, not by a hash of its models.
+
+`integrity_policy: :off` skips the SHA-256 comparisons. Set
+`config :llm_db, prepared: false` to neither write nor read the files; they
+are also left alone under `compile_embed: true`.
+
 ## Configuration Model
 
 ### Keys

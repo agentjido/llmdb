@@ -10,6 +10,8 @@ defmodule LLMDB.LoaderSlicesTest do
 
   setup do
     original = Application.get_all_env(:llm_db)
+    # The packaged snapshot is read here, not its prepared structs.
+    Application.put_env(:llm_db, :prepared, false)
 
     on_exit(fn ->
       for {key, _value} <- Application.get_all_env(:llm_db),
