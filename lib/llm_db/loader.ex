@@ -11,6 +11,7 @@ defmodule LLMDB.Loader do
 
   alias LLMDB.{
     Catalog,
+    Digest,
     Engine,
     Merge,
     Model,
@@ -292,17 +293,47 @@ defmodule LLMDB.Loader do
       source: source_metadata
     }
 
-    semantic_catalog
-    |> canonical_digest_term()
-    |> :erlang.term_to_binary()
-    |> then(&:crypto.hash(:sha256, &1))
-    |> Base.encode16(case: :lower)
+    Digest.sha256(semantic_catalog, &__digest_node__/1)
   end
 
-  # Encode maps as sorted entries so digest stability does not depend on the
-  # OTP 24.1+ `:deterministic` option or on a map's internal representation.
-  # Tagged composite values preserve distinctions between maps, lists, and
-  # tuples while recursively removing VM-specific representation details.
+  # The canonical form `compute_digest/4` hashes (`LLMDB.Digest`). Maps become
+  # sorted entries so digest stability does not depend on the OTP 24.1+
+  # `:deterministic` option or on a map's internal representation; tagged
+  # composite values preserve distinctions between maps, lists and tuples while
+  # removing VM-specific representation details. A wide map, list or tuple is
+  # walked node by node, its map keys canonicalized eagerly (keys are small);
+  # anything else is canonicalized whole.
+  @doc false
+  @spec __digest_node__(term(), non_neg_integer()) ::
+          {:leaf, term()}
+          | {:map, :llm_db_digest_map, [{term(), term()}]}
+          | {:items, :llm_db_digest_list | :llm_db_digest_tuple, list()}
+  def __digest_node__(term, fanout \\ Digest.fanout()) do
+    cond do
+      is_struct(term, Regex) ->
+        {:leaf, canonical_digest_term(term)}
+
+      is_map(term) and Digest.large?(term, fanout) ->
+        {:map, :llm_db_digest_map, digest_entries(term)}
+
+      is_list(term) and Digest.large?(term, fanout) ->
+        {:items, :llm_db_digest_list, term}
+
+      is_tuple(term) and Digest.large?(term, fanout) ->
+        {:items, :llm_db_digest_tuple, Tuple.to_list(term)}
+
+      true ->
+        {:leaf, canonical_digest_term(term)}
+    end
+  end
+
+  defp digest_entries(map) do
+    map
+    |> Map.to_list()
+    |> Enum.map(fn {key, value} -> {canonical_digest_term(key), value} end)
+    |> Enum.sort_by(fn {key, _value} -> :erlang.term_to_binary(key) end)
+  end
+
   defp canonical_digest_term(%Regex{source: source, opts: opts}) do
     {:llm_db_digest_regex, source, canonical_digest_term(opts)}
   end
