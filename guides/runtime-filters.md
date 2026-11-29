@@ -10,7 +10,7 @@ LLMDB separates build-time and load-time concerns:
 - **Load-time** (LLMDB.load): Applies filters and builds indexes
 - **Runtime** (Runtime.apply): Updates filters dynamically without reload
 
-The `base_models` list stored in the snapshot enables widening filters later without rebuilding from sources.
+The `base_models` list stored in the snapshot enables widening filters later without rebuilding from sources. It holds the models of every provider the load read; see [What a load reads](#what-a-load-reads).
 
 ## Initialization
 
@@ -39,6 +39,30 @@ end
 With strict integrity checking, an invalid snapshot fails this explicit preload
 with `{:error, reason}`. Without a preload, it raises `LLMDB.LoadError` on the
 first query.
+
+## What a load reads
+
+A snapshot that is JSON on disk (the packaged file, or a `{:file, path}`
+source) is read one provider at a time. Each provider is decoded, checked
+against the snapshot ID and turned into structs before the next is decoded, so
+the document is never held decoded as a whole.
+
+A provider none of whose models the filters can let through (it is absent from
+a non-empty `allow`, allowed with `[]`, or denied with `:all`) is still checked
+against the snapshot ID, and its provider record is still loaded, but its
+models are not turned into structs. `base_models` then holds the models of the
+providers that were read, and the catalog carries the list of the ones that
+were not. `Runtime.apply/2` reads the source again for any of those a new
+filter widens onto, so widening works as before; it costs a read of the source
+at that moment instead of memory for the life of the VM.
+
+With `allow: :all` every provider is read and the catalog is the one a
+whole-document load builds. Snapshots in other shapes (the sparse schema, the
+older list format, a compile-embedded or release source) are read whole, as is
+any source this reader doesn't accept exactly as the whole-document reader
+would; an invalid snapshot reports that reader's error.
+
+Set `config :llm_db, slice_loading: false` to read every source whole.
 
 ## Configuration Model
 
@@ -191,7 +215,7 @@ LLMDB.Store.put!(updated_snapshot)
 The `Runtime.apply/2` function:
 - Recompiles filters and reapplies to `base_models`
 - Rebuilds indexes (models_by_key, aliases_by_key, models_by_provider)
-- Enables filter widening because it uses the full `base_models` list
+- Enables filter widening because it uses the `base_models` list, reading the snapshot source again for any provider the load left out (see [What a load reads](#what-a-load-reads))
 - Returns `{:ok, snapshot}` or `{:error, reason}`
 
 ## Runtime Overrides
@@ -340,7 +364,8 @@ snapshot = LLMDB.Store.snapshot()
   filter: %{allow: %{anthropic: ["claude-3-*"]}, deny: %{}}
 })
 LLMDB.Store.put!(snapshot)
-#=> All Claude 3 models now visible (pulled from base_models)
+#=> All Claude 3 models now visible (pulled from base_models; a provider the
+#   first load left out is read from the source)
 ```
 
 ## Edge Cases

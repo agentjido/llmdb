@@ -81,7 +81,18 @@ defmodule LLMDB.Packaged do
     """
     @spec snapshot() :: map() | nil
     def snapshot, do: unwrap_snapshot(load())
+
+    # The snapshot was decoded at compile time: there are no bytes to read.
+    @doc false
+    @spec read() :: :error
+    def read, do: :error
   else
+    # The packaged file's bytes, for a reader that takes them a provider at a
+    # time (`LLMDB.Snapshot.Slices`).
+    @doc false
+    @spec read() :: {:ok, binary()} | {:error, File.posix()}
+    def read, do: File.read(snapshot_path())
+
     @doc false
     @spec load() :: {:ok, map()} | {:error, term()}
     def load do

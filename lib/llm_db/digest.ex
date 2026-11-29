@@ -50,11 +50,56 @@ defmodule LLMDB.Digest do
           (term() ->
              {:leaf, term()} | {:map, atom(), [{term(), term()}]} | {:items, atom(), list()})
 
+  @typedoc "A digest in progress: the hash, the bytes not yet fed to it, and their size."
+  @opaque state :: {:crypto.hash_state(), iodata(), non_neg_integer()}
+
   @doc "Lowercase hex SHA-256 of the external term format of `term`'s canonical form."
   @spec sha256(term(), node_fun()) :: String.t()
   def sha256(term, node_fun) when is_function(node_fun, 1) do
-    {hash, buffer, _size} = walk(term, node_fun, {:crypto.hash_init(:sha256), [<<@version>>], 1})
+    init() |> feed(term, node_fun) |> final()
+  end
 
+  # The same digest, driven from outside: a caller that holds a document in
+  # pieces (`LLMDB.Snapshot.Slices`) opens the canonical maps itself and feeds
+  # each value as it has it, so no more than one piece is ever decoded.
+  #
+  #     init()
+  #     |> open(:map, 2)
+  #     |> key("a") |> feed(a, node_fun)
+  #     |> key("b") |> feed(b, node_fun)
+  #     |> close()
+  #     |> final()
+  #
+  # hashes what `sha256(%{"a" => a, "b" => b}, node_fun)` hashes, for a node
+  # function whose maps are `{:map, entries}` sorted by key.
+
+  @doc "Starts a digest."
+  @spec init() :: state()
+  def init, do: {:crypto.hash_init(:sha256), [<<@version>>], 1}
+
+  @doc "Feeds one term's canonical form."
+  @spec feed(state(), term(), node_fun()) :: state()
+  def feed(state, term, node_fun) when is_function(node_fun, 1), do: walk(term, node_fun, state)
+
+  @doc "Opens the canonical `{tag, entries}` of a map with `count` entries, each then given by `key/2` and a value."
+  @spec open(state(), atom(), non_neg_integer()) :: state()
+  def open(state, tag, 0), do: push(state, tagged_pair_header(tag))
+
+  def open(state, tag, count) when is_integer(count) and count > 0 do
+    push(state, [tagged_pair_header(tag), <<@list_ext, count::32>>])
+  end
+
+  @doc "Opens one `{key, value}` entry; the key is canonical already, and the value follows."
+  @spec key(state(), term()) :: state()
+  def key(state, key), do: push(state, [<<@small_tuple_ext, 2>>, encoding(key)])
+
+  @doc "Closes the entries `open/3` opened."
+  @spec close(state()) :: state()
+  def close(state), do: push(state, <<@nil_ext>>)
+
+  @doc "The digest of everything fed, as lowercase hex."
+  @spec final(state()) :: String.t()
+  def final({hash, buffer, _size}) do
     hash
     |> :crypto.hash_update(buffer)
     |> :crypto.hash_final()

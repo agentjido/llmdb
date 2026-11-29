@@ -297,6 +297,14 @@ defmodule LLMDB.Runtime do
       )
     end
 
+    with {:ok, snapshot} <- read_deferred(snapshot, compiled_filters) do
+      refilter(snapshot, filter, compiled_filters)
+    end
+  end
+
+  defp refilter(snapshot, filter, compiled_filters) do
+    alias LLMDB.Engine
+
     # Use base_models to enable filter widening, fall back to current models
     all_models = Map.get(snapshot, :base_models, Map.values(snapshot.models) |> List.flatten())
     filtered_models = Engine.apply_filters(all_models, compiled_filters)
@@ -314,6 +322,36 @@ defmodule LLMDB.Runtime do
       updated_snapshot = Catalog.with_runtime_view(snapshot, filtered_models, compiled_filters)
 
       {:ok, updated_snapshot}
+    end
+  end
+
+  # A load reads only the providers its own filters could let through
+  # (`LLMDB.Loader`), and marks the catalog with the ones it left. A filter
+  # that widens onto any of them has the source read again for those, so
+  # `base_models` covers everything the new filter can reach.
+  defp read_deferred(snapshot, compiled_filters) do
+    alias LLMDB.Engine
+
+    with %{providers: deferred} = mark <- Map.get(snapshot, :__llm_db_deferred__),
+         [_ | _] = needed <- Enum.filter(deferred, &Engine.provider_passes?(&1, compiled_filters)) do
+      # Avoid a compile-time Runtime -> Loader edge: Loader already depends on
+      # Runtime to compile a load's options.
+      case :erlang.apply(:"Elixir.LLMDB.Loader", :__widen__, [mark, needed]) do
+        {:ok, %{base_models: base_models, deferred: []}} ->
+          {:ok,
+           snapshot |> Map.put(:base_models, base_models) |> Map.delete(:__llm_db_deferred__)}
+
+        {:ok, %{base_models: base_models, deferred: still}} ->
+          {:ok,
+           snapshot
+           |> Map.put(:base_models, base_models)
+           |> Map.put(:__llm_db_deferred__, %{mark | providers: still})}
+
+        {:error, _reason} = error ->
+          error
+      end
+    else
+      _nothing_to_read -> {:ok, snapshot}
     end
   end
 

@@ -177,6 +177,20 @@ defmodule LLMDB.Snapshot do
     |> Digest.sha256(&__digest_node__/1)
   end
 
+  # Whether one entry of a nested document's providers is what
+  # `validate_document/1` accepts: a well-formed id naming a provider that
+  # carries the same id.
+  @doc false
+  @spec __provider_entry__?(String.t(), term()) :: boolean()
+  def __provider_entry__?(id, provider) do
+    String.match?(id, @provider_id_regex) and is_map(provider) and provider["id"] == id
+  end
+
+  # Whether `snapshot_id/1` leaves a top-level member out of the digest.
+  @doc false
+  @spec __hash_excluded__?(String.t()) :: boolean()
+  def __hash_excluded__?(key), do: MapSet.member?(@hash_excluded_keys, key)
+
   # The canonical form `snapshot_id/1` hashes (`LLMDB.Digest`): a map is
   # `{:map, entries}` sorted by key, a list `{:list, items}`, anything else
   # itself. A wide map or list is walked node by node; anything else is

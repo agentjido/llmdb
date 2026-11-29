@@ -333,6 +333,27 @@ defmodule LLMDB.Engine do
   end
 
   @doc """
+  Whether any model of `provider` can pass the compiled filters: `false` only
+  when `apply_filters/2` would drop every model the provider has, whatever
+  their ids.
+  """
+  @spec provider_passes?(atom(), map()) :: boolean()
+  def provider_passes?(provider, %{allow: allow, deny: deny}) do
+    Map.get(deny, provider, []) != :all and provider_allowed?(provider, allow)
+  end
+
+  defp provider_allowed?(_provider, :all), do: true
+  defp provider_allowed?(_provider, :none), do: false
+
+  defp provider_allowed?(provider, allow) when is_map(allow) do
+    case Map.fetch(allow, provider) do
+      {:ok, []} -> false
+      {:ok, _all_or_patterns} -> true
+      :error -> map_size(allow) == 0
+    end
+  end
+
+  @doc """
   Builds the nested v2 provider structure for snapshot serialization.
 
   Groups models by provider and nests them under their provider.

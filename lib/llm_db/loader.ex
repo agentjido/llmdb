@@ -24,7 +24,7 @@ defmodule LLMDB.Loader do
   }
 
   alias LLMDB.Generated.{ProviderRegistry, ValidModalities}
-  alias LLMDB.Snapshot.ReleaseStore
+  alias LLMDB.Snapshot.{ReleaseStore, Slices}
 
   require Logger
 
@@ -209,25 +209,64 @@ defmodule LLMDB.Loader do
   """
   @spec load(keyword()) :: {:ok, map()} | {:error, term()}
   def load(opts \\ []) do
-    with {:ok, {providers, models, generated_at, source_snapshot_id}} <- load_packaged(opts),
+    with {:ok, base} <- load_base(opts, :filters),
+         filtered_models <- Engine.apply_filters(base.models, base.runtime.filters),
+         :ok <- validate_not_empty(filtered_models, base.runtime) do
+      snapshot =
+        build_snapshot(
+          base.providers,
+          filtered_models,
+          base.models,
+          base.runtime,
+          base.generated_at,
+          base.source_snapshot_id
+        )
+
+      {:ok, defer(snapshot, base.deferred, opts)}
+    end
+  end
+
+  # Everything before the filters: the source's providers and models, the
+  # custom overlay, pricing and shared fields. `selection` says which
+  # providers' models to read when the source can be read a provider at a time:
+  # `:filters` for those the allow and deny rules can let through, or
+  # `{:except, ids}` for all but those.
+  defp load_base(opts, selection) do
+    with {:ok, {providers, models, generated_at, source_snapshot_id, deferred}} <-
+           load_packaged(opts, selection),
          runtime <- Runtime.compile(opts ++ [provider_ids: Enum.map(providers, & &1.id)]),
          {providers2, models2} <- merge_custom({providers, models}, runtime.custom),
          :ok <- warn_unknown_providers(runtime.unknown, providers2),
          models3 <- Pricing.apply_cost_components(models2),
          models4 <- Pricing.apply_provider_defaults(providers2, models3),
-         shared_models <- share_model_fields(models4, String.to_integer(System.otp_release())),
-         filtered_models <- Engine.apply_filters(shared_models, runtime.filters),
-         :ok <- validate_not_empty(filtered_models, runtime),
-         snapshot <-
-           build_snapshot(
-             providers2,
-             filtered_models,
-             shared_models,
-             runtime,
-             generated_at,
-             source_snapshot_id
-           ) do
-      {:ok, snapshot}
+         shared_models <- share_model_fields(models4, String.to_integer(System.otp_release())) do
+      {:ok,
+       %{
+         providers: providers2,
+         models: shared_models,
+         runtime: runtime,
+         generated_at: generated_at,
+         source_snapshot_id: source_snapshot_id,
+         deferred: deferred
+       }}
+    end
+  end
+
+  # A load that left providers' models unread says so in the catalog, with the
+  # options to read them by: `LLMDB.Runtime.apply/2` widens a filter onto them
+  # through `__widen__/2`. A catalog with every provider read carries no mark.
+  defp defer(snapshot, [], _opts), do: snapshot
+
+  defp defer(snapshot, deferred, opts) do
+    Map.put(snapshot, :__llm_db_deferred__, %{providers: deferred, opts: opts})
+  end
+
+  @doc false
+  @spec __widen__(%{providers: [atom()], opts: keyword()}, [atom()]) ::
+          {:ok, %{base_models: [Model.t()], deferred: [atom()]}} | {:error, term()}
+  def __widen__(%{providers: deferred, opts: opts}, needed) when is_list(needed) do
+    with {:ok, base} <- load_base(opts, {:except, deferred -- needed}) do
+      {:ok, %{base_models: base.models, deferred: base.deferred}}
     end
   end
 
@@ -361,10 +400,170 @@ defmodule LLMDB.Loader do
   defp canonical_digest_term(term), do: term
 
   # Private helpers
-  defp load_packaged(opts) do
-    with {:ok, snapshot} <- load_snapshot_document(snapshot_source(opts)) do
-      deserialize_snapshot_document(snapshot)
+  defp load_packaged(opts, selection) do
+    source = snapshot_source(opts)
+
+    case load_slices(source, opts, selection) do
+      {:ok, loaded} ->
+        {:ok, loaded}
+
+      :whole ->
+        with {:ok, snapshot} <- load_snapshot_document(source),
+             {:ok, {providers, models, generated_at, snapshot_id}} <-
+               deserialize_snapshot_document(snapshot) do
+          {:ok, {providers, models, generated_at, snapshot_id, []}}
+        end
     end
+  end
+
+  # A source that is JSON bytes on disk is read one provider at a time
+  # (`LLMDB.Snapshot.Slices`): each provider is decoded, fed to the snapshot's
+  # digest, turned into structs and dropped before the next, so the decoded
+  # document is never held whole, and a provider no rule can let through is
+  # checked but not turned into structs at all.
+  #
+  # This path answers only when it has nothing to report: anything it doesn't
+  # read exactly as the whole-document path would (another document shape, an
+  # integrity mismatch under any policy, an item that doesn't validate) is
+  # `:whole`, and that path reads the source again and gives its own result or
+  # error. `config :llm_db, slice_loading: false` turns it off.
+  defp load_slices(source, opts, selection) do
+    with true <- Application.get_env(:llm_db, :slice_loading, true),
+         policy when policy in [:strict, :warn, :off] <- integrity_policy(),
+         {:ok, content} <- source_content(source),
+         {:ok, slices} <- Slices.open(content) do
+      read_slices(slices, policy, opts, selection)
+    else
+      _other -> :whole
+    end
+  rescue
+    _error -> :whole
+  catch
+    :whole -> :whole
+  end
+
+  defp source_content(:packaged), do: Packaged.read()
+  defp source_content({:file, path}) when is_binary(path), do: File.read(path)
+  defp source_content(path) when is_binary(path), do: File.read(path)
+  defp source_content(_other), do: :error
+
+  defp read_slices(slices, policy, opts, selection) do
+    ids = Map.new(Slices.provider_ids(slices), &{&1, provider_atom!(&1)})
+    read? = selector(selection, opts, Map.values(ids))
+    {read, computed_id} = read_in_worker(slices, policy, ids, read?)
+
+    if policy != :off and computed_id != snapshot_snapshot_id(slices.header), do: throw(:whole)
+
+    # The whole-document path lists providers in the decoded map's own order,
+    # and each provider's models in the reverse of theirs.
+    order = ids |> Enum.reduce([], fn {id, _atom}, acc -> [id | acc] end) |> Enum.reverse()
+    entries = Enum.map(order, &Map.fetch!(read, &1))
+
+    {:ok,
+     {Enum.map(entries, &elem(&1, 0)), Enum.flat_map(entries, &read_models/1),
+      slices.header["generated_at"], snapshot_snapshot_id(slices.header),
+      for({provider, :deferred} <- entries, do: provider.id)}}
+  end
+
+  # Each provider is decoded, digested and turned into structs in a process of
+  # its own for the whole read, which sends back only the structs. A decoded
+  # provider is garbage a moment later, and garbage made beside the growing
+  # list of structs gets that list copied again and again by the collector:
+  # here the garbage has a heap to itself, with nothing else on it to copy, and
+  # the heap goes when the read is done. The process is monitored, not linked;
+  # if it stops for any reason the whole-document reader takes over.
+  defp read_in_worker(slices, policy, ids, read?) do
+    caller = self()
+    tag = make_ref()
+
+    {pid, monitor} =
+      spawn_monitor(fn ->
+        result =
+          try do
+            Slices.reduce(
+              slices,
+              :ok,
+              fn id, document, :ok ->
+                if not Process.alive?(caller), do: throw(:caller_down)
+                send(caller, {tag, id, read_provider(id, document, read?.(Map.fetch!(ids, id)))})
+                :ok
+              end,
+              verify: policy != :off
+            )
+          rescue
+            _error -> :unsupported
+          catch
+            :whole -> :unsupported
+            :caller_down -> :caller_down
+          end
+
+        if result != :caller_down, do: send(caller, {tag, :done, result})
+      end)
+
+    collect_read(pid, monitor, tag, %{})
+  end
+
+  defp collect_read(pid, monitor, tag, read) do
+    receive do
+      {^tag, :done, {:ok, :ok, computed_id}} ->
+        Process.demonitor(monitor, [:flush])
+        {read, computed_id}
+
+      {^tag, :done, :unsupported} ->
+        Process.demonitor(monitor, [:flush])
+        throw(:whole)
+
+      {^tag, id, entry} ->
+        collect_read(pid, monitor, tag, Map.put(read, id, entry))
+
+      {:DOWN, ^monitor, :process, ^pid, _reason} ->
+        throw(:whole)
+    end
+  end
+
+  defp read_models({_provider, :deferred}), do: []
+  defp read_models({_provider, models}), do: models
+
+  defp read_provider(id, document, read?) do
+    with true <- Snapshot.__provider_entry__?(id, document),
+         {:ok, [provider]} <- deserialize_json_atoms([map_delete(document, :models)], :provider),
+         {:ok, models} <- read_provider_models(id, document, read?) do
+      {provider, models}
+    else
+      _other -> throw(:whole)
+    end
+  end
+
+  defp read_provider_models(_id, _document, false), do: {:ok, :deferred}
+
+  defp read_provider_models(id, document, true) do
+    deserialize_json_atoms(provider_models(id, document), :model)
+  end
+
+  defp provider_models(id, document) do
+    case get_value(document, :models) do
+      models when is_map(models) ->
+        models
+        |> Enum.map(fn {_model_id, model} -> map_put_new(model, :provider, id) end)
+        |> Enum.reverse()
+
+      _other ->
+        []
+    end
+  end
+
+  defp provider_atom!(id) do
+    case provider_atom(id) do
+      {:ok, atom} -> atom
+      {:error, _reason} -> throw(:whole)
+    end
+  end
+
+  defp selector({:except, ids}, _opts, _provider_ids), do: &(&1 not in ids)
+
+  defp selector(:filters, opts, provider_ids) do
+    filters = Runtime.compile(opts ++ [provider_ids: provider_ids]).filters
+    &Engine.provider_passes?(&1, filters)
   end
 
   defp deserialize_snapshot_document(

@@ -26,6 +26,7 @@ Runtime implementation modules are internal even though they remain shipped:
 | LLMDB.Config, LLMDB.ExecutionContract, LLMDB.Merge, LLMDB.Normalize, LLMDB.Pricing, LLMDB.Schema.Pricing | Shared runtime normalization, filtering, execution inference, and pricing support |
 | LLMDB.Generated.ProviderRegistry, LLMDB.Generated.ProviderRegistry.Source, LLMDB.Generated.ValidModalities | Generated bounded decode registries and fail-closed trusted snapshot compiler input |
 | LLMDB.Snapshot.ReleaseStore, LLMDB.Snapshot.Sparse | Shared remote snapshot/history transport and schema-v2 sparse wire codec used by configured runtime readers and maintainer tasks |
+| LLMDB.Snapshot.Slices | Reads a snapshot's JSON one provider at a time for the runtime loader |
 
 The internal module layout and raw map/index shapes are not compatibility
 contracts. Consumers should enter through `LLMDB`, `LLMDB.History`, or the
