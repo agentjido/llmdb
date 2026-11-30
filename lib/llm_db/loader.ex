@@ -209,7 +209,7 @@ defmodule LLMDB.Loader do
   """
   @spec load(keyword()) :: {:ok, map()} | {:error, term()}
   def load(opts \\ []) do
-    with {:ok, base} <- load_base(opts, :filters),
+    with {:ok, base} <- load_base(opts, :filters, nil),
          filtered_models <- Engine.apply_filters(base.models, base.runtime.filters),
          :ok <- validate_not_empty(filtered_models, base.runtime) do
       snapshot =
@@ -222,7 +222,7 @@ defmodule LLMDB.Loader do
           base.source_snapshot_id
         )
 
-      {:ok, defer(snapshot, base.deferred, opts)}
+      {:ok, defer(snapshot, base.deferred, base.unread, opts)}
     end
   end
 
@@ -230,10 +230,11 @@ defmodule LLMDB.Loader do
   # custom overlay, pricing and shared fields. `selection` says which
   # providers' models to read when the source can be read a provider at a time:
   # `:filters` for those the allow and deny rules can let through, or
-  # `{:except, ids}` for all but those.
-  defp load_base(opts, selection) do
-    with {:ok, {providers, models, generated_at, source_snapshot_id, deferred}} <-
-           load_packaged(opts, selection),
+  # `{:except, ids}` for all but those. `unread` names the bytes an
+  # earlier load left providers of, which the source must still be.
+  defp load_base(opts, selection, unread) do
+    with {:ok, {providers, models, generated_at, source_snapshot_id, deferred, unread}} <-
+           load_packaged(opts, selection, unread),
          runtime <- Runtime.compile(opts ++ [provider_ids: Enum.map(providers, & &1.id)]),
          {providers2, models2} <- merge_custom({providers, models}, runtime.custom),
          :ok <- warn_unknown_providers(runtime.unknown, providers2),
@@ -247,25 +248,32 @@ defmodule LLMDB.Loader do
          runtime: runtime,
          generated_at: generated_at,
          source_snapshot_id: source_snapshot_id,
-         deferred: deferred
+         deferred: deferred,
+         unread: unread
        }}
     end
   end
 
   # A load that left providers' models unread says so in the catalog, with the
-  # options to read them by: `LLMDB.Runtime.apply/2` widens a filter onto them
-  # through `__widen__/2`. A catalog with every provider read carries no mark.
-  defp defer(snapshot, [], _opts), do: snapshot
+  # options to read them by and the SHA-256 of the document's bytes as the load
+  # read them: `LLMDB.Runtime.apply/2` widens a filter onto them through
+  # `__widen__/2`, which reads the source again and takes it only when it is
+  # still those bytes. A source replaced or removed since the load would give a
+  # catalog of two snapshots, so widening onto unread providers is refused then
+  # (`:snapshot_source_changed`) until a new load. A catalog with every
+  # provider read carries no mark.
+  defp defer(snapshot, [], _unread, _opts), do: snapshot
 
-  defp defer(snapshot, deferred, opts) do
-    Map.put(snapshot, :__llm_db_deferred__, %{providers: deferred, opts: opts})
+  defp defer(snapshot, deferred, unread, opts) do
+    Map.put(snapshot, :__llm_db_deferred__, %{providers: deferred, opts: opts, unread: unread})
   end
 
   @doc false
-  @spec __widen__(%{providers: [atom()], opts: keyword()}, [atom()]) ::
+  @spec __widen__(%{providers: [atom()], opts: keyword(), unread: %{sha256: binary()}}, [atom()]) ::
           {:ok, %{base_models: [Model.t()], deferred: [atom()]}} | {:error, term()}
-  def __widen__(%{providers: deferred, opts: opts}, needed) when is_list(needed) do
-    with {:ok, base} <- load_base(opts, {:except, deferred -- needed}) do
+  def __widen__(%{providers: deferred, opts: opts, unread: unread}, needed)
+      when is_list(needed) do
+    with {:ok, base} <- load_base(opts, {:except, deferred -- needed}, unread) do
       {:ok, %{base_models: base.models, deferred: base.deferred}}
     end
   end
@@ -400,27 +408,54 @@ defmodule LLMDB.Loader do
   defp canonical_digest_term(term), do: term
 
   # Private helpers
-  defp load_packaged(opts, selection) do
+  defp load_packaged(opts, selection, nil) do
     source = snapshot_source(opts)
 
-    case load_slices(source, opts, selection) do
-      {:ok, loaded} ->
-        {:ok, loaded}
+    with :whole <- load_slices(source, opts, selection),
+         {:ok, snapshot} <- load_snapshot_document(source) do
+      whole(snapshot)
+    end
+  end
 
-      :whole ->
-        with {:ok, snapshot} <- load_snapshot_document(source),
-             {:ok, {providers, models, generated_at, snapshot_id}} <-
-               deserialize_snapshot_document(snapshot) do
-          {:ok, {providers, models, generated_at, snapshot_id, []}}
-        end
+  # The source read again for the providers a load left, when it is still the
+  # bytes that load read and checked under its policy.
+  defp load_packaged(opts, selection, %{sha256: sha256}) do
+    source = snapshot_source(opts)
+
+    with {:ok, content} <- source_content(source),
+         true <- :crypto.hash(:sha256, content) == sha256 do
+      with :whole <- read_content(content, source, :off, opts, selection),
+           {:ok, snapshot} <- Snapshot.decode(content, integrity_policy: integrity_policy()) do
+        whole(snapshot)
+      end
+    else
+      _changed -> {:error, :snapshot_source_changed}
+    end
+  end
+
+  defp whole(snapshot) do
+    with {:ok, {providers, models, generated_at, snapshot_id}} <-
+           deserialize_snapshot_document(snapshot) do
+      {:ok, {providers, models, generated_at, snapshot_id, [], nil}}
     end
   end
 
   # A source that is JSON bytes on disk is read one provider at a time
   # (`LLMDB.Snapshot.Slices`): each provider is decoded, fed to the snapshot's
   # digest, turned into structs and dropped before the next, so the decoded
-  # document is never held whole, and a provider no rule can let through is
-  # checked but not turned into structs at all.
+  # document is never held whole, and the models no rule can let through are
+  # dropped with it.
+  #
+  # What the whole-document reader would refuse or keep is refused or kept
+  # here. A model belongs to the provider it names, which the entry it is
+  # under only supplies when it names none, so the rules are asked of each
+  # model's own provider. And every model is validated: the models of a
+  # provider no rule can let through are turned into structs all the same and
+  # then dropped, which keeps the memory and gives up the time. Only the
+  # packaged snapshot's are left undecoded (`trusted?`): the library's build
+  # validated them and nests every model under its own provider, which is
+  # checked here on the decoded maps; an entry with a model that names
+  # another provider is turned into structs like any other source's.
   #
   # This path answers only when it has nothing to report: anything it doesn't
   # read exactly as the whole-document path would (another document shape, an
@@ -430,11 +465,17 @@ defmodule LLMDB.Loader do
   defp load_slices(source, opts, selection) do
     with true <- Application.get_env(:llm_db, :slice_loading, true),
          policy when policy in [:strict, :warn, :off] <- integrity_policy(),
-         {:ok, content} <- source_content(source),
-         {:ok, slices} <- Slices.open(content) do
-      read_slices(slices, policy, opts, selection)
+         {:ok, content} <- source_content(source) do
+      read_content(content, source, policy, opts, selection)
     else
       _other -> :whole
+    end
+  end
+
+  defp read_content(content, source, policy, opts, selection) do
+    case Slices.open(content) do
+      {:ok, slices} -> read_slices(slices, source == :packaged, policy, opts, selection)
+      :unsupported -> :whole
     end
   rescue
     _error -> :whole
@@ -447,10 +488,10 @@ defmodule LLMDB.Loader do
   defp source_content(path) when is_binary(path), do: File.read(path)
   defp source_content(_other), do: :error
 
-  defp read_slices(slices, policy, opts, selection) do
+  defp read_slices(slices, trusted?, policy, opts, selection) do
     ids = Map.new(Slices.provider_ids(slices), &{&1, provider_atom!(&1)})
     read? = selector(selection, opts, Map.values(ids))
-    {read, computed_id} = read_in_worker(slices, policy, ids, read?)
+    {read, computed_id} = read_in_worker(slices, policy, read?, trusted?)
 
     if policy != :off and computed_id != snapshot_snapshot_id(slices.header), do: throw(:whole)
 
@@ -459,10 +500,12 @@ defmodule LLMDB.Loader do
     order = ids |> Enum.reduce([], fn {id, _atom}, acc -> [id | acc] end) |> Enum.reverse()
     entries = Enum.map(order, &Map.fetch!(read, &1))
 
+    deferred = entries |> Enum.flat_map(&elem(&1, 2)) |> Enum.uniq()
+
     {:ok,
-     {Enum.map(entries, &elem(&1, 0)), Enum.flat_map(entries, &read_models/1),
-      slices.header["generated_at"], snapshot_snapshot_id(slices.header),
-      for({provider, :deferred} <- entries, do: provider.id)}}
+     {Enum.map(entries, &elem(&1, 0)), Enum.flat_map(entries, &elem(&1, 1)),
+      slices.header["generated_at"], snapshot_snapshot_id(slices.header), deferred,
+      if(deferred != [], do: %{sha256: :crypto.hash(:sha256, slices.content)})}}
   end
 
   # Each provider is decoded, digested and turned into structs in a process of
@@ -472,7 +515,7 @@ defmodule LLMDB.Loader do
   # here the garbage has a heap to itself, with nothing else on it to copy, and
   # the heap goes when the read is done. The process is monitored, not linked;
   # if it stops for any reason the whole-document reader takes over.
-  defp read_in_worker(slices, policy, ids, read?) do
+  defp read_in_worker(slices, policy, read?, trusted?) do
     caller = self()
     tag = make_ref()
 
@@ -485,7 +528,7 @@ defmodule LLMDB.Loader do
               :ok,
               fn id, document, :ok ->
                 if not Process.alive?(caller), do: throw(:caller_down)
-                send(caller, {tag, id, read_provider(id, document, read?.(Map.fetch!(ids, id)))})
+                send(caller, {tag, id, read_provider(id, document, read?, trusted?)})
                 :ok
               end,
               verify: policy != :off
@@ -521,23 +564,44 @@ defmodule LLMDB.Loader do
     end
   end
 
-  defp read_models({_provider, :deferred}), do: []
-  defp read_models({_provider, models}), do: models
-
-  defp read_provider(id, document, read?) do
+  # `{provider, models, deferred}`: the entry's provider, its models whose own
+  # provider is to be read, and the providers of the ones left.
+  defp read_provider(id, document, read?, trusted?) do
     with true <- Snapshot.__provider_entry__?(id, document),
-         {:ok, [provider]} <- deserialize_json_atoms([map_delete(document, :models)], :provider),
-         {:ok, models} <- read_provider_models(id, document, read?) do
-      {provider, models}
+         {:ok, [provider]} <- deserialize_json_atoms([map_delete(document, :models)], :provider) do
+      if trusted? and not read?.(provider.id) and own_models?(id, document) do
+        {provider, [], [provider.id]}
+      else
+        read_provider_models(provider, provider_models(id, document), read?)
+      end
     else
       _other -> throw(:whole)
     end
   end
 
-  defp read_provider_models(_id, _document, false), do: {:ok, :deferred}
+  defp read_provider_models(provider, models, read?) do
+    case deserialize_json_atoms(models, :model) do
+      {:ok, models} ->
+        {read, left} = Enum.split_with(models, &read?.(&1.provider))
+        {provider, read, left |> Enum.map(& &1.provider) |> Enum.uniq()}
 
-  defp read_provider_models(id, document, true) do
-    deserialize_json_atoms(provider_models(id, document), :model)
+      _error ->
+        throw(:whole)
+    end
+  end
+
+  # Whether every model under the entry is the entry's own: it names the
+  # entry's provider or none.
+  defp own_models?(id, document) do
+    case get_value(document, :models) do
+      models when is_map(models) ->
+        Enum.all?(models, fn {_model_id, model} ->
+          is_map(model) and get_value(model, :provider) in [nil, id]
+        end)
+
+      _other ->
+        true
+    end
   end
 
   defp provider_models(id, document) do
