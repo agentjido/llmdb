@@ -18,16 +18,21 @@ defmodule LLMDB.Prepared do
   #     lists them, in the external term format.
   #
   # A load uses them only while they are current: the packaged file still has
-  # the size and (unless `integrity_policy: :off`) the SHA-256 they were
-  # prepared from, and the code is the code that prepared them. Each model
-  # file is checked against the manifest's SHA-256 as it is read. Anything
-  # else, a missing directory included, and the loader reads the snapshot
+  # the size and the SHA-256 they were prepared from, and the code is the code
+  # that prepared them. Each model file is checked against the manifest's
+  # SHA-256 as it is read. These checks say whether the files are the packaged
+  # file's, which no integrity policy decides: `integrity_policy` is about a
+  # snapshot that disagrees with its own ID, and the files are only ever
+  # prepared from one that agrees. Anything else, a missing directory or a
+  # manifest without a field included, and the loader reads the snapshot
   # itself. The structs are those the loader builds from the snapshot, so a
-  # catalog loaded from them is the catalog loaded without them.
+  # catalog loaded from them is the catalog loaded without them: a snapshot
+  # whose models don't each sit under the provider they name, in the loader's
+  # order, isn't prepared at all, since one file per provider can't keep it.
   #
   # `config :llm_db, prepared: false` neither writes nor reads them.
 
-  alias LLMDB.{Loader, Model, Packaged, Provider, Snapshot}
+  alias LLMDB.{Loader, Model, Packaged, Provider}
 
   alias LLMDB.Generated.{ProviderRegistry, ValidModalities}
   alias LLMDB.Schema.Pricing, as: PricingSchema
@@ -95,7 +100,16 @@ defmodule LLMDB.Prepared do
   """
   @spec current?(Path.t(), String.t()) :: boolean()
   def current?(dir \\ dir(), version \\ version()) do
-    match?({:ok, _manifest}, open(dir, version, :strict))
+    case open(dir, version) do
+      {:ok, manifest} -> Enum.all?(manifest.models, &file?(dir, &1))
+      :error -> false
+    end
+  end
+
+  # A model file that has gone or changed leaves the manifest standing: the
+  # directory is prepared again, not read around at every load.
+  defp file?(dir, {_provider, {name, sha256}}) do
+    match?({:ok, _bytes}, read_file(dir, name, sha256))
   end
 
   @doc """
@@ -108,32 +122,40 @@ defmodule LLMDB.Prepared do
     with {:ok, content, {providers, models, generated_at, snapshot_id}} <-
            Loader.__read_packaged__() do
       by_provider = Enum.group_by(models, & &1.provider)
+      grouped = Enum.map(providers, &{&1.id, Map.get(by_provider, &1.id, [])})
 
-      files =
-        providers
-        |> Enum.with_index()
-        |> Enum.map(fn {provider, index} ->
-          bytes = :erlang.term_to_binary(Map.get(by_provider, provider.id, []), [:compressed])
-          {provider.id, "#{index}.etf", bytes}
-        end)
-
-      manifest = %{
-        format: @format,
-        version: version,
-        builders: @builders,
-        source: %{
-          sha256: :crypto.hash(:sha256, content),
-          size: byte_size(content),
-          generated_at: generated_at,
-          snapshot_id: snapshot_id
-        },
-        providers: providers,
-        models:
-          Map.new(files, fn {id, name, bytes} -> {id, {name, :crypto.hash(:sha256, bytes)}} end)
-      }
-
-      write(dir, manifest, files)
+      if Enum.flat_map(grouped, &elem(&1, 1)) == models do
+        write(dir, version, content, {providers, grouped, generated_at, snapshot_id})
+      else
+        {:error, :models_outside_their_provider}
+      end
     end
+  end
+
+  defp write(dir, version, content, {providers, grouped, generated_at, snapshot_id}) do
+    files =
+      grouped
+      |> Enum.with_index()
+      |> Enum.map(fn {{id, models}, index} ->
+        {id, "#{index}.etf", :erlang.term_to_binary(models, [:compressed])}
+      end)
+
+    manifest = %{
+      format: @format,
+      version: version,
+      builders: @builders,
+      source: %{
+        sha256: :crypto.hash(:sha256, content),
+        size: byte_size(content),
+        generated_at: generated_at,
+        snapshot_id: snapshot_id
+      },
+      providers: providers,
+      models:
+        Map.new(files, fn {id, name, bytes} -> {id, {name, :crypto.hash(:sha256, bytes)}} end)
+    }
+
+    write(dir, manifest, files)
   end
 
   # The manifest goes last and by rename, so a directory half written is one
@@ -160,29 +182,62 @@ defmodule LLMDB.Prepared do
   end
 
   @doc """
-  The manifest of `dir`, when its files are current. `policy` is the
-  integrity policy: all but `:off` compare the packaged file's SHA-256 with
-  the one the files were prepared from.
+  The manifest of `dir`, when its files are current: prepared in this format
+  by this version and code, whole, and from the packaged file as it is now.
   """
-  @spec open(Path.t(), String.t(), Snapshot.integrity_policy()) :: {:ok, manifest()} | :error
-  def open(dir \\ dir(), version \\ version(), policy) do
+  @spec open(Path.t(), String.t()) :: {:ok, manifest()} | :error
+  def open(dir \\ dir(), version \\ version()) do
     Enum.each(@atom_modules, &Code.ensure_loaded!/1)
 
     with {:ok, bytes} <- File.read(Path.join(dir, @manifest)),
-         {:ok, %{format: @format, version: ^version} = manifest} <- decode(bytes),
-         true <- manifest.builders == @builders,
-         true <- source_unchanged?(manifest.source, policy) do
+         {:ok, manifest} <- decode(bytes),
+         true <- manifest?(manifest, version),
+         true <- source_unchanged?(manifest.source) do
       {:ok, manifest}
     else
       _other -> :error
     end
   end
 
-  defp source_unchanged?(source, :off) do
-    match?({:ok, %{size: size}} when size == source.size, File.stat(Packaged.snapshot_path()))
+  # Every field a reader uses, in the shape it uses it in: a manifest that
+  # decodes but lacks one is not current, and is prepared again. Nor is one
+  # the check itself can't walk, such as a list that doesn't end.
+  defp manifest?(manifest, version) do
+    shape?(manifest, version)
+  rescue
+    _error -> false
   end
 
-  defp source_unchanged?(source, _policy) do
+  defp shape?(
+         %{
+           format: @format,
+           version: version,
+           builders: @builders,
+           source: %{sha256: sha256, size: size, generated_at: generated_at, snapshot_id: id},
+           providers: providers,
+           models: models
+         },
+         version
+       )
+       when is_binary(sha256) and is_integer(size) and is_list(providers) and is_map(models) do
+    (is_nil(generated_at) or is_binary(generated_at)) and (is_nil(id) or is_binary(id)) and
+      Enum.all?(providers, &is_struct(&1, Provider)) and
+      Enum.all?(providers, &model_file?(models, &1.id))
+  end
+
+  defp shape?(_manifest, _version), do: false
+
+  defp model_file?(models, provider) do
+    case Map.get(models, provider) do
+      {name, sha256} when is_binary(name) and is_binary(sha256) ->
+        Regex.match?(@model_file_pattern, name)
+
+      _other ->
+        false
+    end
+  end
+
+  defp source_unchanged?(source) do
     path = Packaged.snapshot_path()
 
     with {:ok, %{size: size}} when size == source.size <- File.stat(path),
@@ -206,13 +261,10 @@ defmodule LLMDB.Prepared do
   end
 
   @doc "One provider's models, as the loader lists them; `:error` unless the file is the manifest's."
-  @spec models(manifest(), Path.t(), atom(), Snapshot.integrity_policy()) ::
-          {:ok, [Model.t()]} | :error
-  def models(manifest, dir \\ dir(), provider, policy) do
+  @spec models(manifest(), Path.t(), atom()) :: {:ok, [Model.t()]} | :error
+  def models(manifest, dir \\ dir(), provider) do
     with {:ok, {name, sha256}} <- Map.fetch(manifest.models, provider),
-         true <- is_binary(name) and Regex.match?(@model_file_pattern, name),
-         {:ok, bytes} <- File.read(Path.join(dir, name)),
-         true <- policy == :off or :crypto.hash(:sha256, bytes) == sha256,
+         {:ok, bytes} <- read_file(dir, name, sha256),
          {:ok, models} when is_list(models) <- decode(bytes) do
       {:ok, models}
     else
@@ -220,9 +272,19 @@ defmodule LLMDB.Prepared do
     end
   end
 
+  defp read_file(dir, name, sha256) do
+    with true <- is_binary(name) and Regex.match?(@model_file_pattern, name),
+         {:ok, bytes} <- File.read(Path.join(dir, name)),
+         true <- :crypto.hash(:sha256, bytes) == sha256 do
+      {:ok, bytes}
+    else
+      _other -> :error
+    end
+  end
+
   # `:safe` refuses a term that would make a new atom: every atom in a prepared
   # struct is one the code already has, once the modules that name them are
-  # loaded (done by `open/3`).
+  # loaded (done by `open/2`).
   defp decode(bytes) do
     {:ok, :erlang.binary_to_term(bytes, [:safe])}
   rescue

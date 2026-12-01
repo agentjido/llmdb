@@ -47,14 +47,27 @@ source) is read one provider at a time. Each provider is decoded, checked
 against the snapshot ID and turned into structs before the next is decoded, so
 the document is never held decoded as a whole.
 
-A provider none of whose models the filters can let through (it is absent from
-a non-empty `allow`, allowed with `[]`, or denied with `:all`) is still checked
-against the snapshot ID, and its provider record is still loaded, but its
-models are not turned into structs. `base_models` then holds the models of the
-providers that were read, and the catalog carries the list of the ones that
-were not. `Runtime.apply/2` reads the source again for any of those a new
-filter widens onto, so widening works as before; it costs a read of the source
-at that moment instead of memory for the life of the VM.
+A model none of the filters can let through (its provider is absent from a
+non-empty `allow`, allowed with `[]`, or denied with `:all`) is still checked
+against the snapshot ID, and its provider's record is still loaded, but the
+model is not kept. `base_models` then holds the models of the providers that
+were read, and the catalog carries the list of the ones that were not.
+`Runtime.apply/2` reads the source again for any provider a new filter widens
+onto, so widening works as before; it costs a read of the source at that
+moment instead of memory for the life of the VM.
+
+The source must still be the bytes the load read (the catalog keeps their
+SHA-256). When the file has been replaced or removed since, widening onto an
+unread provider returns `{:error, :snapshot_source_changed}`: reading it would
+give a catalog of two snapshots, so load the catalog again. A filter that
+stays within the providers already read is not affected.
+
+A model belongs to the provider it names, whichever provider it is listed
+under, and the filters are asked of that one. In a `{:file, path}` source
+every model is validated as before, so the models that are not kept are still
+turned into structs first: such a load saves the memory, not the time. The
+packaged file was validated when the library was built, and its left-out
+models are not decoded into structs at all.
 
 With `allow: :all` every provider is read and the catalog is the one a
 whole-document load builds. Snapshots in other shapes (the sparse schema, the
@@ -81,8 +94,17 @@ described above. The catalog is the same either way, except that
 `meta.digest` names a catalog loaded from prepared structs by the packaged
 file's hash and the load's options, not by a hash of its models.
 
-`integrity_policy: :off` skips the SHA-256 comparisons. Set
-`config :llm_db, prepared: false` to neither write nor read the files; they
+These checks are made under every `integrity_policy`, `:off` included: the
+policy is about a snapshot that disagrees with its own ID, and the checks say
+whether the files are the packaged snapshot's at all. A manifest that lacks a
+field is not current either, and the next compile prepares the files again.
+
+Widening a filter onto providers a load left unread reads their prepared
+files when those are still current for the packaged file the load read, the
+packaged file itself when only the prepared files have gone, and returns
+`{:error, :snapshot_source_changed}` when the packaged file is another.
+
+Set `config :llm_db, prepared: false` to neither write nor read the files; they
 are also left alone under `compile_embed: true`.
 
 ## Configuration Model

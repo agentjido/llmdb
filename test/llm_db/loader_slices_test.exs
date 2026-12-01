@@ -259,6 +259,100 @@ defmodule LLMDB.LoaderSlicesTest do
       assert load(false, opts) == error
     end
 
+    test "widening onto unread providers is refused once the file is another or gone", %{
+      document: document,
+      path: path
+    } do
+      File.write!(path, Snapshot.encode(document))
+      opts = [snapshot_source: {:file, path}, allow: [:test_provider_alpha]]
+      whole = load!(false, opts)
+      sliced = load!(true, opts)
+      overrides = %{filter: %{allow: :all, deny: %{}}}
+
+      assert {:ok, from_whole} = Runtime.apply(whole, overrides)
+      assert {:ok, from_sliced} = Runtime.apply(sliced, overrides)
+      assert view(from_sliced) == view(from_whole)
+
+      other =
+        document
+        |> put_in(["providers", "test_provider_alpha", "name"], "Replaced")
+        |> put_in(["providers", "test_provider_beta", "models", "beta-1", "name"], "Replaced")
+
+      File.write!(
+        path,
+        Snapshot.encode(Map.put(other, "snapshot_id", Snapshot.snapshot_id(other)))
+      )
+
+      assert {:error, :snapshot_source_changed} = Runtime.apply(sliced, overrides)
+
+      # A filter within what was read needs nothing from the source.
+      within = %{filter: %{allow: %{test_provider_alpha: ["alpha-1"]}, deny: %{}}}
+      assert {:ok, narrowed} = Runtime.apply(sliced, within)
+      assert narrowed.meta.source_snapshot_id == document["snapshot_id"]
+
+      File.rm!(path)
+      assert {:error, :snapshot_source_changed} = Runtime.apply(sliced, overrides)
+      assert {:ok, _narrowed} = Runtime.apply(sliced, within)
+
+      # The same bytes back, and it widens again.
+      File.write!(path, Snapshot.encode(document))
+      assert {:ok, again} = Runtime.apply(sliced, overrides)
+      assert view(again) == view(from_whole)
+    end
+
+    test "a model that names another provider than the entry it is under stays that provider's",
+         %{document: document, path: path} do
+      moved =
+        put_in(document, ["providers", "test_provider_beta", "models", "alpha-3"], %{
+          "id" => "alpha-3",
+          "provider" => "test_provider_alpha"
+        })
+
+      File.write!(
+        path,
+        Snapshot.encode(Map.put(moved, "snapshot_id", Snapshot.snapshot_id(moved)))
+      )
+
+      for allowed <- [:test_provider_alpha, :test_provider_beta] do
+        opts = [snapshot_source: {:file, path}, allow: [allowed]]
+        whole = load!(false, opts)
+        sliced = load!(true, opts)
+
+        assert view(sliced) == view(whole)
+        assert deferred(sliced) == [:test_provider_alpha, :test_provider_beta] -- [allowed]
+
+        overrides = %{filter: %{allow: :all, deny: %{}}}
+        assert {:ok, from_whole} = Runtime.apply(whole, overrides)
+        assert {:ok, from_sliced} = Runtime.apply(sliced, overrides)
+        assert view(from_sliced) == view(from_whole)
+      end
+
+      assert Map.has_key?(
+               load!(true, snapshot_source: {:file, path}, allow: [:test_provider_alpha]).models_by_key,
+               {:test_provider_alpha, "alpha-3"}
+             )
+    end
+
+    test "an invalid item under a provider the filters leave out is still refused", %{
+      document: document,
+      path: path
+    } do
+      broken =
+        put_in(document, ["providers", "test_provider_beta", "models", "beta-1", "limits"], %{
+          "context" => -1
+        })
+
+      File.write!(
+        path,
+        Snapshot.encode(Map.put(broken, "snapshot_id", Snapshot.snapshot_id(broken)))
+      )
+
+      opts = [snapshot_source: {:file, path}, allow: [:test_provider_alpha]]
+
+      assert {:error, {:invalid_snapshot_item, :model, _}} = error = load(true, opts)
+      assert load(false, opts) == error
+    end
+
     test "in the sparse schema is read whole", %{document: document, path: path} do
       File.write!(path, Snapshot.encode(Snapshot.to_sparse(document)))
       opts = [snapshot_source: {:file, path}, allow: [:test_provider_alpha]]
