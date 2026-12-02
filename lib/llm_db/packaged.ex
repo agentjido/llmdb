@@ -57,14 +57,15 @@ defmodule LLMDB.Packaged do
                    not File.regular?(@snapshot_compile_path),
                  do: File.read!(@catalog_compile_path)
 
-    def cdb_source do
-      if @embedded && is_nil(Application.get_env(:llm_db, :snapshot_path)),
-        do: {:embedded, @embedded}
-    end
-
     if @embedded do
+      def cdb_source do
+        if is_nil(Application.get_env(:llm_db, :snapshot_path)), do: {:embedded, @embedded}
+      end
+
       defp load_json, do: Snapshot.read(snapshot_path(), integrity_policy: integrity_policy())
     else
+      def cdb_source, do: nil
+
       @snapshot if File.regular?(@snapshot_compile_path),
                   do: Jason.decode!(File.read!(@snapshot_compile_path))
 

@@ -1,4 +1,3 @@
-import { findPackagedModel } from "./cdb.js";
 import { providerLookupId } from "./provider.js";
 import {
   ModelNotFoundError,
@@ -120,6 +119,7 @@ class LazyCatalog implements LLMDBClient {
     if (this.#cache.has(parsed.providerId) || !this.#packaged) {
       return (await this.findProvider(parsed.providerId))?.find(parsed.modelId);
     }
+    const { findPackagedModel } = await import("./cdb.js");
     return findPackagedModel(parsed.providerId, providerLookupId(parsed.providerId, parsed.modelId));
   }
 
