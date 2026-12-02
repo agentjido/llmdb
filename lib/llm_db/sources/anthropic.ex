@@ -67,7 +67,7 @@ defmodule LLMDB.Sources.Anthropic do
     case all_models do
       {:ok, models} ->
         Remote.store(url, %{"data" => models},
-          cache_dir: get_cache_dir(),
+          cache_dir: get_cache_dir(opts),
           cache_key: "anthropic"
         )
 
@@ -80,7 +80,7 @@ defmodule LLMDB.Sources.Anthropic do
   def load(opts) do
     url = Map.get(opts, :url, @default_url)
 
-    case Remote.load(url, cache_dir: get_cache_dir(), cache_key: "anthropic") do
+    case Remote.load(url, cache_dir: get_cache_dir(opts), cache_key: "anthropic") do
       {:ok, decoded} -> {:ok, transform(decoded)}
       {:error, reason} -> {:error, reason}
     end
@@ -403,8 +403,9 @@ defmodule LLMDB.Sources.Anthropic do
     Map.get(opts, :api_key) || System.get_env("ANTHROPIC_API_KEY")
   end
 
-  defp get_cache_dir do
-    Application.get_env(:llm_db, :anthropic_cache_dir, @default_cache_dir)
+  defp get_cache_dir(opts) do
+    Map.get(opts, :cache_dir) ||
+      Application.get_env(:llm_db, :anthropic_cache_dir, @default_cache_dir)
   end
 
   defp build_headers(api_key, opts) do

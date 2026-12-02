@@ -51,7 +51,7 @@ defmodule LLMDB.Sources.Zenmux do
     url = Map.get(opts, :url, @default_url)
 
     Remote.pull(url,
-      cache_dir: get_cache_dir(),
+      cache_dir: get_cache_dir(opts),
       cache_key: "zenmux",
       headers: build_headers(api_key),
       req_opts: Map.get(opts, :req_opts, [])
@@ -62,7 +62,7 @@ defmodule LLMDB.Sources.Zenmux do
   def load(opts) do
     url = Map.get(opts, :url, @default_url)
 
-    case Remote.load(url, cache_dir: get_cache_dir(), cache_key: "zenmux") do
+    case Remote.load(url, cache_dir: get_cache_dir(opts), cache_key: "zenmux") do
       {:ok, decoded} -> {:ok, transform(decoded)}
       {:error, reason} -> {:error, reason}
     end
@@ -207,8 +207,9 @@ defmodule LLMDB.Sources.Zenmux do
     Map.get(opts, :api_key) || System.get_env("ZENMUX_API_KEY")
   end
 
-  defp get_cache_dir do
-    Application.get_env(:llm_db, :zenmux_cache_dir, @default_cache_dir)
+  defp get_cache_dir(opts) do
+    Map.get(opts, :cache_dir) ||
+      Application.get_env(:llm_db, :zenmux_cache_dir, @default_cache_dir)
   end
 
   defp build_headers(api_key) do

@@ -67,7 +67,7 @@ defmodule LLMDB.Sources.XAI do
     url = get_url(opts)
 
     Remote.pull(url,
-      cache_dir: get_cache_dir(),
+      cache_dir: get_cache_dir(opts),
       cache_key: "xai",
       headers: build_headers(api_key),
       req_opts: Map.get(opts, :req_opts, [])
@@ -78,7 +78,7 @@ defmodule LLMDB.Sources.XAI do
   def load(opts) do
     url = get_url(opts)
 
-    case Remote.load(url, cache_dir: get_cache_dir(), cache_key: "xai") do
+    case Remote.load(url, cache_dir: get_cache_dir(opts), cache_key: "xai") do
       {:ok, decoded} -> {:ok, transform(decoded)}
       {:error, reason} -> {:error, reason}
     end
@@ -236,8 +236,8 @@ defmodule LLMDB.Sources.XAI do
     Map.get(opts, :api_key) || System.get_env("XAI_API_KEY")
   end
 
-  defp get_cache_dir do
-    Application.get_env(:llm_db, :xai_cache_dir, @default_cache_dir)
+  defp get_cache_dir(opts) do
+    Map.get(opts, :cache_dir) || Application.get_env(:llm_db, :xai_cache_dir, @default_cache_dir)
   end
 
   defp build_headers(api_key) do

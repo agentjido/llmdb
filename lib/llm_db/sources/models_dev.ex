@@ -40,7 +40,7 @@ defmodule LLMDB.Sources.ModelsDev do
     url = Map.get(opts, :url, @default_url)
 
     Remote.pull(url,
-      cache_dir: get_cache_dir(),
+      cache_dir: get_cache_dir(opts),
       cache_key: "models-dev",
       req_opts: Map.get(opts, :req_opts, [])
     )
@@ -50,7 +50,7 @@ defmodule LLMDB.Sources.ModelsDev do
   def load(opts) do
     url = Map.get(opts, :url, @default_url)
 
-    case Remote.load(url, cache_dir: get_cache_dir(), cache_key: "models-dev") do
+    case Remote.load(url, cache_dir: get_cache_dir(opts), cache_key: "models-dev") do
       {:ok, decoded} -> {:ok, transform(decoded)}
       {:error, reason} -> {:error, reason}
     end
@@ -111,8 +111,9 @@ defmodule LLMDB.Sources.ModelsDev do
 
   # Private helpers
 
-  defp get_cache_dir do
-    Application.get_env(:llm_db, :models_dev_cache_dir, @default_cache_dir)
+  defp get_cache_dir(opts) do
+    Map.get(opts, :cache_dir) ||
+      Application.get_env(:llm_db, :models_dev_cache_dir, @default_cache_dir)
   end
 
   # Fields we explicitly map to canonical Zoi fields (should not go to extra)
