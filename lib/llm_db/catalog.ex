@@ -154,8 +154,14 @@ defmodule LLMDB.Catalog do
 
   @spec provider(atom()) :: {:ok, map()} | {:error, :not_found}
   def provider(provider_id) do
-    ensure_loaded!()
-    provider(snapshot(), provider_id)
+    case point_source() do
+      nil ->
+        ensure_loaded!()
+        provider(snapshot(), provider_id)
+
+      source ->
+        LLMDB.CDBLookup.provider(source, provider_id, @provider_aliases)
+    end
   end
 
   @spec provider_exists?(t() | nil, atom()) :: boolean()
@@ -168,8 +174,14 @@ defmodule LLMDB.Catalog do
 
   @spec provider_exists?(atom()) :: boolean()
   def provider_exists?(provider_id) do
-    ensure_loaded!()
-    provider_exists?(snapshot(), provider_id)
+    case point_source() do
+      nil ->
+        ensure_loaded!()
+        provider_exists?(snapshot(), provider_id)
+
+      source ->
+        LLMDB.CDBLookup.provider_exists?(source, provider_id)
+    end
   end
 
   @spec models(t() | nil, atom()) :: list()
@@ -205,15 +217,28 @@ defmodule LLMDB.Catalog do
 
   @spec model(atom(), String.t()) :: {:ok, map()} | {:error, :not_found}
   def model(provider_id, model_id) do
-    ensure_loaded!()
-    model(snapshot(), provider_id, model_id)
+    case resolve_model(provider_id, model_id) do
+      {:ok, {_provider, _canonical_id, model}} -> {:ok, model}
+      {:error, :not_found} = error -> error
+    end
   end
 
   @spec resolve_model(atom(), String.t()) ::
           {:ok, {atom(), String.t(), map()}} | {:error, :not_found}
   def resolve_model(provider_id, model_id) do
-    ensure_loaded!()
-    resolve_model(snapshot(), provider_id, model_id)
+    source = point_source()
+
+    result =
+      if source, do: LLMDB.CDBLookup.resolve(source, provider_id, model_id, @provider_aliases)
+
+    case result do
+      fallback when fallback in [nil, :load_full_catalog] ->
+        ensure_loaded!()
+        resolve_model(snapshot(), provider_id, model_id)
+
+      result ->
+        result
+    end
   end
 
   @spec resolve_model(t() | nil, atom(), String.t()) ::
@@ -276,7 +301,12 @@ defmodule LLMDB.Catalog do
 
   @spec strip_prefix(atom(), String.t()) :: {String.t(), String.t() | nil}
   def strip_prefix(provider_id, model_id) when is_binary(model_id) do
-    prefixes = Map.get(prefix_rules(snapshot() || %{}), provider_id, [])
+    prefixes =
+      case point_source() do
+        nil -> Map.get(prefix_rules(snapshot() || %{}), provider_id, [])
+        source -> LLMDB.CDBLookup.prefixes(source, provider_id, @provider_aliases)
+      end
+
     LLMDB.ModelResolver.strip_prefix(model_id, prefixes)
   end
 
@@ -312,6 +342,18 @@ defmodule LLMDB.Catalog do
     case :erlang.apply(:"Elixir.LLMDB", :__lazy_load__, [[]]) do
       {:ok, _catalog} -> :ok
       {:error, _reason} = error -> error
+    end
+  end
+
+  defp point_source do
+    with nil <- snapshot(),
+         false <- skip_packaged_load?(),
+         %{snapshot_source: :packaged, allow: :all, deny: deny, custom: custom} <-
+           LLMDB.Config.get(),
+         true <- deny == %{} and custom == %{} do
+      LLMDB.Packaged.cdb_source()
+    else
+      _ -> nil
     end
   end
 

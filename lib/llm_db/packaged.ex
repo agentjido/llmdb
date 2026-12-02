@@ -15,7 +15,7 @@ defmodule LLMDB.Packaged do
 
   Behavior controlled by `:compile_embed` configuration option:
   - `true` - Snapshot embedded at compile-time (zero runtime IO, recommended for production)
-  - `false` - Snapshot loaded at runtime from priv directory with integrity checking
+  - `false` - Snapshot loaded at runtime from the package with integrity checking
 
   ## Integrity and atom safety
 
@@ -40,80 +40,82 @@ defmodule LLMDB.Packaged do
   require Logger
   alias LLMDB.Snapshot
 
-  @snapshot_filename "priv/llm_db/snapshot.json"
-  @snapshot_compile_path Path.join([Application.app_dir(:llm_db), @snapshot_filename])
-
+  @snapshot_compile_path Application.app_dir(:llm_db, "priv/llm_db/snapshot.json")
+  @catalog_compile_path Application.app_dir(:llm_db, "priv/llm_db/catalog.cdb")
   @external_resource @snapshot_compile_path
+  @external_resource @catalog_compile_path
+  @embed Application.compile_env(:llm_db, :compile_embed, false)
 
-  @doc """
-  Returns the absolute path to the packaged snapshot file.
-
-  ## Returns
-
-  String path to `priv/llm_db/snapshot.json` within the application directory.
-  """
-  @spec snapshot_path() :: String.t()
+  @doc "Returns the configured path for a packaged or replacement JSON snapshot."
+  @spec snapshot_path() :: Path.t()
   def snapshot_path, do: Snapshot.packaged_path()
 
-  if Application.compile_env(:llm_db, :compile_embed, false) do
-    @snapshot if File.exists?(@snapshot_compile_path),
-                do: Jason.decode!(File.read!(@snapshot_compile_path)),
-                else: nil
+  @doc false
+  @spec cdb_source() :: {:embedded, binary()} | {:file, Path.t()} | nil
+  if @embed do
+    @embedded if File.regular?(@catalog_compile_path) and
+                   not File.regular?(@snapshot_compile_path),
+                 do: File.read!(@catalog_compile_path)
 
-    @doc false
-    @spec load() :: {:ok, map()} | {:error, term()}
-    def load do
-      case @snapshot do
-        nil -> {:error, :no_snapshot}
-        snapshot -> Snapshot.prepare(snapshot, integrity_policy: integrity_policy())
+    def cdb_source do
+      if @embedded && is_nil(Application.get_env(:llm_db, :snapshot_path)),
+        do: {:embedded, @embedded}
+    end
+
+    if @embedded do
+      defp load_json, do: Snapshot.read(snapshot_path(), integrity_policy: integrity_policy())
+    else
+      @snapshot if File.regular?(@snapshot_compile_path),
+                  do: Jason.decode!(File.read!(@snapshot_compile_path))
+
+      defp load_json do
+        case @snapshot do
+          nil -> {:error, :no_snapshot}
+          snapshot -> Snapshot.prepare(snapshot, integrity_policy: integrity_policy())
+        end
       end
     end
-
-    @doc """
-    Returns the verified packaged base snapshot (compile-time embedded).
-
-    This snapshot is the pre-processed output of the ETL pipeline and serves
-    as the stable foundation for this package version.
-
-    ## Returns
-
-    Fully indexed snapshot map with providers, models, and indexes, or `nil` if not available.
-    """
-    @spec snapshot() :: map() | nil
-    def snapshot, do: unwrap_snapshot(load())
   else
-    @doc false
-    @spec load() :: {:ok, map()} | {:error, term()}
-    def load do
-      Snapshot.read(snapshot_path(), integrity_policy: integrity_policy())
+    def cdb_source do
+      path = Application.app_dir(:llm_db, "priv/llm_db/catalog.cdb")
+
+      if is_nil(Application.get_env(:llm_db, :snapshot_path)) and
+           not File.regular?(snapshot_path()) and File.regular?(path),
+         do: {:file, path}
     end
 
-    @doc """
-    Returns the packaged base snapshot loaded from the runtime file.
-
-    This snapshot is the pre-processed output of the ETL pipeline and serves
-    as the stable foundation for this package version.
-
-    The same checksum, migration, structural validation, and atom-safety
-    boundary used by compile-time embedded snapshots is applied.
-
-    ## Returns
-
-    Fully indexed snapshot map with providers, models, and indexes, or `nil` if not available.
-    """
-    @spec snapshot() :: map() | nil
-    def snapshot, do: unwrap_snapshot(load())
+    defp load_json, do: Snapshot.read(snapshot_path(), integrity_policy: integrity_policy())
   end
 
-  defp integrity_policy do
-    Application.get_env(:llm_db, :integrity_policy, :strict)
+  @doc false
+  @spec load() :: {:ok, map()} | {:error, term()}
+  def load do
+    case cdb_source() do
+      nil ->
+        load_json()
+
+      source ->
+        with {:ok, snapshot} <- LLMDB.CDB.with_open(source, &LLMDB.CDB.snapshot/1) do
+          Snapshot.prepare(snapshot, integrity_policy: integrity_policy())
+        end
+    end
   end
 
-  defp unwrap_snapshot({:ok, snapshot}), do: snapshot
-  defp unwrap_snapshot({:error, reason}) when reason in [:enoent, :no_snapshot], do: nil
+  @doc "Returns the verified packaged base snapshot, or nil if it is unavailable."
+  @spec snapshot() :: map() | nil
+  def snapshot do
+    case load() do
+      {:ok, snapshot} ->
+        snapshot
 
-  defp unwrap_snapshot({:error, reason}) do
-    Logger.error("llm_db: refusing to load packaged snapshot: #{inspect(reason)}")
-    nil
+      {:error, reason} when reason in [:enoent, :no_snapshot] ->
+        nil
+
+      {:error, reason} ->
+        Logger.error("llm_db: refusing to load packaged snapshot: #{inspect(reason)}")
+        nil
+    end
   end
+
+  defp integrity_policy, do: Application.get_env(:llm_db, :integrity_policy, :strict)
 end

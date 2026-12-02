@@ -35,7 +35,7 @@ Query, filter, and access LLM model metadata at runtime.
 ```
 
 **Steps**:
-1. Loads `LLMDB.Packaged.snapshot()` from `priv/llm_db/snapshot.json`
+1. Loads the packaged CDB or the configured JSON snapshot
 2. Normalizes IDs to atoms
 3. Compiles filter patterns
 4. Builds indexes (providers_by_id, models_by_key)
@@ -53,6 +53,10 @@ Query, filter, and access LLM model metadata at runtime.
 ```
 
 ### Storage
+
+On first use, a provider-qualified model lookup can read its record directly
+from the packaged CDB. An explicit load or a catalog-wide query builds the
+in-memory catalog.
 
 Stored in `:persistent_term` for O(1) lock-free reads, process-local caching, and epoch-based cache invalidation.
 

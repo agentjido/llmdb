@@ -203,3 +203,11 @@ test("keeps colons inside model IDs", () => {
     },
   );
 });
+
+test("CDB qualified lookups preserve ID, alias, and provider import results", async () => {
+  const client = createLLMDB();
+  const provider = (await import("../dist/providers/openai.js")).default;
+  assert.deepEqual(await client.get("openai:gpt-4o"), provider.get("gpt-4o"));
+  assert.deepEqual(await client.get("openai:o1-pro"), provider.get("o1-pro"));
+  assert.equal(await client.find("openai:some-model-that-does-not-exist"), undefined);
+});

@@ -174,6 +174,10 @@ jobs:
       - name: Audit Hex dependencies
         run: mix hex.audit
 
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+
       - name: Validate Hex package
         if: github.event_name == 'pull_request'
         env:
@@ -300,6 +304,10 @@ jobs:
 
       - name: Build the exact checked-out catalog
         run: mix llm_db.build --install-source
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
 
       - name: Verify fresh offline consumer compilation and cold lookup
         run: .github/workflows/scripts/verify_consumer_builds.sh

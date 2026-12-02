@@ -36,14 +36,9 @@ const requiredFiles = [
   "README.md",
   "dist/compact.d.ts",
   "dist/compact.js",
+  "dist/catalog.cdb",
   "dist/full.d.ts",
   "dist/full.js",
-  "dist/generated/compact-keys.d.ts",
-  "dist/generated/compact-keys.js",
-  "dist/generated/compact-strings.d.ts",
-  "dist/generated/compact-strings.js",
-  "dist/generated/compact-structures.d.ts",
-  "dist/generated/compact-structures.js",
   "dist/generated/manifest.d.ts",
   "dist/generated/manifest.js",
   "dist/generated/model-ids.d.ts",
@@ -97,7 +92,7 @@ const snapshotModule = await import(
 );
 
 if (!isDeepStrictEqual(snapshotModule.snapshot, sourceSnapshot)) {
-  throw new Error("Packed provider shards do not reconstruct the snapshot.");
+  throw new Error("Packed CDB does not reconstruct the canonical snapshot.");
 }
 
 if (
@@ -132,6 +127,13 @@ if (oversizedProvider !== undefined) {
       `${maximumProviderEntrypointSize} bytes).`,
   );
 }
+
+const catalogBytes = pack.files
+  .filter((file) => file.path === "dist/catalog.cdb" ||
+    file.path.startsWith("dist/providers/") || file.path.startsWith("dist/generated/"))
+  .reduce((total, file) => total + file.size, 0);
+console.log("Installed catalog bytes (data, registry, entrypoints, types): " + catalogBytes);
+if (catalogBytes > 2_000_000) console.warn("Installed catalog exceeds the 2 MB soft target.");
 
 console.log("Largest provider entrypoints:");
 

@@ -59,7 +59,7 @@ class ShardedProviderCatalog implements ProviderCatalog {
   }
 
   find(modelId: string): Model | undefined {
-    const lookupId = this.#stripBedrockPrefix(modelId);
+    const lookupId = providerLookupId(this.id, modelId);
     const alias = this.#aliases.get(lookupId);
 
     if (alias !== undefined) {
@@ -78,16 +78,12 @@ class ShardedProviderCatalog implements ProviderCatalog {
   models(): readonly Model[] {
     return this.#models;
   }
+}
 
-  #stripBedrockPrefix(modelId: string): string {
-    if (this.id !== "amazon_bedrock") {
-      return modelId;
-    }
+/** @internal */
+export function providerLookupId(provider: string, modelId: string): string {
+  if (provider !== "amazon_bedrock") return modelId;
 
-    const prefix = BEDROCK_PREFIXES.find((candidate) =>
-      modelId.startsWith(candidate),
-    );
-
-    return prefix === undefined ? modelId : modelId.slice(prefix.length);
-  }
+  const prefix = BEDROCK_PREFIXES.find((candidate) => modelId.startsWith(candidate));
+  return prefix === undefined ? modelId : modelId.slice(prefix.length);
 }

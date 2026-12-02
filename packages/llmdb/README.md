@@ -54,8 +54,7 @@ await llmdb.preload(["openai", "anthropic"]);
 
 ## Direct provider import
 
-Direct provider imports give bundlers an explicit boundary and provide model-ID
-autocomplete:
+Direct provider imports provide model-ID autocomplete:
 
 ```ts
 import openai from "@agentjido/llmdb/providers/openai";
@@ -109,16 +108,11 @@ generated provider shards
 NPM entrypoints
 ```
 
-Generated shards, TypeScript loader tables, and `dist` files are not committed.
-The export task reconstructs the canonical snapshot from its shards and runs
-the existing Elixir integrity check.
-
-The built provider entrypoints use shared dictionaries for object keys, strings,
-and repeated objects and arrays. The structure dictionary has at most 64
-entries. Each reference expands to a separate object or array. Direct provider,
-lazy, full-catalog, and raw snapshot imports keep the same API and all catalog
-data. The package check verifies that the provider modules reconstruct the
-source snapshot exactly.
+The export task verifies the canonical snapshot and generates the manifest and
+model declarations. The built package ships one CDB file with the same bytes
+as Hex. The default client reads one model block for an ID or an alias.
+Provider, full-catalog, and raw snapshot imports keep their existing API.
+The package check compares the reconstructed snapshot with the canonical JSON.
 
 The size limits are 2,000,000 bytes packed, 7,100,000 bytes unpacked, and
 700,000 bytes for each provider JavaScript entrypoint. Run `npm run npm:check`

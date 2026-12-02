@@ -2,7 +2,8 @@
 
 ## Snapshot-Based Model Data
 
-LLM Models packages a pre-built snapshot at `priv/llm_db/snapshot.json`.
+Hex and npm ship the complete offline catalog in `catalog.cdb`.
+The canonical snapshot for downloads and source builds remains JSON.
 
 ### Snapshot Structure
 
@@ -35,7 +36,7 @@ V2 schema uses nested providers with embedded models:
 ### Runtime Loading
 
 ```elixir
-# Reads from priv/llm_db/snapshot.json
+# Loads the full packaged catalog.
 {:ok, _} = LLMDB.load()
 ```
 
@@ -46,7 +47,8 @@ Compile-time embed (zero runtime IO):
 config :llm_db, compile_embed: true
 ```
 
-Snapshot is inlined into BEAM bytecode during compilation. Requires recompilation on snapshot changes.
+Compilation embeds the packaged catalog in BEAM bytecode. Recompile when the
+catalog changes.
 
 ## Updating Model Data
 
@@ -69,7 +71,7 @@ $ mix llm_db.build --install-source
 
 1. `_build/llm_db/snapshot/snapshot.json` - Canonical snapshot artifact
 2. `_build/llm_db/snapshot/snapshot-meta.json` - Snapshot metadata
-3. `priv/llm_db/snapshot.json` - Installed packaged snapshot when `--install-source` is used
+3. `priv/llm_db/snapshot.json` - Source snapshot when `--install-source` is used
 
 ### 3. Publish Snapshot Catalog Assets
 

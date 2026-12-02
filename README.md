@@ -484,7 +484,8 @@ add optional lineage overrides in `priv/llm_db/history/lineage_overrides.json`:
 ```
 
 History artifacts remain optional local/published data.
-Hex packages still only ship `priv/llm_db/snapshot.json`.
+Hex and npm ship `catalog.cdb` for offline access. JSON snapshots and history
+remain available as separate assets.
 
 See the [Sources & Engine](guides/sources-and-engine.md) guide for details.
 
