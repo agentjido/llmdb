@@ -1,0 +1,59 @@
+id = "subq-savant-1.4"
+name = "SubQ Savant 1.4"
+family = "subq-savant"
+aliases = ["subq-savant-latest"]
+release_date = "2026-11-11"
+doc_url = "https://docs.subq.ai/using-the-api/generate-text/"
+
+[limits]
+context = 4000000
+
+[cost]
+input = 0.10
+cache_read = 0.01
+output = 0.50
+
+[modalities]
+input = ["text", "image", "pdf", "document"]
+output = ["text"]
+
+[capabilities.reasoning]
+enabled = true
+
+[capabilities.reasoning.effort]
+supported = true
+values = ["low", "high", "max"]
+default = "high"
+
+[capabilities.reasoning.thinking]
+supported = true
+disable_supported = false
+raw_output_supported = true
+
+[capabilities.tools]
+enabled = true
+streaming = true
+parallel = true
+strict = true
+forced_choice = false
+
+[capabilities.json]
+native = true
+schema = true
+strict = true
+
+[capabilities.streaming]
+text = true
+tool_calls = true
+
+[extra]
+availability = "preview"
+supported_endpoints = ["/v1/chat/completions", "/v1/responses"]
+notes = "Use Chat Completions for image input. Responses supports server-managed conversations and built-in web search."
+
+# Constraints for the default Chat Completions route.
+[extra.constraints]
+temperature = "fixed_1"
+reasoning_effort = "supported"
+token_limit_key = "max_tokens"
+min_output_tokens = 1
