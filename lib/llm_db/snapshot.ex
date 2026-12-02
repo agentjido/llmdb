@@ -7,6 +7,7 @@ defmodule LLMDB.Snapshot do
   and optionally mirrored to GitHub Releases.
   """
 
+  alias LLMDB.Digest
   alias LLMDB.Snapshot.Sparse
 
   @schema_version 1
@@ -173,10 +174,27 @@ defmodule LLMDB.Snapshot do
   def snapshot_id(snapshot) when is_map(snapshot) do
     snapshot
     |> hash_payload()
-    |> canonical_digest_term()
-    |> :erlang.term_to_binary()
-    |> then(&:crypto.hash(:sha256, &1))
-    |> Base.encode16(case: :lower)
+    |> Digest.sha256(&__digest_node__/1)
+  end
+
+  # The canonical form `snapshot_id/1` hashes (`LLMDB.Digest`): a map is
+  # `{:map, entries}` sorted by key, a list `{:list, items}`, anything else
+  # itself. A wide map or list is walked node by node; anything else is
+  # canonicalized whole. Changing the form changes every snapshot ID.
+  @doc false
+  @spec __digest_node__(term(), non_neg_integer()) ::
+          {:leaf, term()} | {:map, :map, [{term(), term()}]} | {:items, :list, list()}
+  def __digest_node__(value, fanout \\ Digest.fanout()) do
+    cond do
+      is_map(value) and Digest.large?(value, fanout) ->
+        {:map, :map, value |> Map.to_list() |> Enum.sort_by(fn {key, _nested} -> key end)}
+
+      is_list(value) and Digest.large?(value, fanout) ->
+        {:items, :list, value}
+
+      true ->
+        {:leaf, canonical_digest_term(value)}
+    end
   end
 
   @doc """
