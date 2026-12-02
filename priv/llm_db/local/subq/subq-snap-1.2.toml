@@ -1,0 +1,38 @@
+id = "subq-snap-1.2"
+name = "SubQ Snap 1.2"
+family = "subq-snap"
+aliases = ["subq-snap-latest"]
+release_date = "2026-11-11"
+doc_url = "https://docs.subq.ai/endpoints/decisions-api/"
+
+[limits]
+context = 393216
+
+[cost]
+input = 0.04
+output = 0.0
+
+[modalities]
+input = ["text", "image"]
+output = ["decisions"]
+
+[capabilities]
+chat = false
+evaluate = true
+
+[capabilities.streaming]
+text = false
+tool_calls = false
+
+[extra]
+supported_endpoints = ["/v1/systemone"]
+
+[extra.decisions]
+question_types = ["noul", "choice", "score"]
+max_questions = 128
+min_choices = 2
+max_choices = 255
+min_score_levels = 2
+max_score_levels = 10
+max_images = 4
+output_tokens = 0
