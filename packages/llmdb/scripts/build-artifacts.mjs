@@ -1,13 +1,10 @@
+import { fileURLToPath } from "node:url";
+import { execFileSync } from "node:child_process";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 
-import {
-  compactKeys,
-  compactStrings,
-  compactStructures,
-  compactValue,
-} from "./compact.mjs";
 import { modelTypes } from "./model-types.mjs";
 import {
+  canonicalSnapshotPath,
   distributionDirectory,
   distributionProvidersDirectory,
   generatedManifestPath,
@@ -28,24 +25,15 @@ const providers = new Map(
     ]),
   ),
 );
-const sharedKeys = compactKeys(providers.values());
-const keyIndexes = new Map(sharedKeys.map((key, index) => [key, index]));
-const sharedStrings = compactStrings(providers.values());
-const stringIndexes = new Map(
-  sharedStrings.map((value, index) => [value, index]),
-);
-const sharedStructures = compactStructures(
-  providers.values(), keyIndexes, stringIndexes,
-);
-const structureIndexes = new Map(
-  sharedStructures.map((value, index) => [JSON.stringify(value), index]),
+execFileSync(
+  process.execPath,
+  [fileURLToPath(new URL("../../../scripts/build-cdb.mjs", import.meta.url)),
+    canonicalSnapshotPath,
+    fileURLToPath(new URL("../dist/catalog.cdb", import.meta.url))],
+  { stdio: "inherit" },
 );
 
 await mkdir(distributionProvidersDirectory, { recursive: true });
-
-const providerVariables = providerIds.map(
-  (_providerId, index) => `provider${index}`,
-);
 
 await Promise.all(
   providerIds.flatMap((providerId, index) => {
@@ -56,7 +44,7 @@ await Promise.all(
     }
 
     return [
-      buildProviderJavaScript(providerId, provider),
+      buildProviderJavaScript(providerId),
       buildProviderDeclaration(providerId, index),
     ];
   }),
@@ -69,7 +57,7 @@ await Promise.all([
   ),
   writeFile(
     new URL("../dist/full.js", import.meta.url),
-    fullModule(providerIds, providerVariables),
+    fullModule(),
   ),
   writeFile(
     new URL("../dist/full.d.ts", import.meta.url),
@@ -80,7 +68,7 @@ export default catalog;
   ),
   writeFile(
     new URL("../dist/snapshot.js", import.meta.url),
-    snapshotModule(providerIds, providerVariables),
+    snapshotModule(),
   ),
   writeFile(
     new URL("../dist/snapshot.d.ts", import.meta.url),
@@ -96,23 +84,16 @@ console.log(
     `${distributionDirectory}.`,
 );
 
-async function buildProviderJavaScript(providerId, provider) {
-  const source = JSON.stringify(
-    compactValue(provider, keyIndexes, stringIndexes, structureIndexes),
-  );
-  const output = `import { expandCompactValue } from "../compact.js";
-import { compactKeys } from "../generated/compact-keys.js";
-import { compactStrings } from "../generated/compact-strings.js";
-import { compactStructures } from "../generated/compact-structures.js";
-import { createProviderCatalog } from "../provider.js";
-
-export const data = expandCompactValue(compactKeys, compactStrings, ${source}, compactStructures);
-const provider = /* @__PURE__ */ createProviderCatalog(data);
-export default provider;
-`;
-
+async function buildProviderJavaScript(providerId) {
+  const output = [
+    'import { readPackagedProvider } from "../cdb.js";',
+    'import { createProviderCatalog } from "../provider.js";',
+    'export const data = readPackagedProvider(' + JSON.stringify(providerId) + ');',
+    'export default createProviderCatalog(data);',
+    '',
+  ].join("\n");
   await writeFile(
-    new URL(`../dist/providers/${providerId}.js`, import.meta.url),
+    new URL("../dist/providers/" + providerId + ".js", import.meta.url),
     output,
   );
 }
@@ -136,54 +117,23 @@ ${modelTypes(providers)}${declarations.join("\n")}
 `;
 }
 
-function fullModule(providerIds, variables) {
-  const imports = providerIds
-    .map(
-      (providerId, index) =>
-        `import ${variables[index]} from "./providers/${providerId}.js";`,
-    )
-    .join("\n");
-
-  return `import { createCatalog } from "./catalog.js";
-import { manifest } from "./generated/manifest.js";
-${imports}
-
-export const catalog = /* @__PURE__ */ createCatalog(
-  [${variables.join(", ")}],
-  manifest,
-);
-export default catalog;
-`;
+function fullModule() {
+  return [
+    'import { createCatalog } from "./catalog.js";',
+    'import { createProviderCatalog } from "./provider.js";',
+    'import { manifest } from "./generated/manifest.js";',
+    'import snapshot from "./snapshot.js";',
+    'export const catalog = createCatalog(Object.values(snapshot.providers).map(createProviderCatalog), manifest);',
+    'export default catalog;',
+    '',
+  ].join("\n");
 }
 
-function snapshotModule(providerIds, variables) {
-  const imports = providerIds
-    .map(
-      (providerId, index) =>
-        `import { data as ${variables[index]} } ` +
-        `from "./providers/${providerId}.js";`,
-    )
-    .join("\n");
-
-  const providers = providerIds
-    .map(
-      (providerId, index) =>
-        `    ${JSON.stringify(providerId)}: ${variables[index]},`,
-    )
-    .join("\n");
-
-  return `import { manifest } from "./generated/manifest.js";
-${imports}
-
-export const snapshot = {
-  schema_version: manifest.snapshot_schema_version,
-  version: manifest.catalog_version,
-  generated_at: manifest.generated_at,
-  snapshot_id: manifest.snapshot_id,
-  providers: {
-${providers}
-  },
-};
-export default snapshot;
-`;
+function snapshotModule() {
+  return [
+    'import { readPackagedSnapshot } from "./cdb.js";',
+    'export const snapshot = readPackagedSnapshot();',
+    'export default snapshot;',
+    '',
+  ].join("\n");
 }

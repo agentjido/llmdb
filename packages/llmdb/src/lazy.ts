@@ -1,3 +1,4 @@
+import { providerLookupId } from "./provider.js";
 import {
   ModelNotFoundError,
   ProviderNotFoundError,
@@ -32,6 +33,7 @@ export function createLLMDB(
   return new LazyCatalog(
     options.manifest ?? defaultManifest,
     options.loaders ?? providerLoaders,
+    options.loaders === undefined,
   );
 }
 
@@ -40,14 +42,17 @@ export type { KnownProviderId };
 class LazyCatalog implements LLMDBClient {
   readonly manifest: Manifest;
   readonly #loaders: Readonly<Record<string, ProviderLoader>>;
+  readonly #packaged: boolean;
   readonly #cache = new Map<ProviderId, Promise<ProviderCatalog>>();
 
   constructor(
     manifest: Manifest,
     loaders: Readonly<Record<string, ProviderLoader>>,
+    packaged: boolean,
   ) {
     this.manifest = manifest;
     this.#loaders = loaders;
+    this.#packaged = packaged;
   }
 
   providerIds(): readonly ProviderId[] {
@@ -92,8 +97,10 @@ class LazyCatalog implements LLMDBClient {
 
   async get(spec: ModelSpec): Promise<Model> {
     const parsed = normalizeSpec(spec);
-    const provider = await this.provider(parsed.providerId);
-    const model = provider.find(parsed.modelId);
+    if (!Object.hasOwn(this.#loaders, parsed.providerId)) {
+      throw new ProviderNotFoundError(parsed.providerId);
+    }
+    const model = await this.findModel(parsed);
 
     if (model === undefined) {
       throw new ModelNotFoundError(parsed.providerId, parsed.modelId);
@@ -104,8 +111,16 @@ class LazyCatalog implements LLMDBClient {
 
   async find(spec: ModelSpec): Promise<Model | undefined> {
     const parsed = normalizeSpec(spec);
-    const provider = await this.findProvider(parsed.providerId);
-    return provider?.find(parsed.modelId);
+    return this.findModel(parsed);
+  }
+
+  private async findModel(parsed: ParsedModelSpec): Promise<Model | undefined> {
+    if (!Object.hasOwn(this.#loaders, parsed.providerId)) return undefined;
+    if (this.#cache.has(parsed.providerId) || !this.#packaged) {
+      return (await this.findProvider(parsed.providerId))?.find(parsed.modelId);
+    }
+    const { findPackagedModel } = await import("./cdb.js");
+    return findPackagedModel(parsed.providerId, providerLookupId(parsed.providerId, parsed.modelId));
   }
 
   async models(providerId: ProviderId): Promise<readonly Model[]> {

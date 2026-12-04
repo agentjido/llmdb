@@ -5,8 +5,8 @@ through the same integrity, structural validation, bounded atom-decoding, and
 catalog construction boundaries. They produce the same `LLMDB.Provider` and
 `LLMDB.Model` values.
 
-The packaged `priv/llm_db/snapshot.json`, normal `mix llm_db.build` output, and
-published GitHub Release snapshots remain schema v1 in this minor release.
+The source snapshot, the normal mix build output, and the published JSON
+release snapshots use schema v1.
 `LLMDB.Snapshot.schema_version/0` therefore continues to return `1`.
 `LLMDB.Snapshot.sparse_schema_version/0` returns `2`.
 
@@ -72,3 +72,42 @@ artifact requires all of the following evidence:
 
 The v1 reader remains supported when that switch occurs. Removing it would
 require a separate breaking-release decision.
+
+## Packaged CDB
+
+Hex and npm carry the same read-only catalog.cdb. It contains the complete
+canonical catalog in independent gzip JSON blocks of at most 64 KiB expanded.
+The lookup path reads provider metadata and the block for the requested ID or
+alias. Provider lists and full catalog access can read additional blocks on
+demand. The installed catalog data has a 2 MB soft size target.
+
+The file uses standard CDB with LLMDB value format version 1. Integers in the
+format are little endian. Each value starts with the 32-bit CRC of the key
+followed by the data. The format record contains a 32-bit version. The meta
+record contains the canonical snapshot metadata, provider IDs, and block
+count. A key combines these fields with zero-byte separators:
+
+| Key fields | Value after the CRC |
+| --- | --- |
+| p, provider ID | Provider JSON fields |
+| m or a, provider ID, model ID or alias | 32-bit block and row numbers. A shared alias adds a 32-bit zero. |
+| q, provider ID | Array of 32-bit block numbers for the provider |
+| r, provider ID | JSON list of provider aliases that refer to this provider |
+
+A model block key is the ASCII byte b followed by its 32-bit block number.
+The value holds the gzip-compressed JSON array of models.
+
+For a shared alias, Node uses the referenced model. Elixir loads the full
+catalog to preserve its existing alias selection order.
+
+Direct reads verify the records they use. Explicit Elixir full loads also
+rebuild and verify the canonical snapshot ID. Existing snapshot readers
+continue to accept the same JSON inputs. Releases continue to publish the
+checksummed JSON snapshot for older clients and complete offline imports.
+History continues to use its existing JSON and NDJSON formats. An older
+snapshot with retired provider IDs requires those IDs in a trusted Elixir
+registry. A runtime input cannot create provider atoms.
+
+Building the Hex archive from source uses Node.js 22.14 or newer to run the
+shared CDB writer. Installing and using the Hex archive requires only the
+existing Elixir dependencies.

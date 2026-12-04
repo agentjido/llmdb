@@ -5,7 +5,7 @@ defmodule LLMDB.PackageManifestTest do
     config
     guides
     lib
-    priv/llm_db/snapshot.json
+    priv/llm_db/catalog.cdb
     mix.exs
     LICENSE
     README.md

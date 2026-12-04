@@ -48,7 +48,7 @@ rules, integrity behavior, and packaged-default rollout gate.
 The package deliberately includes:
 
 - `lib` and `mix.exs` for runtime code and supported Mix tasks;
-- `priv/llm_db/snapshot.json` for zero-network catalog use;
+- `priv/llm_db/catalog.cdb` for full offline catalog use;
 - `config` for the repository-maintainer task defaults retained during the
   compatibility window;
 - `guides`, `README.md`, and `CHANGELOG.md` for HexDocs and release history;

@@ -350,6 +350,10 @@ jobs:
           fi
           mix llm_db.build --check --install-source
 
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+
       - name: Publish package and documentation to Hex.pm
         env:
           HEX_API_KEY: ${{ secrets.HEX_API_KEY }}

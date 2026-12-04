@@ -448,6 +448,28 @@ defmodule LLMDB.Loader do
     {Enum.reverse(providers), Enum.reverse(all_models)}
   end
 
+  @doc false
+  def decode_packaged_provider(data) do
+    case deserialize_json_atoms([data], :provider) do
+      {:ok, [provider]} -> {:ok, provider}
+      error -> error
+    end
+  end
+
+  @doc false
+  def decode_packaged_model(data, provider) do
+    case deserialize_json_atoms([data], :model) do
+      {:ok, models} ->
+        [model] =
+          Pricing.apply_provider_defaults([provider], Pricing.apply_cost_components(models))
+
+        {:ok, model}
+
+      error ->
+        error
+    end
+  end
+
   defp deserialize_json_atoms(items, :provider) do
     deserialize_items(items, &normalize_provider_item/1, &Provider.new/1, :provider)
   end

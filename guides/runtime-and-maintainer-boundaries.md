@@ -20,7 +20,9 @@ Runtime implementation modules are internal even though they remain shipped:
 
 | Modules | Ownership |
 | --- | --- |
-| LLMDB.Catalog, LLMDB.Digest, LLMDB.Loader, LLMDB.Packaged, LLMDB.Query, LLMDB.Runtime | Lazy loading, snapshot and configuration digests, indexing, storage, and query execution |
+| LLMDB.Catalog, LLMDB.Loader, LLMDB.Packaged, LLMDB.Query, LLMDB.Runtime | Lazy loading, indexing, storage, and query execution |
+| LLMDB.CDB, LLMDB.CDBLookup | Packaged catalog reads and qualified model lookup |
+| LLMDB.Digest | Snapshot and configuration digests |
 | LLMDB.ModelMetadata | Explicit online metadata lookup and validation |
 | LLMDB.ModelResolver, LLMDB.ModelResolver.Defaults | General model ID prefix resolution and compatibility rule data |
 | LLMDB.Config, LLMDB.ExecutionContract, LLMDB.Merge, LLMDB.Normalize, LLMDB.Pricing, LLMDB.Schema.Pricing | Shared runtime normalization, filtering, execution inference, and pricing support |

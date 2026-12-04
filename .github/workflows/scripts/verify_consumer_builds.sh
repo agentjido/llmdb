@@ -10,6 +10,7 @@ write_consumer() {
   local directory=$1
   local app_name=$2
   local dependency=$3
+  local embed=${4:-true}
 
   mkdir -p "$directory/config" "$directory/lib"
 
@@ -30,11 +31,11 @@ defmodule LLMDBConsumer.MixProject do
 end
 EOF
 
-  cat >"$directory/config/config.exs" <<'EOF'
+  cat >"$directory/config/config.exs" <<EOF
 import Config
 
 config :llm_db,
-  compile_embed: true,
+  compile_embed: $embed,
   integrity_policy: :strict
 EOF
 
@@ -45,7 +46,32 @@ defmodule LLMDBConsumer.Check do
     true = model.provider == :openai
     {:ok, albert} = LLMDB.model("albert:gpt-oss-120b")
     true = albert.provider == :albert
-    true = is_binary(LLMDB.snapshot().meta.source_snapshot_id)
+    if LLMDB.Packaged.cdb_source() do
+      nil = LLMDB.Catalog.snapshot()
+    end
+
+    expected_id = System.fetch_env!("LLMDB_SOURCE_SNAPSHOT_ID")
+    {:ok, full} = LLMDB.load()
+    ^expected_id = full.meta.source_snapshot_id
+
+    if LLMDB.Packaged.cdb_source() do
+      {:ok, snapshot} = LLMDB.Packaged.load()
+      {:ok, source} = LLMDB.Snapshot.read(System.fetch_env!("LLMDB_SOURCE_SNAPSHOT"))
+      ^source = snapshot
+
+      fixture_dir = System.fetch_env!("LLMDB_COMPAT_FIXTURES")
+      v1 = Path.join(fixture_dir, "catalog-v1.json")
+      v2 = Path.join(fixture_dir, "catalog-sparse-v2.json")
+      LLMDB.Generated.ProviderRegistry.Source.load!(v1)
+      {:ok, round_one} = LLMDB.load(snapshot_source: {:file, v1})
+      {:ok, round_two} = LLMDB.load(snapshot_source: {:file, v2})
+      true = round_one.models_by_key == round_two.models_by_key
+      true = round_one.aliases_by_key == round_two.aliases_by_key
+
+      Application.put_env(:llm_db, :history_dir, System.fetch_env!("LLMDB_HISTORY_FIXTURE"))
+      {:ok, [event | _]} = LLMDB.History.recent(10)
+      {:ok, [_ | _]} = LLMDB.History.timeline(event["provider"], event["model_id"])
+    end
     :ok
   end
 end
@@ -61,6 +87,12 @@ verify_consumer() {
     MIX_ENV=prod mix run -e 'LLMDBConsumer.Check.run!()'
   )
 }
+
+export LLMDB_SOURCE_SNAPSHOT="$project_root/priv/llm_db/snapshot.json"
+LLMDB_SOURCE_SNAPSHOT_ID=$(jq -r '.snapshot_id' "$LLMDB_SOURCE_SNAPSHOT")
+export LLMDB_SOURCE_SNAPSHOT_ID
+export LLMDB_COMPAT_FIXTURES="$project_root/test/fixtures/snapshots"
+export LLMDB_HISTORY_FIXTURE="$project_root/priv/llm_db/history"
 
 path_consumer="$qa_root/path-consumer"
 write_consumer "$path_consumer" "llmdb_path_consumer" "{:llm_db, path: \"$project_root\"}"
@@ -92,20 +124,23 @@ mkdir -p "$hex_outer" "$hex_package"
 tar -xf "$hex_archive" -C "$hex_outer"
 tar -xzf "$hex_outer/contents.tar.gz" -C "$hex_package"
 
-source_snapshot_id=$(jq -r '.snapshot_id' "$project_root/priv/llm_db/snapshot.json")
-hex_snapshot_id=$(jq -r '.snapshot_id' "$hex_package/priv/llm_db/snapshot.json")
-npm_export="$qa_root/npm-export"
-(
-  cd "$project_root"
-  mix llm_db.npm.export --output "$npm_export"
-)
-npm_snapshot_id=$(jq -r '.snapshot_id' "$npm_export/manifest.json")
+catalog="$hex_package/priv/llm_db/catalog.cdb"
+test -f "$catalog"
+test ! -f "$hex_package/priv/llm_db/snapshot.json"
 
-if [[ "$source_snapshot_id" != "$hex_snapshot_id" || "$source_snapshot_id" != "$npm_snapshot_id" ]]; then
-  echo "Hex and NPM snapshot identities do not match the verified source snapshot" >&2
-  exit 1
+catalog_bytes=$(wc -c < "$catalog")
+archive_bytes=$(wc -c < "$hex_archive")
+echo "Hex archive: $archive_bytes bytes. Installed catalog file: $catalog_bytes bytes."
+if (( catalog_bytes > 2000000 )); then
+  echo "Hex catalog exceeds the 2 MB soft target."
 fi
 
-hex_consumer="$qa_root/hex-consumer"
-write_consumer "$hex_consumer" "llmdb_hex_consumer" "{:llm_db, path: \"$hex_package\"}"
-verify_consumer "$hex_consumer"
+npm_catalog="$qa_root/npm-catalog.cdb"
+node "$project_root/scripts/build-cdb.mjs" "$LLMDB_SOURCE_SNAPSHOT" "$npm_catalog"
+cmp "$catalog" "$npm_catalog"
+
+for embed in false true; do
+  hex_consumer="$qa_root/hex-consumer-$embed"
+  write_consumer "$hex_consumer" "llmdb_hex_consumer" "{:llm_db, path: \"$hex_package\"}" "$embed"
+  verify_consumer "$hex_consumer"
+done

@@ -69,7 +69,7 @@ JSON still cannot create provider atoms. In pull-request CI, the effective
 snapshot is installed before the final compile/test pass, so a newly added
 provider reaches the final compiled registry.
 
-Hex continues to contain compact `priv/llm_db/snapshot.json`. The NPM exporter
+Hex and npm carry the same generated CDB. The source JSON still owns snapshot identity. The NPM exporter
 continues to derive deterministic provider shards and its manifest from that
 same strict snapshot. Both therefore carry the same semantic `snapshot_id` for
 a release. No consumer compilation or query downloads an artifact, resolves a

@@ -128,14 +128,15 @@ defmodule LLMDB.MixProject do
         "GitHub" => @source_url,
         "Website" => "https://agentjido.xyz"
       },
-      files:
-        ~w(config guides lib priv/llm_db/snapshot.json mix.exs LICENSE README.md CHANGELOG.md)
+      files: ~w(config guides lib priv/llm_db/catalog.cdb mix.exs LICENSE README.md CHANGELOG.md)
     ]
   end
 
   defp aliases do
     [
       setup: ["deps.get"],
+      "hex.build": [&prepare_hex_catalog/1, "hex.build"],
+      "hex.publish": [&prepare_hex_catalog/1, "hex.publish"],
       "catalog.verify": [
         "llm_db.build --verify --output-dir _build/llm_db/catalog-verification"
       ],
@@ -147,5 +148,23 @@ defmodule LLMDB.MixProject do
       ],
       q: ["quality"]
     ]
+  end
+
+  defp prepare_hex_catalog(_args) do
+    if File.regular?("priv/llm_db/snapshot.json") do
+      {output, status} =
+        System.cmd(
+          "node",
+          [
+            "scripts/build-cdb.mjs",
+            "priv/llm_db/snapshot.json",
+            "priv/llm_db/catalog.cdb"
+          ],
+          stderr_to_stdout: true
+        )
+
+      Mix.shell().info(String.trim(output))
+      if status != 0, do: Mix.raise("could not build the packaged catalog")
+    end
   end
 end
