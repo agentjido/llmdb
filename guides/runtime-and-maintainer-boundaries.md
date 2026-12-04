@@ -1,7 +1,7 @@
 # Runtime and Maintainer Boundaries
 
-LLM DB is a read-mostly runtime catalog. Building, refreshing, publishing, and
-reconstructing that catalog are repository-maintainer workflows. This guide is
+LLM DB is a read-mostly runtime catalog. Repository maintainers build and publish
+the bundled catalog. Consuming projects can opt into local refresh and reload. This guide is
 the inventory and compatibility plan for keeping those two concerns separate.
 
 ## Supported runtime surface
@@ -11,6 +11,7 @@ These modules are covered by the runtime compatibility policy:
 | Modules | Ownership |
 | --- | --- |
 | `LLMDB`, `LLMDB.Model`, `LLMDB.Provider`, `LLMDB.Spec` | Typed catalog queries and model-spec handling |
+| `LLMDB.CatalogWatcher` | Opt-in live reloading of a local refreshed snapshot |
 | `LLMDB.History` | Read-only access to installed history artifacts |
 | `LLMDB.LoadError` | First-use catalog initialization failure |
 | `LLMDB.Snapshot` | Versioned snapshot artifact reading and writing |
@@ -21,6 +22,7 @@ Runtime implementation modules are internal even though they remain shipped:
 | Modules | Ownership |
 | --- | --- |
 | LLMDB.Catalog, LLMDB.Digest, LLMDB.Loader, LLMDB.Packaged, LLMDB.Query, LLMDB.Runtime | Lazy loading, snapshot and configuration digests, indexing, storage, and query execution |
+| LLMDB.Refresh | Consumer refresh task orchestration and snapshot staging |
 | LLMDB.ModelMetadata | Explicit online metadata lookup and validation |
 | LLMDB.ModelResolver, LLMDB.ModelResolver.Defaults | General model ID prefix resolution and compatibility rule data |
 | LLMDB.Config, LLMDB.ExecutionContract, LLMDB.Merge, LLMDB.Normalize, LLMDB.Pricing, LLMDB.Schema.Pricing | Shared runtime normalization, filtering, execution inference, and pricing support |
@@ -42,6 +44,7 @@ module it currently calls:
 | `mix llm_db.install` | Optional Igniter-based consumer installation |
 | `mix llm_db.snapshot.fetch` | Fetch/install a published snapshot |
 | `mix llm_db.pull` | Maintainer-only upstream synchronization and the sole automatic dotenv boundary |
+| `mix llm_db.refresh` | Downstream upstream synchronization into an app-owned data directory |
 | `mix llm_db.build`, `mix llm_db.snapshot.build` | Maintainer-only canonical snapshot build (`snapshot.build` is a supported alias) |
 | `mix llm_db.snapshot.publish` | Maintainer-only snapshot publication |
 | `mix llm_db.history.backfill` | Deprecated legacy Git-history backfill kept callable through the compatibility window |
@@ -53,7 +56,7 @@ The corresponding task modules are `Mix.Tasks.LlmDb.Build`,
 `Mix.Tasks.LlmDb.History.Backfill`, `Mix.Tasks.LlmDb.History.Check`,
 `Mix.Tasks.LlmDb.History.MigrateGit`, `Mix.Tasks.LlmDb.History.Rebuild`,
 `Mix.Tasks.LlmDb.History.Sync`, `Mix.Tasks.LlmDb.Install`,
-`Mix.Tasks.LlmDb.Models`, `Mix.Tasks.LlmDb.Pull`,
+`Mix.Tasks.LlmDb.Models`, `Mix.Tasks.LlmDb.Pull`, `Mix.Tasks.LlmDb.Refresh`,
 `Mix.Tasks.LlmDb.Snapshot.Build`, `Mix.Tasks.LlmDb.Snapshot.Fetch`,
 `Mix.Tasks.LlmDb.Snapshot.Publish`, and `Mix.Tasks.LlmDb.Version`.
 Mix.Tasks.LlmDb.Install.Docs is an internal helper for the conditional install
@@ -126,5 +129,6 @@ seed followed by `mix llm_db.snapshot.publish` and
 `mix llm_db.history.rebuild --publish` for new observations.
 
 Upstream synchronization never runs during application startup, lazy catalog
-initialization, explicit `LLMDB.load/1`, or queries. Provider credentials and
-dotenv parsing remain exclusively inside the maintainer pull workflow.
+initialization, explicit `LLMDB.load/1`, or queries. The scheduled consumer
+refresh task reads explicit source options and environment credentials.
+Dotenv loading belongs to the maintainer pull workflow.

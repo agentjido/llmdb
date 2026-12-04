@@ -62,7 +62,7 @@ defmodule LLMDB.Sources.Google do
     case all_models do
       {:ok, models} ->
         Remote.store(url, %{"models" => models},
-          cache_dir: get_cache_dir(),
+          cache_dir: get_cache_dir(opts),
           cache_key: "google"
         )
 
@@ -75,7 +75,7 @@ defmodule LLMDB.Sources.Google do
   def load(opts) do
     url = Map.get(opts, :url, @default_url)
 
-    case Remote.load(url, cache_dir: get_cache_dir(), cache_key: "google") do
+    case Remote.load(url, cache_dir: get_cache_dir(opts), cache_key: "google") do
       {:ok, decoded} -> {:ok, transform(decoded)}
       {:error, reason} -> {:error, reason}
     end
@@ -252,8 +252,9 @@ defmodule LLMDB.Sources.Google do
       System.get_env("GEMINI_API_KEY")
   end
 
-  defp get_cache_dir do
-    Application.get_env(:llm_db, :google_cache_dir, @default_cache_dir)
+  defp get_cache_dir(opts) do
+    Map.get(opts, :cache_dir) ||
+      Application.get_env(:llm_db, :google_cache_dir, @default_cache_dir)
   end
 
   defp build_headers(api_key) do

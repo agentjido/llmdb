@@ -362,7 +362,7 @@ defmodule LLMDB.Loader do
 
   # Private helpers
   defp load_packaged(opts) do
-    with {:ok, snapshot} <- load_snapshot_document(snapshot_source(opts)) do
+    with {:ok, snapshot} <- load_snapshot_document(snapshot_source(opts), opts) do
       deserialize_snapshot_document(snapshot)
     end
   end
@@ -640,13 +640,14 @@ defmodule LLMDB.Loader do
     Keyword.get(opts, :snapshot_source, base.snapshot_source)
   end
 
-  defp load_snapshot_document(:packaged), do: Packaged.load()
+  defp load_snapshot_document(:packaged, _opts), do: Packaged.load()
 
-  defp load_snapshot_document({:file, path}) when is_binary(path) do
-    Snapshot.read(path, integrity_policy: integrity_policy())
+  defp load_snapshot_document({:file, path}, opts) when is_binary(path) do
+    policy = Keyword.get(opts, :integrity_policy, integrity_policy())
+    Snapshot.read(path, integrity_policy: policy)
   end
 
-  defp load_snapshot_document({:github_releases, store_opts}) do
+  defp load_snapshot_document({:github_releases, store_opts}, _opts) do
     {ref, overrides} = release_ref_and_overrides(store_opts)
 
     case ReleaseStore.fetch_snapshot(ref, overrides) do
@@ -655,10 +656,10 @@ defmodule LLMDB.Loader do
     end
   end
 
-  defp load_snapshot_document(other) when is_binary(other),
-    do: load_snapshot_document({:file, other})
+  defp load_snapshot_document(other, opts) when is_binary(other),
+    do: load_snapshot_document({:file, other}, opts)
 
-  defp load_snapshot_document(_), do: Packaged.load()
+  defp load_snapshot_document(_, _opts), do: Packaged.load()
 
   defp integrity_policy do
     Application.get_env(:llm_db, :integrity_policy, :strict)

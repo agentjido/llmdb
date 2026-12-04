@@ -53,7 +53,7 @@ defmodule LLMDB.Sources.OpenAI do
     url = Map.get(opts, :url, @default_url)
 
     Remote.pull(url,
-      cache_dir: get_cache_dir(),
+      cache_dir: get_cache_dir(opts),
       cache_key: "openai",
       headers: build_headers(api_key, opts),
       req_opts: Map.get(opts, :req_opts, [])
@@ -64,7 +64,7 @@ defmodule LLMDB.Sources.OpenAI do
   def load(opts) do
     url = Map.get(opts, :url, @default_url)
 
-    case Remote.load(url, cache_dir: get_cache_dir(), cache_key: "openai") do
+    case Remote.load(url, cache_dir: get_cache_dir(opts), cache_key: "openai") do
       {:ok, decoded} -> {:ok, transform(decoded)}
       {:error, reason} -> {:error, reason}
     end
@@ -140,8 +140,9 @@ defmodule LLMDB.Sources.OpenAI do
     Map.get(opts, :api_key) || System.get_env("OPENAI_API_KEY")
   end
 
-  defp get_cache_dir do
-    Application.get_env(:llm_db, :openai_cache_dir, @default_cache_dir)
+  defp get_cache_dir(opts) do
+    Map.get(opts, :cache_dir) ||
+      Application.get_env(:llm_db, :openai_cache_dir, @default_cache_dir)
   end
 
   defp build_headers(api_key, opts) do

@@ -349,3 +349,50 @@ needs to use the complete catalog offline.
 ```elixir
 LLMDB.load(snapshot_source: {:file, "/path/to/catalog-full.json"})
 ```
+
+## Refresh a running catalog from upstream feeds
+
+A consuming Mix project can schedule an opt-in refresh to discover new models
+between dependency releases. Start a watcher under the application's supervisor:
+
+```elixir
+{LLMDB.CatalogWatcher, directory: "/var/lib/my_app/llmdb"}
+```
+
+From the consuming project, schedule the following command with cron. Use an
+absolute directory writable by the task and readable by the application. Run
+one refresh at a time per directory. Deployment images that only contain a
+release can run the task from a separate Mix project with the same dependency
+version and a shared data directory.
+
+```sh
+MIX_ENV=prod mix llm_db.refresh --dir /var/lib/my_app/llmdb
+```
+
+The watcher checks for a new snapshot every 30 seconds by default. It validates
+the candidate and reloads the in-memory catalog used by `LLMDB.model/1` and
+other lookups. Until a valid refresh is available, queries use the previously
+loaded catalog or the bundled fallback. Use `:interval` (milliseconds) to
+change the polling interval and `:load_opts` to pass explicit per-call catalog
+options such as an allowlist.
+
+The default sources are Models.dev and OpenRouter. To select a different list
+or include a credentialed source, configure the project that runs the task.
+Adapters must implement `pull/1` and `load/1` and honor the task's
+`:cache_dir` option. For example, OpenAI reads `OPENAI_API_KEY` from the task's
+environment:
+
+```elixir
+config :llm_db, :refresh_sources, [
+  {LLMDB.Sources.ModelsDev, %{}},
+  {LLMDB.Sources.OpenRouter, %{}},
+  {LLMDB.Sources.OpenAI, %{}}
+]
+```
+
+Each refresh starts from the bundled catalog and adds discovered model records
+for bundled providers. Bundled records, provider settings, aliases, and model
+exclusions take precedence. The task reports new provider IDs so maintainers
+can add them to the bundled provider registry separately. A failed refresh
+leaves the previous snapshot available. The refreshed catalog uses the
+existing provider execution contracts and consumer filters.

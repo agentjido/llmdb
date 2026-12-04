@@ -55,6 +55,7 @@ defmodule LLMDB.MixProject do
         groups_for_modules: [
           "Stable Runtime API": [
             LLMDB,
+            LLMDB.CatalogWatcher,
             LLMDB.History,
             LLMDB.LoadError,
             LLMDB.Model,

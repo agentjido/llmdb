@@ -106,6 +106,8 @@ defmodule LLMDB do
   - `:deny` - List of providers `[:provider]` or map `%{provider: [patterns]}`
   - `:prefer` - List of provider atoms in preference order
   - `:custom` - Map with provider IDs as keys, provider configs (with models) as values
+  - `:snapshot_source` - Pass `{:file, path}` to load a local snapshot instead of the configured source
+  - `:integrity_policy` - For a file source, override the configured policy with `:strict`, `:warn`, or `:off`
 
   ## Returns
 

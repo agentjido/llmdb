@@ -47,7 +47,7 @@ defmodule LLMDB.Sources.OpenRouter do
       end
 
     Remote.pull(url,
-      cache_dir: get_cache_dir(),
+      cache_dir: get_cache_dir(opts),
       cache_key: "openrouter",
       headers: auth_headers,
       req_opts: Map.get(opts, :req_opts, [])
@@ -58,7 +58,7 @@ defmodule LLMDB.Sources.OpenRouter do
   def load(opts) do
     url = Map.get(opts, :url, @default_url)
 
-    case Remote.load(url, cache_dir: get_cache_dir(), cache_key: "openrouter") do
+    case Remote.load(url, cache_dir: get_cache_dir(opts), cache_key: "openrouter") do
       {:ok, decoded} -> {:ok, transform(decoded)}
       {:error, reason} -> {:error, reason}
     end
@@ -250,8 +250,9 @@ defmodule LLMDB.Sources.OpenRouter do
     end
   end
 
-  defp get_cache_dir do
-    Application.get_env(:llm_db, :openrouter_cache_dir, @default_cache_dir)
+  defp get_cache_dir(opts) do
+    Map.get(opts, :cache_dir) ||
+      Application.get_env(:llm_db, :openrouter_cache_dir, @default_cache_dir)
   end
 
   # Fields we explicitly map to canonical Zoi fields
