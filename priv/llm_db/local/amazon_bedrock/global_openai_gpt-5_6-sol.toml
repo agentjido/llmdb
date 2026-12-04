@@ -1,7 +1,110 @@
 id = "global.openai.gpt-5.6-sol"
 
+# Standard short-context rates in USD per million tokens.
 [cost]
 input = 5.00
 output = 30.00
 cache_read = 0.50
 cache_write = 6.25
+
+# AWS Foundation Models offer 20261203074512, rates effective 2026-12-01.
+# The AWS model card sets the long-context threshold at 272,000 input tokens.
+[pricing]
+currency = "USD"
+merge = "merge_by_id"
+
+[[pricing.components]]
+id = "token.input"
+kind = "token"
+unit = "token"
+per = 1000000
+meter = "input_tokens"
+rate = 5.0
+applies_when = { input_tokens = { lte = 272000 } }
+mode = "standard"
+charge_scope = "full_request"
+source = "provider_docs"
+
+[[pricing.components]]
+id = "token.input.long_context"
+kind = "token"
+unit = "token"
+per = 1000000
+meter = "input_tokens"
+rate = 10.0
+applies_when = { input_tokens = { gt = 272000 } }
+mode = "standard"
+charge_scope = "full_request"
+source = "provider_docs"
+
+[[pricing.components]]
+id = "token.output"
+kind = "token"
+unit = "token"
+per = 1000000
+meter = "output_tokens"
+rate = 30.0
+applies_when = { input_tokens = { lte = 272000 } }
+mode = "standard"
+charge_scope = "full_request"
+source = "provider_docs"
+
+[[pricing.components]]
+id = "token.output.long_context"
+kind = "token"
+unit = "token"
+per = 1000000
+meter = "output_tokens"
+rate = 45.0
+applies_when = { input_tokens = { gt = 272000 } }
+mode = "standard"
+charge_scope = "full_request"
+source = "provider_docs"
+
+[[pricing.components]]
+id = "token.cache_read"
+kind = "token"
+unit = "token"
+per = 1000000
+meter = "cache_read_tokens"
+rate = 0.5
+applies_when = { input_tokens = { lte = 272000 } }
+mode = "standard"
+charge_scope = "full_request"
+source = "provider_docs"
+
+[[pricing.components]]
+id = "token.cache_read.long_context"
+kind = "token"
+unit = "token"
+per = 1000000
+meter = "cache_read_tokens"
+rate = 1.0
+applies_when = { input_tokens = { gt = 272000 } }
+mode = "standard"
+charge_scope = "full_request"
+source = "provider_docs"
+
+[[pricing.components]]
+id = "token.cache_write"
+kind = "token"
+unit = "token"
+per = 1000000
+meter = "cache_write_tokens"
+rate = 6.25
+applies_when = { input_tokens = { lte = 272000 } }
+mode = "standard"
+charge_scope = "full_request"
+source = "provider_docs"
+
+[[pricing.components]]
+id = "token.cache_write.long_context"
+kind = "token"
+unit = "token"
+per = 1000000
+meter = "cache_write_tokens"
+rate = 12.5
+applies_when = { input_tokens = { gt = 272000 } }
+mode = "standard"
+charge_scope = "full_request"
+source = "provider_docs"
