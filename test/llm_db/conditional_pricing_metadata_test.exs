@@ -23,13 +23,22 @@ defmodule LLMDB.ConditionalPricingMetadataTest do
     "claude-sonnet-5" => [2.0, 10.0, 0.2, 2.5],
     "claude-haiku-4-5-20251001" => [1.0, 5.0, 0.1, 1.25]
   }
+  @bedrock_sol %{
+    "global.openai.gpt-5.6-sol" => [5.0, 30.0, 0.5, 6.25],
+    "us.openai.gpt-5.6-sol" => [5.5, 33.0, 0.55, 6.875],
+    "openai.gpt-5.6-sol" => [5.5, 33.0, 0.55, 6.875]
+  }
   @meters ~w(input_tokens output_tokens cache_read_tokens cache_write_tokens)
 
   setup_all do
     {:ok, data} = Local.load(%{dir: "priv/llm_db/local"})
 
     models =
-      for {provider, expected} <- [{"openai", @openai}, {"anthropic", @anthropic}],
+      for {provider, expected} <- [
+            {"openai", @openai},
+            {"anthropic", @anthropic},
+            {"amazon_bedrock", @bedrock_sol}
+          ],
           model <- Normalize.normalize_models(data[provider].models),
           Map.has_key?(expected, model.id),
           into: %{} do
@@ -50,6 +59,22 @@ defmodule LLMDB.ConditionalPricingMetadataTest do
       assert Enum.all?(selection.components, &(&1.charge_scope == "full_request"))
       assert_rates(selection, Enum.zip_with(short_rates, factors, &(&1 * &2)))
       assert legacy_rates(model) == short_rates
+    end
+  end
+
+  test "Bedrock GPT-5.6 Sol selects the December 1 rates on both sides of 272K", ctx do
+    for {id, short_rates} <- @bedrock_sol do
+      [model] = Pricing.apply_cost_components([ctx.models[id]])
+      assert legacy_rates(model) == short_rates
+      assert Pricing.components_for(model).components == []
+
+      for {tokens, factors} <- [{272_000, [1, 1, 1, 1]}, {272_001, [2, 1.5, 2, 2]}] do
+        selection = Pricing.components_for(model, input_tokens: tokens)
+        assert selection.unresolved == []
+        assert length(selection.components) == 4
+        assert Enum.all?(selection.components, &(&1.charge_scope == "full_request"))
+        assert_rates(selection, Enum.zip_with(short_rates, factors, &(&1 * &2)))
+      end
     end
   end
 
