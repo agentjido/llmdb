@@ -7,6 +7,27 @@ This project uses [Calendar Versioning](https://calver.org/) with the format `YY
 
 <!-- changelog -->
 
+## [2026.12.0](https://github.com/agentjido/llmdb/compare/2026.11.6...2026.12.0) (2026-12-04)
+
+
+
+
+### Features:
+
+* bedrock: add Amazon Ergo 1.0 (#433) by adriencohen
+
+* add SubQ Snap and Savant to the catalog (#427) by houllette
+
+### Bug Fixes:
+
+* bedrock: align prices with the AWS price list (#434) by adriencohen
+
+### Performance Improvements:
+
+* hash the snapshot and configuration digests while walking the document (#424) by azmaveth
+
+* reduce retained memory for the full Elixir catalog (#418) by mikehostetler
+
 ## [2026.11.6](https://github.com/agentjido/llmdb/compare/2026.11.5...2026.11.6) (2026-11-23)
 
 
