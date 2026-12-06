@@ -219,7 +219,7 @@ defmodule LLMDB.PackagedLookup do
         end
 
       {:error, :not_found} ->
-        {:error, :not_found}
+        {:error, {:not_found, provider, id}}
     end
   end
 

@@ -68,7 +68,13 @@ defmodule LLMDB.PackagedLookupTest do
                LLMDB.resolve_packaged_model("openai:gpt-4")
 
       assert {:ok, ^exact} = LLMDB.resolve_packaged_model("openai:gpt-4-completions")
-      assert {:error, :not_found} = LLMDB.resolve_packaged_model("openai:nonexistent-model-xyz")
+
+      assert {:error, {:not_found, :openai, "nonexistent-model-xyz"}} =
+               LLMDB.resolve_packaged_model("openai:nonexistent-model-xyz")
+
+      assert {:error, {:not_found, :amazon_bedrock, "openai:nonexistent-model-xyz"}} =
+               LLMDB.resolve_packaged_model("openai:nonexistent-model-xyz@amazon.bedrock")
+
       assert {:error, :unknown_provider} = LLMDB.resolve_packaged_model("unknown_provider:gpt-4")
       assert {:error, :requires_catalog} = LLMDB.resolve_packaged_model("gpt-4")
 

@@ -296,9 +296,10 @@ defmodule LLMDB do
   disambiguate a specification that uses both separators. This offline lookup
   includes effective pricing and preserves the provider's request prefix.
 
-  Returns `{:error, :not_found}` or `{:error, :unknown_provider}` when the
-  verified packaged index authoritatively reports that a qualified offer or
-  provider is absent from the unfiltered packaged catalog.
+  Returns `{:error, {:not_found, provider, model_id}}` when the verified index
+  has no match in the unfiltered packaged catalog. This result includes the
+  provider and model ID that the index looked up. Returns
+  `{:error, :unknown_provider}` when the provider is absent.
 
   `{:error, :requires_catalog}` tells a caller to use the normal catalog lookup.
   This includes missing or invalid indexes, a custom snapshot path or
@@ -310,7 +311,8 @@ defmodule LLMDB do
   loaded catalog state alone.
   """
   @spec resolve_packaged_model(String.t() | {atom() | String.t(), String.t()}, keyword()) ::
-          {:ok, Model.t()} | {:error, :not_found | :unknown_provider | :requires_catalog}
+          {:ok, Model.t()}
+          | {:error, {:not_found, atom(), String.t()} | :unknown_provider | :requires_catalog}
   def resolve_packaged_model(spec, opts \\ []), do: LLMDB.PackagedLookup.resolve(spec, opts)
 
   @doc """
