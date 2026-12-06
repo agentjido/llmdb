@@ -85,22 +85,31 @@ defmodule LLMDB.Engine do
   """
   @spec run(keyword()) :: {:ok, map()} | {:error, term()}
   def run(opts \\ []) do
-    with {:ok, layers_data} <- ingest(opts),
+    with {:ok, snapshot, _report} <- build(opts, false), do: {:ok, snapshot}
+  end
+
+  @doc false
+  def audit_build(opts), do: build(opts, true)
+
+  defp build(opts, audit?) do
+    with {:ok, layers_data} <- ingest(opts, audit?),
          {:ok, normalized} <- normalize_layers(layers_data),
-         {:ok, validated} <- validate_layers(normalized),
+         {:ok, validated} <- validate_layers(normalized, audit?),
          {:ok, merged} <- merge_layers(validated),
-         {:ok, merged_validated} <- validate_merged(merged),
+         {:ok, merged_validated} <- validate_merged(merged, audit?),
+         :ok <- check_inputs(validated, merged_validated, audit?),
          {:ok, policy} <- LifecyclePolicy.read(opts[:lifecycle_policy]),
          {:ok, snapshot} <- finalize(merged_validated, policy),
          :ok <- validate_runtime_contract(snapshot),
          snapshot <- publish_runtime_contract(snapshot),
          :ok <- ensure_viable(snapshot) do
-      {:ok, snapshot}
+      report = if audit?, do: input_report(validated, merged_validated)
+      {:ok, snapshot, report}
     end
   end
 
   # Stage 1: Ingest - load data from configured sources only
-  defp ingest(opts) do
+  defp ingest(opts, audit?) do
     # Get sources list (from opts or config)
     sources_list =
       case Keyword.get(opts, :sources) do
@@ -117,7 +126,7 @@ defmodule LLMDB.Engine do
     # Load data from each source
     source_layers =
       Enum.map(sources_list, fn {module, source_opts} ->
-        case module.load(source_opts) do
+        case load_source(module, source_opts, audit?) do
           {:ok, data} ->
             # Assert canonical format - fail fast if source forgot to transform
             Source.assert_canonical!(data)
@@ -126,6 +135,7 @@ defmodule LLMDB.Engine do
 
             %{
               name: module,
+              revision: if(audit?, do: source_revision(providers, models)),
               providers: providers,
               models: models
             }
@@ -135,6 +145,7 @@ defmodule LLMDB.Engine do
 
             %{
               name: module,
+              load_error: inspect(reason),
               providers: [],
               models: []
             }
@@ -144,14 +155,40 @@ defmodule LLMDB.Engine do
     {:ok, %{layers: source_layers}}
   end
 
+  defp load_source(module, opts, false), do: module.load(opts)
+
+  defp load_source(module, opts, true) do
+    result =
+      case module do
+        LLMDB.Sources.Local -> LLMDB.Sources.Local.load_strict(opts)
+        _other -> module.load(opts)
+      end
+
+    case result do
+      {:ok, data} ->
+        Source.assert_canonical!(data)
+        result
+
+      {:error, _reason} ->
+        result
+    end
+  rescue
+    error -> {:error, {:invalid_source, Exception.message(error)}}
+  end
+
+  defp source_revision(providers, models) do
+    content = :erlang.term_to_binary({Enum.sort(providers), Enum.sort(models)}, [:deterministic])
+    Base.encode16(:crypto.hash(:sha256, content), case: :lower)
+  end
+
   # Stage 2: Normalize - apply to each layer
   defp normalize_layers(layers_data) do
     normalized_layers =
       Enum.map(layers_data.layers, fn layer ->
         %{
-          name: layer.name,
-          providers: Normalize.normalize_providers(layer.providers),
-          models: Normalize.normalize_models(layer.models)
+          layer
+          | providers: Normalize.normalize_providers(layer.providers),
+            models: Normalize.normalize_models(layer.models)
         }
       end)
 
@@ -159,13 +196,26 @@ defmodule LLMDB.Engine do
   end
 
   # Stage 3: Validate - apply to each layer and preserve sparse overlay intent
-  defp validate_layers(normalized) do
+  defp validate_layers(normalized, audit?) do
     validated_layers =
       Enum.map(normalized.layers, fn layer ->
-        {:ok, providers, providers_dropped} =
-          Validate.validate_providers_for_merge(layer.providers)
+        {providers, providers_dropped, rejected_providers} =
+          check_batch(
+            layer.providers,
+            &Validate.validate_providers_for_merge/1,
+            &Validate.validate_provider_overlay/1,
+            :provider,
+            audit?
+          )
 
-        {:ok, models, models_dropped} = Validate.validate_models_for_merge(layer.models)
+        {models, models_dropped, rejected_models} =
+          check_batch(
+            layer.models,
+            &Validate.validate_models_for_merge/1,
+            &Validate.validate_model_overlay/1,
+            :model,
+            audit?
+          )
 
         if providers_dropped > 0 do
           Logger.warning(
@@ -177,11 +227,12 @@ defmodule LLMDB.Engine do
           Logger.warning("Dropped #{models_dropped} invalid model(s) from #{inspect(layer.name)}")
         end
 
-        %{
-          name: layer.name,
+        layer
+        |> Map.merge(%{
           providers: providers,
-          models: models
-        }
+          models: models,
+          rejected: rejected_providers ++ rejected_models
+        })
       end)
 
     {:ok, %{layers: validated_layers}}
@@ -213,9 +264,24 @@ defmodule LLMDB.Engine do
     {:ok, %{providers: providers, models: filtered_models}}
   end
 
-  defp validate_merged(merged) do
-    {:ok, providers, providers_dropped} = Validate.validate_providers(merged.providers)
-    {:ok, models, models_dropped} = Validate.validate_models(merged.models)
+  defp validate_merged(merged, audit?) do
+    {providers, providers_dropped, rejected_providers} =
+      check_batch(
+        merged.providers,
+        &Validate.validate_providers/1,
+        &Validate.validate_provider/1,
+        :provider,
+        audit?
+      )
+
+    {models, models_dropped, rejected_models} =
+      check_batch(
+        merged.models,
+        &Validate.validate_models/1,
+        &Validate.validate_model/1,
+        :model,
+        audit?
+      )
 
     if providers_dropped > 0 do
       Logger.warning("Dropped #{providers_dropped} invalid provider(s) after merge")
@@ -225,7 +291,64 @@ defmodule LLMDB.Engine do
       Logger.warning("Dropped #{models_dropped} invalid model(s) after merge")
     end
 
-    {:ok, %{providers: providers, models: models}}
+    {:ok,
+     %{providers: providers, models: models, rejected: rejected_providers ++ rejected_models}}
+  end
+
+  defp check_batch(rows, batch_check, _row_check, _type, false) do
+    {:ok, valid, dropped} = batch_check.(rows)
+    {valid, dropped, []}
+  end
+
+  defp check_batch(rows, _batch_check, row_check, type, true) do
+    {valid, rejected} = Validate.partition(rows, row_check)
+    errors = Enum.map(rejected, fn {row, error} -> rejected_row(type, row, error) end)
+    {valid, length(errors), Enum.sort(errors)}
+  end
+
+  defp rejected_row(:provider, row, error) do
+    %{provider: printable_id(row[:id]), id: nil, error: inspect(error)}
+  end
+
+  defp rejected_row(:model, row, error) do
+    %{provider: printable_id(row[:provider]), id: printable_id(row[:id]), error: inspect(error)}
+  end
+
+  defp printable_id(value) when is_binary(value) or is_nil(value), do: value
+  defp printable_id(value) when is_atom(value), do: Atom.to_string(value)
+  defp printable_id(value), do: inspect(value)
+
+  defp check_inputs(_validated, _merged, false), do: :ok
+
+  defp check_inputs(validated, merged, true) do
+    report = input_report(validated, merged)
+
+    incomplete? =
+      Enum.any?(report.sources, fn source ->
+        source.load_error != nil or source.offers == 0 or source.rejected_rows != []
+      end)
+
+    if incomplete? or merged.models == [] or report.merge_rejections != [] do
+      {:error, {:incomplete_catalog, report}}
+    else
+      :ok
+    end
+  end
+
+  defp input_report(validated, merged) do
+    sources =
+      Enum.map(validated.layers, fn layer ->
+        %{
+          name: inspect(layer.name),
+          revision: layer[:revision],
+          load_error: layer[:load_error],
+          providers: length(layer.providers),
+          offers: length(layer.models),
+          rejected_rows: layer.rejected
+        }
+      end)
+
+    %{sources: sources, merge_rejections: merged.rejected}
   end
 
   # Stage 5: Finalize (Enrich → Nest)

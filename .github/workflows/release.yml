@@ -114,7 +114,15 @@ jobs:
         run: |
           set -euo pipefail
           mix catalog.verify
-          mix llm_db.build --check --install-source
+          mix llm_db.build --check --install-source --report "$RUNNER_TEMP/catalog-build-report.json"
+
+      - name: Upload release catalog build report
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: release-catalog-build-report
+          path: ${{ runner.temp }}/catalog-build-report.json
+          if-no-files-found: ignore
 
       - name: Run tests
         if: ${{ inputs.skip_tests != true }}
@@ -154,6 +162,7 @@ jobs:
           RELEASE_VERSION: ${{ steps.version.outputs.version }}
         run: |
           set -euo pipefail
+          node scripts/build-lookup-index.mjs priv/llm_db/snapshot.json priv/llm_db/catalog-lookup.cdb
           mix hex.build --output "$RUNNER_TEMP/llm_db-$RELEASE_VERSION.tar"
           npm publish --workspace @agentjido/llmdb --access public --dry-run
           mkdir -p "$RUNNER_TEMP/full-catalog"
@@ -335,6 +344,12 @@ jobs:
           elixir-version: "1.18"
           otp-version: "27"
 
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+          package-manager-cache: false
+
       - name: Install dependencies
         run: mix deps.get
 
@@ -349,6 +364,9 @@ jobs:
             exit 1
           fi
           mix llm_db.build --check --install-source
+
+      - name: Build the qualified lookup index
+        run: node scripts/build-lookup-index.mjs priv/llm_db/snapshot.json priv/llm_db/catalog-lookup.cdb
 
       - name: Publish package and documentation to Hex.pm
         env:
@@ -553,6 +571,20 @@ jobs:
           echo "::error::The release did not become visible in both public registries."
           exit 1
 
+      - name: Verify published Hex catalog bytes
+        env:
+          RELEASE_VERSION: ${{ needs.publish_context.outputs.version }}
+        run: |
+          set -euo pipefail
+          QA_DIRECTORY="$RUNNER_TEMP/llmdb-hex-release-qa"
+          mkdir -p "$QA_DIRECTORY"
+          curl -fsSL --retry 5 --retry-all-errors \
+            "https://repo.hex.pm/tarballs/llm_db-$RELEASE_VERSION.tar" -o "$QA_DIRECTORY/llm_db.tar"
+          tar -xOf "$QA_DIRECTORY/llm_db.tar" contents.tar.gz > "$QA_DIRECTORY/contents.tar.gz"
+          node scripts/build-lookup-index.mjs priv/llm_db/snapshot.json "$QA_DIRECTORY/catalog-lookup.cdb"
+          tar -xzOf "$QA_DIRECTORY/contents.tar.gz" priv/llm_db/snapshot.json | cmp priv/llm_db/snapshot.json -
+          tar -xzOf "$QA_DIRECTORY/contents.tar.gz" priv/llm_db/catalog-lookup.cdb | cmp "$QA_DIRECTORY/catalog-lookup.cdb" -
+
       - name: Verify HexDocs
         env:
           RELEASE_VERSION: ${{ needs.publish_context.outputs.version }}
@@ -588,6 +620,7 @@ jobs:
             echo "- Version: $RELEASE_VERSION"
             echo "- Commit: $RELEASE_SHA"
             echo "- Hex.pm and HexDocs: verified"
+            echo "- Hex snapshot and lookup index bytes: verified"
             echo "- NPM signature and provenance: verified"
           } >> "$GITHUB_STEP_SUMMARY"
 

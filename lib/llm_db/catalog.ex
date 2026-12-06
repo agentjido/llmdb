@@ -5,6 +5,9 @@ defmodule LLMDB.Catalog do
   @load_resource {__MODULE__, :load}
   @provider_aliases %{google_vertex_anthropic: :google_vertex}
 
+  @doc false
+  def provider_inherits_offers?(provider), do: provider in Map.values(@provider_aliases)
+
   @typedoc false
   @type t :: map()
 
@@ -128,6 +131,18 @@ defmodule LLMDB.Catalog do
     case ensure_loaded() do
       :ok -> :ok
       {:error, reason} -> raise LLMDB.LoadError, reason: reason
+    end
+  end
+
+  @spec read_snapshot!() :: t() | nil
+  def read_snapshot! do
+    case snapshot() do
+      nil ->
+        ensure_loaded!()
+        snapshot()
+
+      catalog ->
+        catalog
     end
   end
 

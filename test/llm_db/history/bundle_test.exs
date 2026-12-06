@@ -1,15 +1,22 @@
 defmodule LLMDB.History.BundleTest do
   use ExUnit.Case, async: true
 
-  alias LLMDB.{History.Bundle, Snapshot}
+  alias LLMDB.{History.Bundle, History.Reader, Snapshot}
 
-  test "installs a checkpoint without stale generated files" do
-    source_dir = temp_dir("llm_db_bundle_source")
-    destination_dir = temp_dir("llm_db_bundle_destination")
-    bundle_dir = temp_dir("llm_db_bundle_output")
+  @tag :tmp_dir
+  test "installs a checkpoint without stale generated files", %{tmp_dir: dir} do
+    source_dir = Path.join(dir, "source")
+    destination_dir = Path.join(dir, "destination")
+    bundle_dir = Path.join(dir, "bundle")
 
-    write_file(source_dir, "events/2026.ndjson", ~s({"event_id":"new"}\n))
-    write_file(source_dir, "snapshots.ndjson", ~s({"snapshot_id":"new"}\n))
+    write_ndjson(source_dir, "events/2026.ndjson", event("new"))
+
+    write_ndjson(source_dir, "snapshots.ndjson", %{
+      "snapshot_id" => "new",
+      "captured_at" => event("new")["captured_at"],
+      "event_count" => 1
+    })
+
     write_json(source_dir, "meta.json", %{"to_snapshot_id" => "new", "event_count" => 1})
     write_json(source_dir, Snapshot.history_state_filename(), %{"to_snapshot_id" => "new"})
     write_json(source_dir, Snapshot.snapshot_index_filename(), %{"snapshots" => []})
@@ -19,6 +26,7 @@ defmodule LLMDB.History.BundleTest do
     write_file(destination_dir, ".incremental-transaction/manifest.json", "stale")
     write_json(destination_dir, Snapshot.history_state_filename(), %{"to_snapshot_id" => "old"})
     write_json(destination_dir, "lineage_overrides.json", %{"lineage" => %{}})
+    File.chmod!(destination_dir, 0o750)
 
     assert {:ok, bundle} =
              Bundle.bundle(history_dir: source_dir, output_dir: bundle_dir)
@@ -33,7 +41,44 @@ defmodule LLMDB.History.BundleTest do
              "new"
 
     assert File.exists?(Path.join(destination_dir, "lineage_overrides.json"))
+    assert Bitwise.band(File.stat!(destination_dir).mode, 0o777) == 0o750
   end
+
+  @tag :tmp_dir
+  test "a damaged archive cannot replace history on disk", %{tmp_dir: dir} do
+    source_dir = Path.join(dir, "source")
+    destination_dir = Path.join(dir, "destination")
+    bundle_dir = Path.join(dir, "bundle")
+
+    write_json(destination_dir, "meta.json", %{
+      "to_snapshot_id" => "last-good",
+      "event_count" => 1
+    })
+
+    write_ndjson(destination_dir, "events/2026.ndjson", event("last-good"))
+    assert {:ok, expected} = Reader.read(destination_dir)
+
+    write_json(source_dir, "meta.json", %{"to_snapshot_id" => "new", "event_count" => 2})
+    write_file(source_dir, "events/2026.ndjson", Jason.encode!(event("new")) <> "\n{truncated\n")
+    assert {:ok, bundle} = Bundle.bundle(history_dir: source_dir, output_dir: bundle_dir)
+
+    assert {:error, {:invalid_history_record, _path, 2, _reason}} =
+             Bundle.install_archive(bundle.archive_path, destination_dir)
+
+    assert {:ok, ^expected} = Reader.read(destination_dir)
+  end
+
+  defp event(revision) do
+    %{
+      "event_id" => revision,
+      "type" => "model_added",
+      "snapshot_id" => revision,
+      "captured_at" => "2026-12-05T12:00:00Z",
+      "model_key" => "openai:model"
+    }
+  end
+
+  defp write_ndjson(dir, path, value), do: write_file(dir, path, Jason.encode!(value) <> "\n")
 
   defp write_json(dir, path, value), do: write_file(dir, path, Jason.encode!(value))
 
@@ -48,12 +93,5 @@ defmodule LLMDB.History.BundleTest do
     |> Path.join(path)
     |> File.read!()
     |> Jason.decode!()
-  end
-
-  defp temp_dir(prefix) do
-    path = Path.join(System.tmp_dir!(), "#{prefix}_#{System.unique_integer([:positive])}")
-    File.rm_rf!(path)
-    File.mkdir_p!(path)
-    path
   end
 end

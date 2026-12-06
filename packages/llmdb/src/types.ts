@@ -233,6 +233,7 @@ export interface ModelExecution {
   readonly text?: ExecutionOperation | null;
   readonly object?: ExecutionOperation | null;
   readonly evaluate?: ExecutionOperation | null;
+  readonly rerank?: ExecutionOperation | null;
   readonly embed?: ExecutionOperation | null;
   readonly image?: ExecutionOperation | null;
   readonly transcription?: ExecutionOperation | null;

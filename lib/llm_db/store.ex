@@ -91,8 +91,11 @@ defmodule LLMDB.Store do
   List of Provider structs, or empty list if no snapshot.
   """
   @spec providers() :: [LLMDB.Provider.t()]
-  def providers do
-    Catalog.providers()
+  def providers, do: providers(Catalog.read_snapshot!())
+
+  @doc false
+  def providers(catalog) do
+    Catalog.providers(catalog)
     |> Enum.map(fn
       %Provider{} = provider -> provider
       provider -> Provider.new!(provider)
@@ -136,8 +139,12 @@ defmodule LLMDB.Store do
   List of Model structs for the provider and its aliases, or empty list if provider not found.
   """
   @spec models(atom()) :: [LLMDB.Model.t()]
-  def models(provider_id) when is_atom(provider_id) do
-    Catalog.models(provider_id)
+  def models(provider_id) when is_atom(provider_id),
+    do: models(Catalog.read_snapshot!(), provider_id)
+
+  @doc false
+  def models(catalog, provider_id) do
+    Catalog.models(catalog, provider_id)
     |> Enum.map(fn
       %Model{} = model -> model
       model -> Model.new!(model)
@@ -162,8 +169,12 @@ defmodule LLMDB.Store do
   - `{:error, :not_found}` - Model not found
   """
   @spec model(atom(), String.t()) :: {:ok, LLMDB.Model.t()} | {:error, :not_found}
-  def model(provider_id, model_id) when is_atom(provider_id) and is_binary(model_id) do
-    case Catalog.model(provider_id, model_id) do
+  def model(provider_id, model_id) when is_atom(provider_id) and is_binary(model_id),
+    do: model(Catalog.read_snapshot!(), provider_id, model_id)
+
+  @doc false
+  def model(catalog, provider_id, model_id) do
+    case Catalog.model(catalog, provider_id, model_id) do
       {:ok, %Model{} = model} -> {:ok, model}
       {:ok, model} -> Model.new(model)
       {:error, :not_found} = error -> error

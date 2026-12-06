@@ -2,6 +2,7 @@ defmodule Mix.Tasks.LlmDb.Snapshot.Publish do
   use Mix.Task
 
   alias LLMDB.{Snapshot, Snapshot.Builder, Snapshot.ReleaseStore}
+  alias LLMDB.Snapshot.BuildReport
 
   @shortdoc "Publish a canonical snapshot to GitHub Releases"
   @source_paths ~w(config lib mix.exs mix.lock priv/llm_db/local priv/llm_db/remote priv/llm_db/upstream priv/llm_db/snapshot.json)
@@ -12,6 +13,9 @@ defmodule Mix.Tasks.LlmDb.Snapshot.Publish do
   This creates or repairs the immutable snapshot release for the current
   `snapshot_id`. It also publishes `latest.json` and `snapshot-index.json` to
   one immutable `catalog-index-<generation>` release.
+
+  Use `--report PATH` to set the location of the publication report. The
+  default is `publication-report.json` in the snapshot build directory.
   """
 
   @impl Mix.Task
@@ -24,7 +28,8 @@ defmodule Mix.Tasks.LlmDb.Snapshot.Publish do
           output_dir: :string,
           repo: :string,
           index_tag: :string,
-          cache_dir: :string
+          cache_dir: :string,
+          report: :string
         ]
       )
 
@@ -33,6 +38,8 @@ defmodule Mix.Tasks.LlmDb.Snapshot.Publish do
     end
 
     Mix.Task.run("app.start")
+
+    report_path = opts[:report] || Path.join(Snapshot.build_dir(), "publication-report.json")
 
     store_overrides =
       []
@@ -44,18 +51,24 @@ defmodule Mix.Tasks.LlmDb.Snapshot.Publish do
       case ReleaseStore.fetch_snapshot_index(store_overrides) do
         {:ok, snapshots} -> snapshots
         {:error, :not_found} -> []
-        {:error, reason} -> Mix.raise("Snapshot index fetch failed: #{inspect(reason)}")
+        {:error, reason} -> reject!(report_path, {:snapshot_index_fetch_failed, reason})
       end
 
+    store_overrides = Keyword.put(store_overrides, :snapshot_index, existing_snapshots)
     latest_entry = List.last(existing_snapshots)
-    latest_snapshot_id = latest_entry && latest_entry["snapshot_id"]
+    baseline = publication_baseline!(existing_snapshots, store_overrides, report_path)
+    latest_snapshot_id = baseline[:parent_snapshot_id]
 
     build_opts =
-      []
+      baseline
+      |> Keyword.put(:report_path, report_path)
       |> maybe_put(:output_dir, opts[:output_dir])
-      |> maybe_put(:parent_snapshot_id, latest_snapshot_id)
 
     with {:ok, artifact} <- Builder.build(build_opts) do
+      unless Builder.up_to_date?(artifact, install_source: true) do
+        Mix.raise("The verified build does not match the committed packaged snapshot")
+      end
+
       artifact = put_in(artifact, [:metadata, "source_commit"], source_commit!())
       artifact = Builder.write!(artifact)
 
@@ -75,7 +88,7 @@ defmodule Mix.Tasks.LlmDb.Snapshot.Publish do
           artifact.snapshot_path,
           artifact.metadata_path,
           artifact.snapshot_id,
-          Keyword.put(store_overrides, :snapshot_index, existing_snapshots)
+          store_overrides
         )
 
       published_at = DateTime.utc_now() |> DateTime.to_iso8601()
@@ -123,6 +136,30 @@ defmodule Mix.Tasks.LlmDb.Snapshot.Publish do
       {:error, reason} ->
         Mix.raise("Snapshot publish failed: #{inspect(reason)}")
     end
+  end
+
+  defp publication_baseline!([], _store_overrides, _report_path), do: []
+
+  defp publication_baseline!(snapshots, store_overrides, report_path) do
+    case List.last(snapshots) do
+      %{"snapshot_id" => id} when is_binary(id) and id != "" ->
+        case ReleaseStore.fetch_snapshot(id, store_overrides) do
+          {:ok, %{path: path}} ->
+            [parent_snapshot_id: id, baseline_path: path]
+
+          {:error, reason} ->
+            reject!(report_path, {:publication_baseline_fetch_failed, id, reason})
+        end
+
+      _other ->
+        reject!(report_path, :invalid_publication_baseline)
+    end
+  end
+
+  @spec reject!(Path.t(), term()) :: no_return()
+  defp reject!(report_path, reason) do
+    BuildReport.reject(report_path, %{}, reason)
+    Mix.raise("Snapshot publish failed: #{inspect(reason)}")
   end
 
   defp maybe_put(opts, _key, nil), do: opts

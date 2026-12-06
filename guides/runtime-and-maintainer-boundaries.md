@@ -12,6 +12,7 @@ These modules are covered by the runtime compatibility policy:
 | --- | --- |
 | `LLMDB`, `LLMDB.Model`, `LLMDB.Provider`, `LLMDB.Spec` | Typed catalog queries and model-spec handling |
 | `LLMDB.History` | Read-only access to installed history artifacts |
+| `LLMDB.Pricing.components_for/2` | Applicable catalog rates and modifiers for the supplied context |
 | `LLMDB.LoadError` | First-use catalog initialization failure |
 | `LLMDB.Snapshot` | Versioned snapshot artifact reading and writing |
 | `LLMDB.Source` | Supported build-time source extension behaviour |
@@ -21,33 +22,51 @@ Runtime implementation modules are internal even though they remain shipped:
 | Modules | Ownership |
 | --- | --- |
 | LLMDB.Catalog, LLMDB.Digest, LLMDB.Loader, LLMDB.Packaged, LLMDB.Query, LLMDB.Runtime | Lazy loading, snapshot and configuration digests, indexing, storage, and query execution |
+| LLMDB.CDB, LLMDB.PackagedLookup | Indexed package lookup format and reader |
 | LLMDB.ModelMetadata | Explicit online metadata lookup and validation |
 | LLMDB.ModelResolver, LLMDB.ModelResolver.Defaults | General model ID prefix resolution and compatibility rule data |
 | LLMDB.Config, LLMDB.ExecutionContract, LLMDB.Merge, LLMDB.Normalize, LLMDB.Pricing, LLMDB.Schema.Pricing | Shared runtime normalization, filtering, execution inference, and pricing support |
 | LLMDB.Generated.ProviderRegistry, LLMDB.Generated.ProviderRegistry.Source, LLMDB.Generated.ValidModalities | Generated bounded decode registries and fail-closed trusted snapshot compiler input |
-| LLMDB.Snapshot.ReleaseStore, LLMDB.Snapshot.Sparse | Shared remote snapshot/history transport and schema-v2 sparse wire codec used by configured runtime readers and maintainer tasks |
+| LLMDB.Snapshot.ReleaseStore, LLMDB.Snapshot.Sparse, LLMDB.History.Reader | Remote snapshot and history reads, the sparse wire codec, and validation of installed history |
 
 The internal module layout and raw map/index shapes are not compatibility
 contracts. Consumers should enter through `LLMDB`, `LLMDB.History`, or the
 versioned `LLMDB.Snapshot` format.
 
+### Consumer migration
+
+| Consumer | Current direct access | Supported interface |
+| --- | --- | --- |
+| ReqLLM availability | `LLMDB.Query.candidates/1` | `LLMDB.candidates/1` |
+| ReqLLM explicit model attributes | `LLMDB.Enrich.enrich_model/1` followed by `LLMDB.Model.new/1` | `LLMDB.Model.new_inline/1` |
+| ReqLLM evaluation diagnostics | `LLMDB.Catalog.ensure_loaded!/0` and the stored `base_models` list | `LLMDB.base_model_by_id/2` |
+| ReqLLM model support task | `LLMDB.Loader.load/1`, `models_by_key`, and `aliases_by_key` | `LLMDB.prepare_model_resolver/1` |
+| ReqLLM billing | `LLMDB.Pricing.components_for/2` | The existing function remains supported. ReqLLM applies the rates to usage. |
+| LLMCatalog model metadata endpoint | `LLMDB.snapshot/0`, `models_by_key`, and snapshot metadata | `LLMDB.loaded_model_by_id/2` |
+| LLMCatalog sitemap timestamps | `LLMDB.Store.snapshot/0` and source generation time | `LLMDB.loaded_catalog_revision/0` |
+| LLMCatalog artifact loading and history | `LLMDB.Snapshot.decode/1`, `LLMDB.load/1`, `LLMDB.History` reads, `LLMDB.History.Bundle` and `LLMDB.Snapshot.ReleaseStore` | The site uses the existing artifact readers, archive installer, and release download functions. |
+
 ## Supported tooling entry points
 
-The supported command surface is the Mix task name, not the implementation
-module it currently calls:
+The supported command surface consists of the Mix task names and options.
 
-| Task | Ownership |
-| --- | --- |
-| `mix llm_db.models` | Read-only catalog inspection |
-| `mix llm_db.install` | Optional Igniter-based consumer installation |
-| `mix llm_db.snapshot.fetch` | Fetch/install a published snapshot |
-| `mix llm_db.pull` | Maintainer-only upstream synchronization and the sole automatic dotenv boundary |
-| `mix llm_db.build`, `mix llm_db.snapshot.build` | Maintainer-only canonical snapshot build (`snapshot.build` is a supported alias) |
-| `mix llm_db.snapshot.publish` | Maintainer-only snapshot publication |
-| `mix llm_db.history.backfill` | Deprecated legacy Git-history backfill kept callable through the compatibility window |
-| `mix llm_db.history.migrate_git` | One-time migration to snapshot-store history |
-| `mix llm_db.history.rebuild`, `mix llm_db.history.sync`, `mix llm_db.history.check` | Published history maintenance |
-| `mix llm_db.version` | Maintainer-only CalVer bump |
+| Task | Ownership | Options |
+| --- | --- | --- |
+| `mix llm_db.models` | Read-only catalog inspection | Optional positional model spec |
+| `mix llm_db.install` | Optional Igniter-based consumer installation | Uses the Igniter installer |
+| `mix llm_db.snapshot.fetch` | Fetch or install a published snapshot | `--ref`, `--install`, `--output-dir`, release-store options |
+| `mix llm_db.pull` | Maintainer-only upstream synchronization and dotenv loading | `--source`, `--report` |
+| `mix llm_db.build`, `mix llm_db.snapshot.build` | Maintainer-only canonical snapshot build | `--check`, `--install`, `--install-source`, `--verify`, `--report`, `--output-dir`, `--schema-version` |
+| `mix llm_db.snapshot.publish` | Maintainer-only snapshot publication | `--output-dir`, `--report`, release-store options |
+| `mix llm_db.snapshot.sqlite` | Build a [read-only SQL artifact](sqlite-catalog.md) | `--snapshot`, `--history-dir`, `--output` |
+| `mix llm_db.history.backfill` | Deprecated legacy Git-history backfill | `--force`, `--from`, `--to`, `--output-dir` |
+| `mix llm_db.history.migrate_git` | One-time migration to snapshot-store history | `--from`, `--to`, `--output-dir`, `--snapshots-dir`, `--snapshot-index-path`, `--latest-path`, `--bundle-output-dir`, `--publish`, release-store options |
+| `mix llm_db.history.rebuild` | Rebuild history from published snapshots | `--history-dir`, `--output-dir`, `--publish`, `--full`, release-store options |
+| `mix llm_db.history.sync` | Install published history | `--output-dir`, release-store options |
+| `mix llm_db.history.check` | Check installed history against publication | `--output-dir`, `--allow-missing`, `--allow-outdated`, release-store options |
+| `mix llm_db.version` | Maintainer-only CalVer bump | No options |
+
+The release-store options are `--repo`, `--index-tag`, and `--cache-dir`.
 
 The corresponding task modules are `Mix.Tasks.LlmDb.Build`,
 `Mix.Tasks.LlmDb.History.Backfill`, `Mix.Tasks.LlmDb.History.Check`,
@@ -55,18 +74,29 @@ The corresponding task modules are `Mix.Tasks.LlmDb.Build`,
 `Mix.Tasks.LlmDb.History.Sync`, `Mix.Tasks.LlmDb.Install`,
 `Mix.Tasks.LlmDb.Models`, `Mix.Tasks.LlmDb.Pull`,
 `Mix.Tasks.LlmDb.Snapshot.Build`, `Mix.Tasks.LlmDb.Snapshot.Fetch`,
-`Mix.Tasks.LlmDb.Snapshot.Publish`, and `Mix.Tasks.LlmDb.Version`.
+`Mix.Tasks.LlmDb.Snapshot.Publish`, `Mix.Tasks.LlmDb.Snapshot.Sqlite`, and
+`Mix.Tasks.LlmDb.Version`.
 Mix.Tasks.LlmDb.Install.Docs is an internal helper for the conditional install
 task.
 
-The experimental NPM spike uses `LLMDB.NPM.Exporter` through
-`Mix.Tasks.LlmDb.Npm.Export`. These repository-only tools generate provider
-shards for `@agentjido/llmdb`. They are not part of the supported runtime or Mix task
-compatibility surface.
+`mix llm_db.npm.export --output DIR` invokes `Mix.Tasks.LlmDb.Npm.Export` to
+generate provider shards for `@agentjido/llmdb`. `LLMDB.NPM.Exporter` delegates
+existing direct calls to the maintainer exporter.
+
+## Maintainer implementation
+
+| Modules | Ownership |
+| --- | --- |
+| `LLMDB.Maintenance.SourcePull`, `LLMDB.Maintenance.Dotenv`, `LLMDB.Maintenance.LocalSource` | Pull orchestration, pull-only environment loading, and TOML ingestion |
+| `LLMDB.Maintenance.ReleasePublisher`, `LLMDB.Snapshot.BuildReport` | Release writes and catalog publication checks |
+| `LLMDB.Maintenance.History.Rebuilder`, `LLMDB.Maintenance.History.BundleWriter` | Reconstruct observed changes and package the history bundle |
+| `LLMDB.Maintenance.NPMExport` | Generate and verify npm provider shards |
+| `LLMDB.Snapshot.SQLite`, `LLMDB.Snapshot.SQLite.History` | Verify and build the versioned SQLite artifact |
 
 ## Compatibility facades and direct tooling internals
 
-No module or task is removed in this minor release.
+Existing task names, options, configuration, and compatibility calls keep
+their behavior through the maintainer implementation boundary.
 
 | Current direct call | Supported replacement | Status |
 | --- | --- | --- |
@@ -77,7 +107,7 @@ No module or task is removed in this minor release.
 | `LLMDB.Engine.run/1`, `LLMDB.Snapshot.Builder` | `mix llm_db.build` | Documentation-deprecated maintainer orchestration |
 | `LLMDB.History.Backfill` | One-time `mix llm_db.history.migrate_git --publish`, then `mix llm_db.history.rebuild --publish` | Compiler- and runtime-deprecated; remains callable until no earlier than `v2027.0.0` |
 | `LLMDB.History.Migrator`, `LLMDB.History.Rebuilder`, `LLMDB.History.Bundle`, `LLMDB.History.Diff`, `LLMDB.History.Lineage` | Corresponding `mix llm_db.history.*` task | Documentation-deprecated maintainer orchestration with internal shared diff/lineage logic |
-| `LLMDB.Snapshot.ReleaseStore` mutation/publishing calls | `mix llm_db.snapshot.publish` or `mix llm_db.history.rebuild --publish` | Internal shared transport; runtime fetch behavior remains supported through configuration |
+| `LLMDB.Snapshot.ReleaseStore` mutation/publishing calls | `mix llm_db.snapshot.publish` or `mix llm_db.history.rebuild --publish` | Compatible callers enter the maintainer publisher through the existing functions |
 | `LLMDB.Enrich`, `LLMDB.Validate`, `LLMDB.Enrich.AzureWireProtocol`, `LLMDB.Enrich.Flex`, `LLMDB.Enrich.RuntimeContract` | `mix llm_db.build` | Internal ETL stages |
 | LLMDB.Sources.Anthropic, LLMDB.Sources.Google, LLMDB.Sources.InferenceNet, LLMDB.Sources.LLMAPI, LLMDB.Sources.Llmfit, LLMDB.Sources.Local, LLMDB.Sources.Meta, LLMDB.Sources.ModelsDev, LLMDB.Sources.OpenAI, LLMDB.Sources.OpenRouter, LLMDB.Sources.Remote, LLMDB.Sources.Superlinked, LLMDB.Sources.XAI, LLMDB.Sources.Zenmux | `LLMDB.Source` for extensions; `mix llm_db.pull`/`build` for workflows | Internal bundled adapters and shared remote transport |
 
@@ -101,29 +131,19 @@ Every direct dependency remains available in this minor release:
 | `ex_doc`, `git_ops`, `git_hooks`, `usage_rules` | Development/release tooling with `runtime: false` where applicable |
 | `dialyxir`, `credo` | Development/test quality tooling with `runtime: false` |
 
-## Extraction and removal sequence
+## Compatibility checks
 
-1. This minor release documents the boundary, keeps every task/module working,
-   and deprecates direct compatibility calls with concrete replacements.
-2. A later compatible release may introduce a companion package and have the
-   existing Mix tasks delegate to it. Task names and options remain stable
-   during that transition.
-3. After at least one minor deprecation window, the next major release may
-   remove maintainer implementation modules and compatibility facades from the
-   core package.
-4. `LLMDB.Dotenv` and core `dotenvy` can be removed only in that major release,
-   after `mix llm_db.pull` owns an equivalent task-private or companion
-   implementation.
-5. `toml` can move with source ingestion. `req` can leave the runtime dependency
-   graph only after configured GitHub-release snapshot/history reads are moved
-   behind an equivalent adapter or companion dependency.
+The maintainer namespace is an internal package boundary. Both the maintainer
+checkout and the installed package carry the modules that support existing
+calls. A later move to a companion package requires a verified installed
+consumer that can still call the same functions and tasks with the same
+dependencies and results.
 
-The legacy `mix llm_db.history.backfill` task and `LLMDB.History.Backfill`
-functions may be removed no earlier than `v2027.0.0`, and only after at least
-one minor release has carried their actionable deprecation warnings. The
-maintained replacement is the one-time `mix llm_db.history.migrate_git --publish`
-seed followed by `mix llm_db.snapshot.publish` and
-`mix llm_db.history.rebuild --publish` for new observations.
+The legacy `mix llm_db.history.backfill` and `LLMDB.History.Backfill` remain
+available with their deprecation warnings. New history starts with
+`mix llm_db.history.migrate_git --publish` as a one-time seed, followed by
+`mix llm_db.snapshot.publish` and `mix llm_db.history.rebuild --publish` for
+new observations.
 
 Upstream synchronization never runs during application startup, lazy catalog
 initialization, explicit `LLMDB.load/1`, or queries. Provider credentials and

@@ -1,7 +1,8 @@
 defmodule LLMDB.LLMAPICatalogTest do
   use ExUnit.Case, async: false
 
-  alias LLMDB.Packaged
+  alias LLMDB.{Packaged, Store}
+  alias LLMDB.Snapshot.Builder
   alias LLMDB.Sources.{LLMAPI, Local, Remote}
 
   @models_url "https://api.llmapi.ai/v1/models"
@@ -12,7 +13,22 @@ defmodule LLMDB.LLMAPICatalogTest do
     llama-3.3-70b-instruct ministral-8b-2512
   )
 
-  setup do
+  setup :load_catalog
+
+  defp load_catalog(%{contract_fixture: true, tmp_dir: tmp_dir}) do
+    sources = [
+      {LLMAPI, %{cache_dir: Path.expand("../fixtures/llmapi", __DIR__)}},
+      {Local, %{dir: "priv/llm_db/local"}}
+    ]
+
+    {:ok, artifact} = Builder.build(sources: sources, output_dir: tmp_dir)
+    %{snapshot_path: path} = Builder.write!(artifact)
+    on_exit(fn -> Store.clear!() end)
+    {:ok, _catalog} = LLMDB.load(snapshot_source: {:file, path})
+    :ok
+  end
+
+  defp load_catalog(_context) do
     {:ok, _catalog} = LLMDB.load()
     :ok
   end
@@ -30,6 +46,8 @@ defmodule LLMDB.LLMAPICatalogTest do
     refute Map.has_key?(local["llmapi"].runtime, :execution)
   end
 
+  @tag :tmp_dir
+  @tag :contract_fixture
   test "distinct audio and image prices cannot use the legacy flat input rate" do
     for id <-
           ~w(gemini-2.5-flash gemini-2.5-flash-lite gemini-3-flash-preview gemini-3.1-flash-lite qwen/qwen3.8-omni-flash) do
@@ -95,6 +113,8 @@ defmodule LLMDB.LLMAPICatalogTest do
     end
   end
 
+  @tag :tmp_dir
+  @tag :contract_fixture
   test "reviewed chat models resolve exact wire IDs with text and tool-based object contracts" do
     for id <- @initial_models do
       assert {:ok, model} = LLMDB.model("llmapi:#{id}")
@@ -132,6 +152,8 @@ defmodule LLMDB.LLMAPICatalogTest do
              LLMDB.model("llmapi:claude-haiku-4.5")
   end
 
+  @tag :tmp_dir
+  @tag :contract_fixture
   test "media, mixed-protocol and Responses-only models cannot execute through Chat" do
     for id <- ["amazon.titan-embed-text-v2:0", "gpt-5-pro", "gpt-5.6-sol"] do
       assert {:ok, model} = LLMDB.model({:llmapi, id})

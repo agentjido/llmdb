@@ -84,6 +84,10 @@ This publishes immutable snapshot releases and complete immutable generations.
 of `history.tar.gz` and `history-meta.json`. The publisher keeps the two latest
 complete releases for each type.
 
+When a published snapshot exists, the publication report compares the candidate
+with that snapshot. If LLMDB cannot verify the published snapshot, publication
+stops. Use `mix llm_db.snapshot.publish --report PATH` to select the report path.
+
 ## Versioning and Tagging
 
 Date-based versioning: `YYYY.M.D`
@@ -121,7 +125,9 @@ $ gh workflow run release.yml --ref main \
 The preparation run validates the source, creates the release commit and tag,
 and pushes both. It then dispatches a second run from the release commit. The
 second run publishes Hex.pm first, publishes NPM with trusted publishing, and
-creates the GitHub release.
+creates the GitHub release. The Hex package includes the full JSON snapshot
+and its lookup index. The release checks both files against the verified
+source catalog. Applications can opt in to direct lookup.
 
 ## Snapshot Format
 

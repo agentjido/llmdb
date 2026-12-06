@@ -305,19 +305,25 @@ defmodule LLMDB.Validate do
   end
 
   defp validate_many(maps, validator, on_error \\ fn _, _ -> :ok end) when is_list(maps) do
-    {valid, invalid_count} =
-      Enum.reduce(maps, {[], 0}, fn map, {valid_acc, invalid_acc} ->
+    {valid, invalid} = partition(maps, validator)
+    Enum.each(invalid, fn {row, reason} -> on_error.(row, reason) end)
+    {:ok, valid, length(invalid)}
+  end
+
+  @doc false
+  def partition(maps, validator) do
+    {valid, invalid} =
+      Enum.reduce(maps, {[], []}, fn map, {valid_acc, invalid_acc} ->
         case validator.(map) do
           {:ok, item} ->
             {[item | valid_acc], invalid_acc}
 
           {:error, error} ->
-            on_error.(map, error)
-            {valid_acc, invalid_acc + 1}
+            {valid_acc, [{map, error} | invalid_acc]}
         end
       end)
 
-    {:ok, Enum.reverse(valid), invalid_count}
+    {Enum.reverse(valid), Enum.reverse(invalid)}
   end
 
   defp log_model_validation_error(map, error) do

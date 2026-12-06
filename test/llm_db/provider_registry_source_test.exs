@@ -31,11 +31,49 @@ defmodule LLMDB.ProviderRegistrySourceTest do
   end
 
   test "caps the number of provider atoms compiled from the trusted artifact" do
-    providers = Map.new(0..1_024, &{"provider_#{&1}", %{}})
+    providers = Map.new(0..2_048, &{"provider_#{&1}", %{}})
     path = write_json!(%{"providers" => providers})
     on_exit(fn -> File.rm!(path) end)
 
-    assert_raise ArgumentError, ~r/1024-provider limit/, fn -> Source.load!(path) end
+    assert_raise ArgumentError, ~r/2048-provider limit/, fn -> Source.load!(path) end
+  end
+
+  test "loads historical providers separately and counts their union with current providers" do
+    snapshot_path = write_json!(%{"providers" => %{"current_provider" => %{}}})
+    history_path = write_history!(["current_provider", "previous_provider"])
+    on_exit(fn -> Enum.each([snapshot_path, history_path], &File.rm!/1) end)
+
+    assert {[{"current_provider", :current_provider}],
+            [{"previous_provider", :previous_provider}]} =
+             Source.load_with_history!(snapshot_path, history_path)
+
+    other_ids = Enum.map(1..2_048, &"previous_provider_#{&1}")
+    too_large = write_history!(other_ids)
+    on_exit(fn -> File.rm!(too_large) end)
+
+    assert_raise ArgumentError, ~r/2048-provider limit/, fn ->
+      Source.load_with_history!(snapshot_path, too_large)
+    end
+  end
+
+  test "checks all historical ID syntax before creating provider atoms" do
+    snapshot_path = write_json!(%{"providers" => %{}})
+    provider = "historical_test_#{System.unique_integer([:positive])}"
+    history_path = write_history!([provider, "invalid\n"])
+    on_exit(fn -> Enum.each([snapshot_path, history_path], &File.rm!/1) end)
+
+    assert_raise ArgumentError, ~r/invalid provider ID/, fn ->
+      Source.load_with_history!(snapshot_path, history_path)
+    end
+
+    assert_raise ArgumentError, fn -> String.to_existing_atom(provider) end
+  end
+
+  defp write_history!(providers) do
+    write_json!(%{
+      "version" => 1,
+      "sources" => [%{"snapshot_id" => String.duplicate("a", 64), "provider_ids" => providers}]
+    })
   end
 
   defp write_json!(document) do

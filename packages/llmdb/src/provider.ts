@@ -34,6 +34,7 @@ class ShardedProviderCatalog implements ProviderCatalog {
   readonly modelIds: readonly string[];
   readonly #models: readonly Model[];
   readonly #aliases = new Map<string, Model>();
+  readonly #rowIds?: Map<string, Model>;
 
   constructor(data: Provider) {
     this.id = data.id;
@@ -41,7 +42,13 @@ class ShardedProviderCatalog implements ProviderCatalog {
     this.modelIds = Object.keys(data.models);
     this.#models = Object.values(data.models);
 
-    for (const model of this.#models) {
+    for (const key of this.modelIds) {
+      const model = data.models[key]!;
+      if (key !== model.id) {
+        this.#rowIds ??= new Map();
+        this.#rowIds.set(model.id, model);
+      }
+
       for (const alias of model.aliases ?? []) {
         this.#aliases.set(alias, model);
       }
@@ -60,15 +67,14 @@ class ShardedProviderCatalog implements ProviderCatalog {
 
   find(modelId: string): Model | undefined {
     const lookupId = this.#stripBedrockPrefix(modelId);
-    const alias = this.#aliases.get(lookupId);
+    const model = this.#findModel(lookupId);
 
-    if (alias !== undefined) {
-      return alias;
+    if (lookupId === modelId) {
+      return model ?? this.#rowIds?.get(modelId);
     }
 
-    return Object.hasOwn(this.data.models, lookupId)
-      ? this.data.models[lookupId]
-      : undefined;
+    return model ?? this.#findModel(modelId) ??
+      this.#rowIds?.get(lookupId) ?? this.#rowIds?.get(modelId);
   }
 
   has(modelId: string): boolean {
@@ -77,6 +83,18 @@ class ShardedProviderCatalog implements ProviderCatalog {
 
   models(): readonly Model[] {
     return this.#models;
+  }
+
+  #findModel(modelId: string): Model | undefined {
+    const alias = this.#aliases.get(modelId);
+
+    if (alias !== undefined) {
+      return alias;
+    }
+
+    return Object.hasOwn(this.data.models, modelId)
+      ? this.data.models[modelId]
+      : undefined;
   }
 
   #stripBedrockPrefix(modelId: string): string {

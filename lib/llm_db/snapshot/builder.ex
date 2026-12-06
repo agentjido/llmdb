@@ -9,6 +9,7 @@ defmodule LLMDB.Snapshot.Builder do
   """
 
   alias LLMDB.{Config, Engine, Snapshot}
+  alias LLMDB.Snapshot.BuildReport
 
   @lifecycle_policy "priv/llm_db/local/deprecated-families.toml"
 
@@ -26,14 +27,15 @@ defmodule LLMDB.Snapshot.Builder do
   def build(opts \\ []) do
     config = Config.get()
 
-    with {:ok, engine_snapshot} <-
-           Engine.run(
-             sources: Keyword.get(opts, :sources, Config.sources!()),
-             lifecycle_policy: Keyword.get(opts, :lifecycle_policy, default_policy(opts)),
-             allow: config.allow,
-             deny: config.deny,
-             prefer: config.prefer
-           ) do
+    engine_opts = [
+      sources: Keyword.get(opts, :sources, Config.sources!()),
+      lifecycle_policy: Keyword.get(opts, :lifecycle_policy, default_policy(opts)),
+      allow: config.allow,
+      deny: config.deny,
+      prefer: config.prefer
+    ]
+
+    with {:ok, engine_snapshot, inputs} <- build_inputs(engine_opts, opts[:report_path]) do
       schema_version = Keyword.get(opts, :schema_version, Snapshot.schema_version())
       output_dir = output_dir(opts, schema_version)
       snapshot = Snapshot.from_engine_snapshot(engine_snapshot, schema_version: schema_version)
@@ -46,17 +48,42 @@ defmodule LLMDB.Snapshot.Builder do
         })
         |> maybe_put_parent_snapshot_id(opts)
 
-      {:ok,
-       %{
-         snapshot: snapshot,
-         snapshot_id: snapshot_id,
-         schema_version: schema_version,
-         metadata: metadata,
-         output_dir: output_dir,
-         snapshot_path: Path.join(output_dir, Snapshot.snapshot_filename()),
-         metadata_path: Path.join(output_dir, Snapshot.snapshot_meta_filename())
-       }}
+      artifact = %{
+        snapshot: snapshot,
+        snapshot_id: snapshot_id,
+        schema_version: schema_version,
+        metadata: metadata,
+        output_dir: output_dir,
+        snapshot_path: Path.join(output_dir, Snapshot.snapshot_filename()),
+        metadata_path: Path.join(output_dir, Snapshot.snapshot_meta_filename())
+      }
+
+      with :ok <- verify_inputs(artifact, inputs, opts), do: {:ok, artifact}
     end
+  end
+
+  defp build_inputs(opts, nil) do
+    with {:ok, snapshot} <- Engine.run(opts), do: {:ok, snapshot, nil}
+  end
+
+  defp build_inputs(opts, report_path) do
+    case Engine.audit_build(opts) do
+      {:error, {:incomplete_catalog, inputs}} ->
+        BuildReport.reject(report_path, inputs, :incomplete_catalog)
+
+      {:error, reason} ->
+        BuildReport.reject(report_path, %{}, reason)
+
+      {:ok, _snapshot, _inputs} = result ->
+        result
+    end
+  end
+
+  defp verify_inputs(_artifact, nil, _opts), do: :ok
+
+  defp verify_inputs(artifact, inputs, opts) do
+    baseline = Keyword.get_lazy(opts, :baseline_path, &Snapshot.source_packaged_path/0)
+    BuildReport.verify(artifact, inputs, opts[:report_path], baseline)
   end
 
   @spec write!(artifact(), keyword()) :: artifact()

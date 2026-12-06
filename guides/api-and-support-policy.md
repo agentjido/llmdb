@@ -15,6 +15,8 @@ policy:
   and `LLMDB.Model` JSON representation.
 - `LLMDB.Spec` parsing and formatting contracts exposed through `LLMDB`.
 - `LLMDB.History` read APIs and published history bundle readers.
+- `LLMDB.Pricing.components_for/2` for selecting the applicable catalog pricing
+  components. The caller owns usage calculation and billing.
 - Existing snapshot versions accepted by `LLMDB.Snapshot` and `LLMDB.load/1`.
 
 Primary return shapes are:
@@ -26,6 +28,10 @@ Primary return shapes are:
 | `LLMDB.provider/1` | `{:ok, %LLMDB.Provider{}}` | `{:error, :not_found}` |
 | `LLMDB.models/0,1` | `[%LLMDB.Model{}]` | `[]` |
 | `LLMDB.model/1,2` | `{:ok, %LLMDB.Model{}}` | `{:error, reason}` |
+| `LLMDB.loaded_model_by_id/2` | `{:ok, %LLMDB.Model{}, %{snapshot_id: id, generated_at: timestamp}}` | `{:error, :not_found}` |
+| `LLMDB.loaded_catalog_revision/0` | `%{snapshot_id: id, generated_at: timestamp}` | `nil` |
+| `LLMDB.base_model_by_id/2` | `{:ok, %LLMDB.Model{}}` | `{:error, :not_found}` |
+| `LLMDB.prepare_model_resolver/1` | `{:ok, resolver}` | `{:error, reason}` |
 | `LLMDB.fetch_model/1,2` | `{:ok, %LLMDB.Model{}}` from LLMCatalog | `{:error, reason}` |
 | `LLMDB.select/0,1` | `{:ok, {provider, model_id}}` | `{:error, :no_match}` |
 | `LLMDB.candidates/0,1` | `[{provider, model_id}]` | `[]` |
@@ -48,12 +54,52 @@ and can preload the catalog during consumer application startup. The
 `LLMDB.Application` callback is a deprecated compatibility shim for one minor
 release and is no longer registered as the package's OTP callback.
 
+### Offer identity and lookup
+
+An offer's canonical key is its provider ID and its model row ID. An offer
+can have aliases, an upstream wire ID, and history links to other offers.
+The canonical key stays the same when those fields change. One model ID can
+occur under more than one provider. Elixir returns `{:error, :ambiguous}` when bare lookup
+matches more than one provider. The npm package uses qualified model specs.
+
+`LLMDB.model/1,2` keeps the existing alias and provider route behavior.
+`LLMDB.loaded_model_by_id/2` reads the exact pair from the filtered, loaded
+catalog. It returns the model and its source revision from the same read.
+It accepts canonical IDs with slashes and colons. LLMCatalog HTTP v1 uses
+this exact identity. An alias alone is a miss at that endpoint.
+
+The default npm entry point loads providers on demand. Direct provider
+imports and `/full` keep synchronous lookup. `/snapshot` and `/raw` retain
+the full snapshot and its fields. These imports support browser bundling.
+`get` raises a typed lookup error and `find` returns `undefined` on a miss.
+`/online` and `LLMDB.fetch_model/1,2` make explicit HTTP requests for display
+and pricing metadata. Ordinary package lookups use offline data.
+
+### Filters, overrides, and selection
+
+The catalog applies allow and deny patterns to canonical IDs. Deny wins.
+Top-level `load/1` options take precedence over `runtime_overrides.filter`
+and `runtime_overrides.prefer`. Both forms take precedence over application
+configuration. A reload can widen the filter and restore offers from the
+same source. Custom providers and models participate in filtering and
+selection. `base_model_by_id/2` can find a filtered model for diagnostics.
+
+`LLMDB.select/0,1` and `LLMDB.candidates/0,1` use provider preference and
+capability filters. Explicit metadata sorts put missing values last and
+keep the documented tie order. `LLMDB.prepare_model_resolver/1` builds an
+independent resolver with the supplied load options. It retains alias
+precedence and returns `{:error, :unknown_model}` for a missing spec.
+
 ## Supported Artifacts and Extensions
 
 - `LLMDB.Source` is the supported build-time source behaviour. Its canonical
   output shape and optional `pull/1` callback are extension contracts.
 - `LLMDB.Snapshot` defines the supported snapshot artifact and reader. Existing
   schema versions remain readable when a new version is introduced.
+- Published full JSON, sparse JSON, and the versioned history JSON and NDJSON
+  readers preserve their formats. A source revision identifies snapshot
+  content. The schema version, storage layout version, and CalVer release
+  version change independently.
 - Documented `mix llm_db.*` tasks are supported maintainer entry points.
 
 Direct calls into Engine stages, source adapter internals, snapshot publishing

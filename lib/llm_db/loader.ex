@@ -15,6 +15,7 @@ defmodule LLMDB.Loader do
     Engine,
     Merge,
     Model,
+    ModelResolver,
     Packaged,
     Pricing,
     Provider,
@@ -209,7 +210,16 @@ defmodule LLMDB.Loader do
   """
   @spec load(keyword()) :: {:ok, map()} | {:error, term()}
   def load(opts \\ []) do
-    with {:ok, {providers, models, generated_at, source_snapshot_id}} <- load_packaged(opts),
+    with {:ok, document} <- load_snapshot_document(snapshot_source(opts)) do
+      load_document(document, opts)
+    end
+  end
+
+  @doc false
+  @spec load_document(map(), keyword()) :: {:ok, map()} | {:error, term()}
+  def load_document(document, opts) do
+    with {:ok, {providers, models, generated_at, source_snapshot_id}} <-
+           deserialize_snapshot_document(document),
          runtime <- Runtime.compile(opts ++ [provider_ids: Enum.map(providers, & &1.id)]),
          {providers2, models2} <- merge_custom({providers, models}, runtime.custom),
          :ok <- warn_unknown_providers(runtime.unknown, providers2),
@@ -361,12 +371,6 @@ defmodule LLMDB.Loader do
   defp canonical_digest_term(term), do: term
 
   # Private helpers
-  defp load_packaged(opts) do
-    with {:ok, snapshot} <- load_snapshot_document(snapshot_source(opts)) do
-      deserialize_snapshot_document(snapshot)
-    end
-  end
-
   defp deserialize_snapshot_document(
          %{version: 2, providers: nested_providers, generated_at: generated_at} = snapshot
        ) do
@@ -454,6 +458,22 @@ defmodule LLMDB.Loader do
 
   defp deserialize_json_atoms(items, :model) do
     deserialize_items(items, &normalize_model_item/1, &Model.new/1, :model)
+  end
+
+  @doc false
+  def prepare_indexed_provider(%{"id" => id} = raw) when is_atom(id) do
+    with {:ok, [provider]} <- deserialize_json_atoms([raw], :provider) do
+      details = %{id: id, extra: raw["extra"]}
+      prefixes = Map.get(ModelResolver.prefix_rules([details]), id, [])
+      {:ok, {prefixes, provider.pricing_defaults}}
+    end
+  end
+
+  @doc false
+  def decode_indexed_model(model, defaults) do
+    with {:ok, [model]} <- deserialize_json_atoms([model], :model) do
+      {:ok, Pricing.apply_offer_pricing(model, defaults)}
+    end
   end
 
   defp deserialize_items(items, normalize, validate, type) do
@@ -692,7 +712,7 @@ defmodule LLMDB.Loader do
   defp provider_atom(provider) when is_atom(provider), do: {:ok, provider}
 
   defp provider_atom(provider) when is_binary(provider) do
-    case ProviderRegistry.fetch(provider) do
+    case ProviderRegistry.fetch_snapshot(provider) do
       {:ok, atom} ->
         {:ok, atom}
 

@@ -18,8 +18,8 @@ Runs on every push and pull request to ensure code quality.
 - Lint job: format check, compile with warnings as errors, Credo, Dialyzer, unused dependency check, Hex audit
 - Test job: compile and run the test suite across the supported Elixir/OTP matrix
 - Build check job: verify the packaged snapshot is up to date and check history drift
-- Consumer-build job: compile fresh Git, path, and unpacked Hex consumers with
-  compile-time embedding and cold string lookup
+- Consumer-build job: compile fresh Git, path, and unpacked Hex consumers. Check
+  embedded and file mode, strict JSON lookup, and opt-in indexed lookup.
 
 **Matrix Testing:**
 - Node.js versions: 22.14, 24
@@ -48,19 +48,32 @@ store.
 - **Manual**: Via workflow_dispatch in GitHub Actions UI
 
 **Jobs:**
-1. Pull latest metadata using `mix llm_db.pull`
-2. Build the packaged snapshot from refreshed metadata
+1. Pull latest metadata using `mix llm_db.pull --report <path>`
+2. Build the packaged snapshot using `mix llm_db.build --install-source --report <path>`
 3. Validate the packaged snapshot with `mix llm_db.build --check --install-source`,
    `mix catalog.verify`, `mix test`, and `mix quality`
 4. Commit refreshed metadata inputs back to `main` when they changed
-5. Publish the current canonical snapshot using `mix llm_db.snapshot.publish`
+5. Publish the current canonical snapshot using `mix llm_db.snapshot.publish --report <path>`
 6. Incrementally update and publish `history.tar.gz` using `mix llm_db.history.rebuild --publish`
-7. Validate the published history bundle
+7. Check the published revision and event count. Download the history bundle
+   into a fresh directory and verify its records and metadata.
+8. Build the read-only SQLite catalog from the packaged snapshot and the
+   downloaded history. Upload the database and its manifest as `catalog-sqlite`.
 
 **Output:**
 - Updated immutable `snapshot-<snapshot_id>` release assets
 - A new immutable `catalog-index-<generation>` release when the index changed
 - A new immutable `history-latest-<generation>` checkpoint release when history changed
+- The workflow artifact `catalog-sqlite` with the SQL database and its manifest
+
+The run uploads reports for pull, build, and publication, including blocked
+attempts. The build checks every configured source and rejected catalog row
+before installing the candidate. The build report compares the candidate with
+the previous packaged snapshot. The publication report compares the candidate
+with the last verified public snapshot when a public index exists. The reports
+record removals, replacements, aliases, removed providers, and the checksum and
+age of tracked upstream caches. Unchanged and credential-gated sources can use
+their verified cache.
 
 ### 4. Release to Hex and NPM (`release.yml`)
 

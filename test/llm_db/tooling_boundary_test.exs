@@ -19,6 +19,7 @@ defmodule LLMDB.ToolingBoundaryTest do
     "llm_db.snapshot.build" => Mix.Tasks.LlmDb.Snapshot.Build,
     "llm_db.snapshot.fetch" => Mix.Tasks.LlmDb.Snapshot.Fetch,
     "llm_db.snapshot.publish" => Mix.Tasks.LlmDb.Snapshot.Publish,
+    "llm_db.snapshot.sqlite" => Mix.Tasks.LlmDb.Snapshot.Sqlite,
     "llm_db.version" => Mix.Tasks.LlmDb.Version
   }
 

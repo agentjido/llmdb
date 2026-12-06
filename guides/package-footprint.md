@@ -43,6 +43,17 @@ Sparse v2 omits only schema-enumerated provider/model nulls and defaults. See
 [Snapshot Formats and Sparse v2 Rollout](snapshot-formats.md) for the exact
 rules, integrity behavior, and packaged-default rollout gate.
 
+## Full-coverage lookup index
+
+The opt-in index for the 2026.12.0 catalog covers all 11,607 offers and their
+aliases in 990,952 bytes. It points to rows in the 13,696,855-byte packaged JSON
+file. With the compiled lookup and registry modules, the file-mode catalog
+uses about 14.8 MB of installed space.
+
+This exceeds the 2 MB soft target. The full JSON file supports existing offline
+consumers, whole-file integrity checks, and explicit catalog loads. The index
+shares those model rows and keeps the JSON format intact.
+
 ## Hex package manifest
 
 The package deliberately includes:

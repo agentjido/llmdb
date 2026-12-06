@@ -10,6 +10,48 @@ published GitHub Release snapshots remain schema v1 in this minor release.
 `LLMDB.Snapshot.schema_version/0` therefore continues to return `1`.
 `LLMDB.Snapshot.sparse_schema_version/0` returns `2`.
 
+## Identity and historical providers
+
+New snapshots use the canonical model row ID as the key in the provider's
+`models` map. A model row with no `provider` field inherits the containing
+provider's ID. Publication checks both parts of the offer key.
+
+Readers preserve support for older snapshots. If a model row ID differs from
+its map key, Elixir uses the row ID. npm accepts the row ID when the existing
+lookup paths miss. Raw JSON and npm's raw model keys preserve the input.
+
+Elixir compiles a bounded registry from the package's snapshot and the
+checked-in historical provider registry. The historical entries refer to
+verified release snapshots. When a provider disappears from the packaged
+snapshot, record its ID and the published snapshot ID that contains it in
+`lib/llm_db/generated/historical_providers.json`. Arbitrary runtime files
+cannot create provider atoms.
+
+## Packaged lookup index
+
+The Hex release workflow packages `priv/llm_db/catalog-lookup.cdb` beside the
+full `snapshot.json`. The index records the source revision and locates
+qualified offers and aliases in the same JSON file. The index layout has its
+own version. Build the index from the verified packaged snapshot for a local
+Hex, Git, or path install:
+
+```bash
+node scripts/build-lookup-index.mjs priv/llm_db/snapshot.json priv/llm_db/catalog-lookup.cdb
+```
+
+The consumer build job checks this file. Release verification compares the
+published Hex snapshot and index with the files built from the release tag.
+Application owners can opt in to indexed lookup.
+
+`LLMDB.resolve_packaged_model/1,2` checks the index records and validates the
+selected model. A matching digest lets it reuse the provider pricing defaults
+and routing rules checked during compilation. A mismatch makes it validate the
+provider record from the index.
+It requires `integrity_policy: :off` and file mode. Consumers can use the normal
+lookup for full checksum verification, missing indexes, embedded catalogs,
+custom snapshot paths, and results that require the full catalog. The ordinary
+JSON and NDJSON paths and `LLMDB.load/1` still work with the packaged data.
+
 ## Sparse encoding rules
 
 Schema v2 only omits values at enumerated provider and model fields. It does not

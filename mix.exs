@@ -38,6 +38,7 @@ defmodule LLMDB.MixProject do
           "guides/model-struct-evolution-proposal.md",
           "guides/package-footprint.md",
           "guides/snapshot-formats.md",
+          "guides/sqlite-catalog.md",
           "guides/pricing-and-billing.md",
           "guides/anthropic-pricing-audit.md",
           "guides/runtime-and-maintainer-boundaries.md",
@@ -129,7 +130,8 @@ defmodule LLMDB.MixProject do
         "Website" => "https://agentjido.xyz"
       },
       files:
-        ~w(config guides lib priv/llm_db/snapshot.json mix.exs LICENSE README.md CHANGELOG.md)
+        ~w(config guides lib priv/llm_db/snapshot.json mix.exs LICENSE README.md CHANGELOG.md) ++
+          Path.wildcard("priv/llm_db/catalog-lookup.cdb")
     ]
   end
 

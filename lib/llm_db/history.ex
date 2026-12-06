@@ -7,11 +7,15 @@ defmodule LLMDB.History do
   `:persistent_term` for fast timeline/recent lookups without a cache process.
 
   The cache uses one bounded key. Reloading replaces that key and therefore has
-  the normal `:persistent_term` global-GC update cost; reads remain lock-free.
+  the normal `:persistent_term` global-GC update cost. Reads of a verified
+  generation remain lock-free. A failed replacement leaves that generation
+  available.
   """
 
+  alias LLMDB.History.{Bundle, Reader}
+
   @cache_key {__MODULE__, :index}
-  @load_lock {__MODULE__, :index_load}
+  @load_resource {__MODULE__, :index_load}
   @max_limit 500
 
   @type event :: map()
@@ -45,6 +49,15 @@ defmodule LLMDB.History do
   """
   @spec timeline(atom() | String.t(), String.t()) :: {:ok, [event()]} | {:error, term()}
   def timeline(provider, model_id) when is_binary(model_id) do
+    with {:ok, events, _meta} <- timeline_with_meta(provider, model_id), do: {:ok, events}
+  end
+
+  @doc """
+  Returns the model timeline and metadata from the same verified history generation.
+  """
+  @spec timeline_with_meta(atom() | String.t(), String.t()) ::
+          {:ok, [event()], map()} | {:error, term()}
+  def timeline_with_meta(provider, model_id) when is_binary(model_id) do
     with {:ok, provider_str} <- normalize_provider(provider),
          {:ok, index} <- ensure_loaded() do
       model_key = provider_str <> ":" <> model_id
@@ -54,9 +67,7 @@ defmodule LLMDB.History do
         Map.get(index.lineage_index, lineage_key) ||
           Map.get(index.model_index, model_key, [])
 
-      {:ok, events}
-    else
-      {:error, reason} -> {:error, reason}
+      {:ok, events, index.meta}
     end
   end
 
@@ -66,15 +77,21 @@ defmodule LLMDB.History do
   Limit is capped to #{@max_limit}.
   """
   @spec recent(pos_integer()) :: {:ok, [event()]} | {:error, term()}
-  def recent(limit) when is_integer(limit) and limit > 0 do
+  def recent(limit) do
+    with {:ok, events, _meta} <- recent_with_meta(limit), do: {:ok, events}
+  end
+
+  @doc """
+  Returns recent events and metadata from the same verified history generation.
+  """
+  @spec recent_with_meta(pos_integer()) :: {:ok, [event()], map()} | {:error, term()}
+  def recent_with_meta(limit) when is_integer(limit) and limit > 0 do
     with {:ok, index} <- ensure_loaded() do
-      {:ok, Enum.take(index.recent_events, min(limit, @max_limit))}
-    else
-      {:error, reason} -> {:error, reason}
+      {:ok, Enum.take(index.recent_events, min(limit, @max_limit)), index.meta}
     end
   end
 
-  def recent(_), do: {:error, :invalid_limit}
+  def recent_with_meta(_), do: {:error, :invalid_limit}
 
   @doc false
   @spec clear_cache() :: :ok
@@ -89,11 +106,7 @@ defmodule LLMDB.History do
   @spec reload() :: {:ok, :loaded} | {:error, term()}
   def reload do
     with_load_lock(fn ->
-      with {:ok, signature} <- history_signature(),
-           {:ok, index} <- load_index() do
-        publish_index(signature, index)
-        {:ok, :loaded}
-      end
+      with {:ok, _index} <- load_current(:reload), do: {:ok, :loaded}
     end)
   end
 
@@ -112,183 +125,116 @@ defmodule LLMDB.History do
   defp normalize_provider(_), do: {:error, :bad_provider}
 
   defp ensure_loaded do
-    with {:ok, signature} <- history_signature() do
-      case cached_index(signature) do
-        {:ok, index} ->
-          {:ok, index}
+    dir = history_dir()
+    ready = cache()
 
-        :stale ->
-          with_load_lock(fn -> load_and_publish_if_stale(signature) end)
-      end
-    end
-  end
-
-  defp with_load_lock(fun), do: :global.trans(@load_lock, fun)
-
-  defp cached_index(signature) do
-    case :persistent_term.get(@cache_key, :missing) do
-      %{signature: ^signature, index: index} -> {:ok, index}
-      _other -> :stale
-    end
-  end
-
-  defp load_and_publish_if_stale(signature) do
-    case cached_index(signature) do
-      {:ok, index} ->
-        {:ok, index}
-
-      :stale ->
-        with {:ok, index} <- load_index() do
-          publish_index(signature, index)
-          {:ok, index}
+    case checkpoint_signature(dir) do
+      {:ok, signature} ->
+        case cached_index(ready, {dir, signature}) do
+          :stale -> with_load_lock(fn -> load_current(:lazy) end)
+          result -> result
         end
-    end
-  end
 
-  defp publish_index(signature, index) do
-    :persistent_term.put(@cache_key, %{signature: signature, index: index})
-  end
-
-  defp load_index do
-    history_dir = history_dir()
-    meta_path = Path.join(history_dir, "meta.json")
-
-    with {:ok, meta_json} <- File.read(meta_path),
-         {:ok, meta} <- Jason.decode(meta_json) do
-      event_paths =
-        history_dir
-        |> Path.join("events/*.ndjson")
-        |> Path.wildcard()
-        |> Enum.sort()
-
-      reduced =
-        Enum.reduce(
-          event_paths,
-          %{model: %{}, lineage: %{}, lineage_by_model: %{}, recent: []},
-          fn path, acc ->
-            File.stream!(path)
-            |> Enum.reduce(acc, fn line, inner_acc ->
-              case Jason.decode(line) do
-                {:ok, event} ->
-                  normalized = normalize_event(event)
-                  model_key = normalized["model_key"]
-                  lineage_key = normalized["lineage_key"]
-
-                  %{
-                    model:
-                      Map.update(inner_acc.model, model_key, [normalized], fn events ->
-                        [normalized | events]
-                      end),
-                    lineage:
-                      Map.update(inner_acc.lineage, lineage_key, [normalized], fn events ->
-                        [normalized | events]
-                      end),
-                    lineage_by_model: Map.put(inner_acc.lineage_by_model, model_key, lineage_key),
-                    recent: [normalized | inner_acc.recent]
-                  }
-
-                _ ->
-                  inner_acc
-              end
-            end)
-          end
-        )
-
-      model_index =
-        Map.new(reduced.model, fn {model_key, events} ->
-          {model_key, events |> Enum.reverse() |> sort_events_asc()}
-        end)
-
-      lineage_index =
-        Map.new(reduced.lineage, fn {lineage_key, events} ->
-          {lineage_key, events |> Enum.reverse() |> sort_events_asc()}
-        end)
-
-      lineage_by_model =
-        Map.new(model_index, fn {model_key, events} ->
-          last_event = List.last(events) || %{}
-          {model_key, Map.get(last_event, "lineage_key", model_key)}
-        end)
-
-      recent_events =
-        reduced.recent
-        |> sort_events_desc()
-
-      {:ok,
-       %{
-         meta: meta,
-         model_index: model_index,
-         lineage_index: lineage_index,
-         lineage_by_model: lineage_by_model,
-         recent_events: recent_events
-       }}
-    else
       {:error, reason} ->
-        {:error, reason}
+        last_verified(ready, dir, reason)
     end
   end
 
-  defp normalize_event(event) do
-    model_key =
-      Map.get(event, "model_key") ||
-        [Map.get(event, "provider"), Map.get(event, "model_id")]
-        |> Enum.filter(&is_binary/1)
-        |> Enum.join(":")
+  defp with_load_lock(fun), do: :global.trans({@load_resource, self()}, fun, [node()])
 
-    lineage_key = Map.get(event, "lineage_key") || model_key
+  defp cache, do: :persistent_term.get(@cache_key, %{})
 
-    event
-    |> Map.put("model_key", model_key)
-    |> Map.put("lineage_key", lineage_key)
+  defp cached_index(%{verified: {generation, index}}, generation), do: {:ok, index}
+
+  defp cached_index(%{failed: {generation, reason}} = cache, {dir, _} = generation),
+    do: last_verified(cache, dir, reason)
+
+  defp cached_index(_cache, _generation), do: :stale
+
+  defp last_verified(%{verified: {{dir, _}, index}}, dir, _reason), do: {:ok, index}
+  defp last_verified(_cache, _dir, reason), do: {:error, reason}
+
+  defp load_current(mode) do
+    dir = history_dir()
+    ready = cache()
+
+    case checkpoint_signature(dir) do
+      {:ok, signature} ->
+        generation = {dir, signature}
+
+        case if(mode == :lazy, do: cached_index(ready, generation), else: :stale) do
+          :stale -> load_generation(ready, generation, mode)
+          result -> result
+        end
+
+      {:error, reason} when mode == :lazy ->
+        last_verified(ready, dir, reason)
+
+      {:error, _reason} = error ->
+        error
+    end
   end
 
-  defp sort_events_asc(events) do
-    Enum.sort_by(events, fn event ->
-      {Map.get(event, "captured_at", ""), Map.get(event, "event_id", "")}
+  defp checkpoint_signature(dir) do
+    Bundle.with_checkpoint(dir, fn path ->
+      with {:ok, signature} <- Reader.signature(path), do: {:ok, {path, signature}}
     end)
   end
 
-  defp sort_events_desc(events) do
-    Enum.sort_by(
-      events,
-      fn event ->
-        {Map.get(event, "captured_at", ""), Map.get(event, "event_id", "")}
-      end,
-      :desc
-    )
+  defp load_generation(cache, {dir, _signature} = generation, mode) do
+    result =
+      with {:ok, verified, data} <- read_generation(generation),
+           true <- history_dir() == dir do
+        {:ok, verified, build_index(data)}
+      else
+        false -> {:error, :history_changed_during_read}
+        {:error, _reason} = error -> error
+      end
+
+    case result do
+      {:ok, verified, index} ->
+        :persistent_term.put(@cache_key, %{verified: {verified, index}})
+        {:ok, index}
+
+      {:error, reason} ->
+        :persistent_term.put(@cache_key, Map.put(cache, :failed, {generation, reason}))
+        if mode == :lazy, do: last_verified(cache, dir, reason), else: result
+    end
   end
 
-  defp history_signature do
-    history_dir = history_dir()
-    meta_path = Path.join(history_dir, "meta.json")
+  defp read_generation({dir, {path, signature}} = generation) do
+    case Reader.read(path, signature) do
+      {:ok, data} ->
+        {:ok, generation, data}
 
-    with true <- File.exists?(meta_path),
-         {:ok, meta_stat} <- File.stat(meta_path) do
-      event_stats =
-        history_dir
-        |> Path.join("events/*.ndjson")
-        |> Path.wildcard()
-        |> Enum.sort()
-        |> Enum.map(fn path ->
-          case File.stat(path) do
-            {:ok, stat} -> {path, stat.size, stat.mtime}
-            _ -> {path, 0, nil}
-          end
-        end)
-
-      snapshots_path = Path.join(history_dir, "snapshots.ndjson")
-
-      snapshots_stat =
-        case File.stat(snapshots_path) do
-          {:ok, stat} -> {stat.size, stat.mtime}
-          _ -> {0, nil}
+      {:error, _reason} = error ->
+        # Promotion can move either checkpoint between the inspection and the read.
+        with {:ok, {next_path, next_signature} = next} <- checkpoint_signature(dir),
+             true <- next != {path, signature},
+             {:ok, data} <- Reader.read(next_path, next_signature) do
+          {:ok, {dir, next}, data}
+        else
+          _other -> error
         end
-
-      {:ok, {history_dir, meta_stat.size, meta_stat.mtime, snapshots_stat, event_stats}}
-    else
-      false -> {:error, :history_unavailable}
-      {:error, reason} -> {:error, reason}
     end
+  end
+
+  defp build_index(%{meta: meta, events: events}) do
+    model_index = Enum.group_by(events, & &1["model_key"])
+    lineage_index = Enum.group_by(events, & &1["lineage_key"])
+
+    lineage_by_model =
+      Map.new(model_index, fn {model_key, events} ->
+        {model_key, List.last(events)["lineage_key"]}
+      end)
+
+    %{
+      meta: meta,
+      model_index: model_index,
+      lineage_index: lineage_index,
+      lineage_by_model: lineage_by_model,
+      recent_events: Enum.reverse(events)
+    }
   end
 
   defp history_dir do

@@ -88,25 +88,18 @@ defmodule LLMDB.Query do
     sort_order = opts |> Keyword.get(:sort_order, :asc) |> validate_sort_order!()
     architecture = opts |> Keyword.get(:architecture, :all) |> validate_architecture!()
 
-    # Use snapshot.prefer as default if :prefer not explicitly provided
-    prefer =
-      case Keyword.fetch(opts, :prefer) do
-        :error ->
-          Catalog.prefer()
+    catalog = Catalog.read_snapshot!()
 
-        {:ok, p} ->
-          p
-      end
-
-    providers = build_provider_list(scope, prefer)
+    providers =
+      build_provider_list(catalog, scope, Keyword.get(opts, :prefer, Catalog.prefer(catalog)))
 
     case sort_by do
       nil ->
-        find_first_match(providers, require_kw, forbid_kw, architecture)
+        find_first_match(providers, catalog, require_kw, forbid_kw, architecture)
 
       _ ->
         providers
-        |> find_all_matching_models(require_kw, forbid_kw, architecture)
+        |> find_all_matching_models(catalog, require_kw, forbid_kw, architecture)
         |> sort_candidates(sort_by, sort_order)
         |> case do
           [] -> {:error, :no_match}
@@ -167,19 +160,13 @@ defmodule LLMDB.Query do
     sort_order = opts |> Keyword.get(:sort_order, :asc) |> validate_sort_order!()
     architecture = opts |> Keyword.get(:architecture, :all) |> validate_architecture!()
 
-    prefer =
-      case Keyword.fetch(opts, :prefer) do
-        :error ->
-          Catalog.prefer()
+    catalog = Catalog.read_snapshot!()
 
-        {:ok, p} ->
-          p
-      end
-
-    providers = build_provider_list(scope, prefer)
+    providers =
+      build_provider_list(catalog, scope, Keyword.get(opts, :prefer, Catalog.prefer(catalog)))
 
     providers
-    |> find_all_matching_models(require_kw, forbid_kw, architecture)
+    |> find_all_matching_models(catalog, require_kw, forbid_kw, architecture)
     |> sort_candidates(sort_by, sort_order)
     |> Enum.map(fn {provider, model} -> {provider, model.id} end)
   end
@@ -216,16 +203,18 @@ defmodule LLMDB.Query do
   end
 
   def capabilities(spec) when is_binary(spec) do
-    case Spec.parse_spec(spec) do
-      {:ok, {p, id}} -> capabilities({p, id})
+    with {:ok, {catalog, provider, id}} <- Spec.parse_model_query(spec),
+         {:ok, model} <- Catalog.model(catalog, provider, id) do
+      Map.get(model, :capabilities)
+    else
       _ -> nil
     end
   end
 
   # Private helpers
 
-  defp build_provider_list(:all, prefer) do
-    all_providers = Catalog.providers() |> Enum.map(&Map.get(&1, :id, Map.get(&1, "id")))
+  defp build_provider_list(catalog, :all, prefer) do
+    all_providers = Catalog.providers(catalog) |> Enum.map(&Map.get(&1, :id, Map.get(&1, "id")))
 
     if prefer != [] do
       prefer ++ (all_providers -- prefer)
@@ -234,13 +223,13 @@ defmodule LLMDB.Query do
     end
   end
 
-  defp build_provider_list(provider, _prefer) when is_atom(provider) do
+  defp build_provider_list(_catalog, provider, _prefer) when is_atom(provider) do
     [provider]
   end
 
-  defp find_all_matching_models(providers, require_kw, forbid_kw, architecture) do
+  defp find_all_matching_models(providers, catalog, require_kw, forbid_kw, architecture) do
     Enum.flat_map(providers, fn provider ->
-      Catalog.models(provider)
+      Catalog.models(catalog, provider)
       |> Enum.filter(&matches_require?(&1, require_kw))
       |> Enum.reject(&matches_forbid?(&1, forbid_kw))
       |> Enum.filter(&matches_architecture?(&1, architecture))
@@ -248,17 +237,18 @@ defmodule LLMDB.Query do
     end)
   end
 
-  defp find_first_match([], _require_kw, _forbid_kw, _architecture), do: {:error, :no_match}
+  defp find_first_match([], _catalog, _require_kw, _forbid_kw, _architecture),
+    do: {:error, :no_match}
 
-  defp find_first_match([provider | rest], require_kw, forbid_kw, architecture) do
+  defp find_first_match([provider | rest], catalog, require_kw, forbid_kw, architecture) do
     models_list =
-      Catalog.models(provider)
+      Catalog.models(catalog, provider)
       |> Enum.filter(&matches_require?(&1, require_kw))
       |> Enum.reject(&matches_forbid?(&1, forbid_kw))
       |> Enum.filter(&matches_architecture?(&1, architecture))
 
     case models_list do
-      [] -> find_first_match(rest, require_kw, forbid_kw, architecture)
+      [] -> find_first_match(rest, catalog, require_kw, forbid_kw, architecture)
       [model | _] -> {:ok, {provider, model.id}}
     end
   end

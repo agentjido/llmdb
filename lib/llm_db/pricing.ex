@@ -120,11 +120,15 @@ defmodule LLMDB.Pricing do
       end)
 
     Enum.map(models, fn model ->
-      case Map.get(defaults_by_provider, model.provider) do
-        nil -> model
-        defaults -> apply_defaults_to_model(model, defaults)
-      end
+      apply_defaults_to_model(model, Map.get(defaults_by_provider, model.provider))
     end)
+  end
+
+  @doc false
+  def apply_offer_pricing(model, defaults) do
+    model
+    |> apply_cost_components_to_model()
+    |> apply_defaults_to_model(defaults)
   end
 
   @doc """
@@ -256,6 +260,8 @@ defmodule LLMDB.Pricing do
       {:error, result}
     end
   end
+
+  defp apply_defaults_to_model(model, nil), do: model
 
   defp apply_defaults_to_model(model, defaults) do
     case Map.get(model, :pricing) do

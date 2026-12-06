@@ -49,6 +49,32 @@ defmodule LLMDB.ReleaseAutomationTest do
     assert workflow =~ ~s(node: ["22.14", "24"])
   end
 
+  test "Hex preparation, publication, and verification use the matching lookup index" do
+    [prepare, publish_hex, verification] =
+      @workflow_path
+      |> File.read!()
+      |> String.split(["\n  publish_hex:\n", "\n  verify_release:\n"])
+
+    build_index =
+      "node scripts/build-lookup-index.mjs priv/llm_db/snapshot.json priv/llm_db/catalog-lookup.cdb"
+
+    {prepare_index, _} = :binary.match(prepare, build_index)
+    {prepare_package, _} = :binary.match(prepare, "mix hex.build")
+    assert prepare_index < prepare_package
+
+    {verify_source, _} = :binary.match(publish_hex, "mix llm_db.build --check --install-source")
+    {publish_index, _} = :binary.match(publish_hex, build_index)
+    {publish_package, _} = :binary.match(publish_hex, "mix hex.publish --yes")
+    assert verify_source < publish_index
+    assert publish_index < publish_package
+
+    assert verification =~ "Verify published Hex catalog bytes"
+    assert verification =~ "priv/llm_db/snapshot.json | cmp priv/llm_db/snapshot.json -"
+
+    assert verification =~
+             ~s(priv/llm_db/catalog-lookup.cdb | cmp "$QA_DIRECTORY/catalog-lookup.cdb" -)
+  end
+
   test "all workflow actions use immutable commits" do
     uses =
       Path.wildcard(".github/workflows/*.yml")
@@ -113,6 +139,38 @@ defmodule LLMDB.ReleaseAutomationTest do
     {rebase, _} = :binary.match(integration, "git rebase origin/main")
     {install, _} = :binary.match(integration, "npm ci")
     assert rebase < install
+  end
+
+  test "metadata publication downloads and verifies the published history bundle" do
+    for path <- [@metadata_workflow_path, @integration_workflow_path] do
+      workflow = File.read!(path)
+
+      {publish, _} = :binary.match(workflow, "mix llm_db.history.rebuild --publish")
+      {check, _} = :binary.match(workflow, "mix llm_db.history.check\n")
+
+      {sync, _} =
+        :binary.match(
+          workflow,
+          ~s(mix llm_db.history.sync --output-dir "$RUNNER_TEMP/published-history")
+        )
+
+      {check_download, _} =
+        :binary.match(
+          workflow,
+          ~s(mix llm_db.history.check --output-dir "$RUNNER_TEMP/published-history")
+        )
+
+      assert publish < check
+      assert check < sync
+      assert sync < check_download
+      refute workflow =~ "mix llm_db.history.check --allow-missing"
+
+      {build_sqlite, _} = :binary.match(workflow, "scripts/build_sqlite_catalog.sh")
+      {upload_sqlite, _} = :binary.match(workflow, "name: catalog-sqlite\n")
+
+      assert check_download < build_sqlite
+      assert build_sqlite < upload_sqlite
+    end
   end
 
   test "git_ops reads the previous version from the changelog" do

@@ -43,6 +43,8 @@ defmodule LLMDB.Runtime do
     - `:prefer` - List of provider atoms in preference order
     - `:custom` - Map with provider IDs as keys, provider configs (with models) as values
     - `:provider_ids` - Optional list of known provider IDs for validation
+    - `:runtime_overrides` - Map with optional `:filter` and `:prefer` keys.
+      Top-level options take precedence when both forms set the same value.
 
   ## Returns
 
@@ -81,11 +83,13 @@ defmodule LLMDB.Runtime do
   def compile(opts \\ []) do
     # Get base config from app env
     base = Config.get()
+    overrides = as_map(Keyword.get(opts, :runtime_overrides))
+    filter = as_map(overrides[:filter])
 
     # Normalize and merge options
-    allow = normalize_allow(Keyword.get(opts, :allow, base.allow))
-    deny = normalize_deny(Keyword.get(opts, :deny, base.deny))
-    prefer = Keyword.get(opts, :prefer, base.prefer) || []
+    allow = normalize_allow(Keyword.get(opts, :allow, Map.get(filter, :allow, base.allow)))
+    deny = normalize_deny(Keyword.get(opts, :deny, Map.get(filter, :deny, base.deny)))
+    prefer = Keyword.get(opts, :prefer, Map.get(overrides, :prefer, base.prefer)) || []
     custom = normalize_custom(Keyword.get(opts, :custom, base.custom))
     provider_ids = include_custom_provider_ids(Keyword.get(opts, :provider_ids), custom.providers)
 
@@ -139,6 +143,9 @@ defmodule LLMDB.Runtime do
   end
 
   # Private helpers
+
+  defp as_map(value) when is_map(value), do: value
+  defp as_map(_value), do: %{}
 
   # Normalize :allow from various formats to canonical form
   defp normalize_allow(:all), do: :all

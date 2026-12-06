@@ -317,6 +317,41 @@ defmodule LLMDB.Snapshot do
     end
   end
 
+  @doc """
+  Checks canonical offer identity in a nested snapshot before publication.
+
+  The provider and model keys must agree with their row IDs. An omitted model
+  provider inherits the ID of the containing provider. Older readers continue
+  to accept the supported wire representations through `read/2`.
+  """
+  @spec verify_offer_identity(map()) :: :ok | {:error, term()}
+  def verify_offer_identity(%{"version" => 2, "providers" => providers})
+      when is_map(providers) do
+    with :ok <- validate_provider_ids(providers) do
+      Enum.reduce_while(providers, :ok, fn {provider_id, provider}, :ok ->
+        case verify_provider_offers(provider_id, provider["models"]) do
+          :ok -> {:cont, :ok}
+          error -> {:halt, error}
+        end
+      end)
+    end
+  end
+
+  def verify_offer_identity(_snapshot), do: {:error, :invalid_snapshot_format}
+
+  defp verify_provider_offers(provider_id, models) when is_map(models) do
+    case Enum.find(models, fn {id, model} ->
+           not is_binary(id) or id == "" or not is_map(model) or model["id"] != id or
+             Map.get(model, "provider", provider_id) != provider_id
+         end) do
+      nil -> :ok
+      {id, _row} -> {:error, {:invalid_offer_identity, provider_id, id}}
+    end
+  end
+
+  defp verify_provider_offers(provider_id, _models),
+    do: {:error, {:invalid_provider_models, provider_id}}
+
   defp verify_snapshot_id(snapshot) do
     embedded_id = snapshot["snapshot_id"] || snapshot[:snapshot_id]
 

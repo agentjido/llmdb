@@ -15,7 +15,7 @@
 - **Pull upstream metadata**: `mix llm_db.pull`
 - **Publish snapshot to GitHub Releases**: `mix llm_db.snapshot.publish`
 - **Fetch published snapshot locally**: `mix llm_db.snapshot.fetch --ref latest --install`
-- **Migrate reachable Git history (one-time)**: `mix llm_db.history.migrate_git --force`
+- **Migrate reachable Git history (one-time)**: `mix llm_db.history.migrate_git`
 - **Rebuild/publish history bundle**: `mix llm_db.history.rebuild --publish`
 - **Sync published history bundle**: `mix llm_db.history.sync`
 - **Check published history drift**: `mix llm_db.history.check --allow-missing`
@@ -70,7 +70,7 @@ config :llm_db,
 - **Storage**: O(1) lock-free queries via `:persistent_term`, packaged catalog snapshot in `priv/llm_db/snapshot.json`
 - **Generated snapshot ownership**: catalog PRs change mergeable inputs/tests; serialized `main` automation owns `priv/llm_db/snapshot.json`
 - **ETL Pipeline**: Ingest → Normalize → Validate → Merge → Enrich → Filter → Index + Publish (7 stages)
-- **Startup**: Catalog automatically loads on application start via `LLMDB.Application` (no manual `load()` needed in IEx or runtime)
+- **Startup**: Catalog loads on first use. `LLMDB.load/1` allows an explicit load before the first query.
 
 ## Code Style
 

@@ -35,6 +35,8 @@ defmodule Mix.Tasks.LlmDb.Build do
       automation.
     * `--verify` - Write a local build artifact, read it with strict integrity,
       rebuild from the same inputs, and require the same semantic snapshot ID.
+    * `--report` - Write a publication report to this path. Require valid source
+      layers and compare the candidate to the verified packaged snapshot.
     * `--output-dir` - Directory for local snapshot build artifacts.
     * `--schema-version` - Snapshot wire schema to build (`1` by default; `2`
       opts into a side-by-side sparse artifact). Sparse v2 cannot be installed as
@@ -52,6 +54,7 @@ defmodule Mix.Tasks.LlmDb.Build do
           install: :boolean,
           install_source: :boolean,
           verify: :boolean,
+          report: :string,
           output_dir: :string,
           schema_version: :integer
         ]
@@ -70,6 +73,7 @@ defmodule Mix.Tasks.LlmDb.Build do
     build_opts =
       []
       |> maybe_put(:output_dir, opts[:output_dir])
+      |> maybe_put(:report_path, opts[:report])
       |> Keyword.put(:schema_version, schema_version)
 
     Mix.shell().info("Building canonical snapshot from configured sources...\n")
@@ -83,7 +87,8 @@ defmodule Mix.Tasks.LlmDb.Build do
         end
 
       {:error, reason} ->
-        Mix.raise("Snapshot build failed: #{inspect(reason)}")
+        report = if opts[:report], do: " See #{opts[:report]} for the build report.", else: ""
+        Mix.raise("Snapshot build failed: #{inspect(reason)}.#{report}")
     end
   end
 
@@ -106,7 +111,16 @@ defmodule Mix.Tasks.LlmDb.Build do
         """)
       end
     else
-      artifact = Builder.write!(artifact, install_opts(opts))
+      install_opts = install_opts(opts)
+
+      artifact =
+        if opts[:report] && opts[:install_source] && Builder.up_to_date?(artifact, install_opts) do
+          Mix.shell().info("✓ Source snapshot already matches the verified build.")
+          Builder.write!(artifact)
+        else
+          Builder.write!(artifact, install_opts)
+        end
+
       print_summary(artifact, opts)
     end
   end

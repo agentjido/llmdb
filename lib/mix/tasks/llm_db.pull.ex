@@ -1,6 +1,8 @@
 defmodule Mix.Tasks.LlmDb.Pull do
   use Mix.Task
 
+  alias LLMDB.Maintenance.{Dotenv, SourcePull}
+
   @shortdoc "Pull latest data from all configured remote sources"
 
   @moduledoc """
@@ -22,6 +24,7 @@ defmodule Mix.Tasks.LlmDb.Pull do
   ## Switches
 
   - `--source` - Pull from a specific source only (openai, anthropic, google, meta, xai, models_dev, openrouter, zenmux, llmapi, inference, superlinked, llmfit, azure_foundry)
+  - `--report` - Write source pull outcomes to this JSON path, including on failure.
 
   ## Configuration
 
@@ -83,7 +86,7 @@ defmodule Mix.Tasks.LlmDb.Pull do
 
     Mix.Task.run("app.start")
 
-    {opts, _} = OptionParser.parse!(args, strict: [source: :string])
+    {opts, _} = OptionParser.parse!(args, strict: [source: :string, report: :string])
 
     sources =
       case opts[:source] do
@@ -118,14 +121,32 @@ defmodule Mix.Tasks.LlmDb.Pull do
     Mix.shell().info("Pulling from configured sources...\n")
 
     # Clean up old cache files before pulling
-    cleanup_old_cache_files()
+    SourcePull.cleanup_old_cache_files()
 
-    results = pull_all_sources(sources)
+    results = SourcePull.pull(sources)
     print_summary(results)
+    write_report(opts[:report], results)
     ensure_no_failed_sources!(results)
 
     Mix.shell().info("\nRun 'mix llm_db.build' to generate the canonical snapshot artifact")
   end
+
+  defp write_report(nil, _results), do: :ok
+
+  defp write_report(path, results) do
+    outcomes =
+      Enum.map(results, fn {module, result} ->
+        Map.put(report_outcome(result), :source, inspect(module))
+      end)
+
+    LLMDB.Snapshot.write!(path, %{report_version: 1, outcomes: outcomes})
+  end
+
+  defp report_outcome({:ok, path}), do: %{status: "cache_available", path: path}
+  defp report_outcome(:not_modified), do: %{status: "not_modified"}
+  defp report_outcome(:no_callback), do: %{status: "no_callback"}
+  defp report_outcome({:error, :no_api_key}), do: %{status: "no_api_key"}
+  defp report_outcome({:error, reason}), do: %{status: "failed", error: format_error(reason)}
 
   @doc false
   def load_runtime_config_and_dotenv do
@@ -135,9 +156,7 @@ defmodule Mix.Tasks.LlmDb.Pull do
 
     override? = Application.get_env(:llm_db, :dotenv_override, true)
 
-    # Keep task ownership explicit without making the task itself a static
-    # caller of the deprecated compatibility facade.
-    apply(LLMDB.Dotenv, :load!, [[override: override?]])
+    Dotenv.load!(override: override?)
   end
 
   @doc false
@@ -161,31 +180,6 @@ defmodule Mix.Tasks.LlmDb.Pull do
     end
 
     :ok
-  end
-
-  # Pull from all sources and return list of {module, result} tuples
-  defp pull_all_sources(sources) do
-    Enum.map(sources, fn {module, opts} ->
-      {module, pull_source(module, opts)}
-    end)
-  end
-
-  # Pull from a single source
-  defp pull_source(module, opts) do
-    if has_pull_callback?(module) do
-      case module.pull(opts) do
-        :noop -> :not_modified
-        {:ok, path} -> {:ok, path}
-        {:error, reason} -> {:error, reason}
-      end
-    else
-      :no_callback
-    end
-  end
-
-  # Check if module implements pull/1 callback
-  defp has_pull_callback?(module) do
-    Code.ensure_loaded?(module) && function_exported?(module, :pull, 1)
   end
 
   # Print summary of pull results
@@ -247,57 +241,6 @@ defmodule Mix.Tasks.LlmDb.Pull do
   defp format_error({:http_status, status}), do: "HTTP #{status}"
   defp format_error(reason) when is_atom(reason), do: Atom.to_string(reason)
   defp format_error(reason), do: inspect(reason)
-
-  # Clean up old cache files, keeping only the most recent version per URL hash
-  defp cleanup_old_cache_files do
-    upstream_dir = Application.get_env(:llm_db, :upstream_cache_dir, "priv/llm_db/upstream")
-
-    if File.dir?(upstream_dir) do
-      # Group files by hash prefix (before .json or .manifest.json)
-      upstream_dir
-      |> File.ls!()
-      |> Enum.filter(&String.ends_with?(&1, [".json", ".manifest.json"]))
-      |> Enum.group_by(&extract_hash/1)
-      |> Enum.each(fn {_hash, files} ->
-        # Keep only the most recent cache + manifest pair
-        keep_most_recent_only(upstream_dir, files)
-      end)
-    end
-  end
-
-  # Extract hash from filename (e.g., "models-dev-abc123.json" -> "models-dev-abc123")
-  defp extract_hash(filename) do
-    filename
-    |> String.replace_suffix(".manifest.json", "")
-    |> String.replace_suffix(".json", "")
-  end
-
-  # Keep only the most recent cache file and its manifest
-  defp keep_most_recent_only(dir, files) do
-    files_with_mtime =
-      files
-      |> Enum.map(fn file ->
-        path = Path.join(dir, file)
-
-        mtime =
-          case File.stat(path) do
-            {:ok, %{mtime: mtime}} -> mtime
-            _ -> {{1970, 1, 1}, {0, 0, 0}}
-          end
-
-        {file, path, mtime}
-      end)
-      |> Enum.sort_by(fn {_, _, mtime} -> mtime end, :desc)
-
-    # If we have more than 2 files (cache + manifest), remove older ones
-    if length(files_with_mtime) > 2 do
-      files_with_mtime
-      |> Enum.drop(2)
-      |> Enum.each(fn {_, path, _} ->
-        File.rm(path)
-      end)
-    end
-  end
 
   defp ensure_llm_db_project! do
     app = Mix.Project.config()[:app]

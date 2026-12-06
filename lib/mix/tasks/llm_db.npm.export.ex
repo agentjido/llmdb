@@ -1,7 +1,7 @@
 defmodule Mix.Tasks.LlmDb.Npm.Export do
   use Mix.Task
 
-  alias LLMDB.NPM.Exporter
+  alias LLMDB.Maintenance.NPMExport
 
   @shortdoc "Export the canonical snapshot as NPM provider shards"
 
@@ -24,7 +24,7 @@ defmodule Mix.Tasks.LlmDb.Npm.Export do
     end
 
     output = Keyword.get(opts, :output, "packages/llmdb/generated")
-    manifest = Exporter.export!(output)
+    manifest = NPMExport.export!(output)
 
     Mix.shell().info(
       "Exported #{manifest["provider_count"]} provider shards " <>

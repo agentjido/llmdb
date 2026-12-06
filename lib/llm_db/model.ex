@@ -308,6 +308,17 @@ defmodule LLMDB.Model do
   end
 
   @doc """
+  Validates explicit model attributes and supplies the standard inline defaults.
+
+  Pass a map with atom keys. The constructor derives a missing family and
+  uses the model ID as the provider model ID when that field is absent.
+  """
+  @spec new_inline(map()) :: {:ok, t()} | {:error, term()}
+  def new_inline(attrs) when is_map(attrs) do
+    attrs |> LLMDB.Enrich.enrich_model() |> new()
+  end
+
+  @doc """
   Creates a new Model struct from a map, raising on validation errors.
 
   ## Examples

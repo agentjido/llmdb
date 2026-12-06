@@ -10,6 +10,7 @@ write_consumer() {
   local directory=$1
   local app_name=$2
   local dependency=$3
+  local embed=${4:-true}
 
   mkdir -p "$directory/config" "$directory/lib"
 
@@ -30,11 +31,11 @@ defmodule LLMDBConsumer.MixProject do
 end
 EOF
 
-  cat >"$directory/config/config.exs" <<'EOF'
+  cat >"$directory/config/config.exs" <<EOF
 import Config
 
 config :llm_db,
-  compile_embed: true,
+  compile_embed: $embed,
   integrity_policy: :strict
 EOF
 
@@ -109,3 +110,86 @@ fi
 hex_consumer="$qa_root/hex-consumer"
 write_consumer "$hex_consumer" "llmdb_hex_consumer" "{:llm_db, path: \"$hex_package\"}"
 verify_consumer "$hex_consumer"
+
+hex_file_consumer="$qa_root/hex-file-consumer"
+write_consumer "$hex_file_consumer" "llmdb_hex_file_consumer" "{:llm_db, path: \"$hex_package\"}" false
+verify_consumer "$hex_file_consumer"
+if [[ -f "$project_root/priv/llm_db/catalog-lookup.cdb" ]]; then
+  test -f "$hex_package/priv/llm_db/catalog-lookup.cdb"
+  (
+    cd "$hex_file_consumer"
+    MIX_ENV=prod mix run -e '
+      {:error, :requires_catalog} = LLMDB.resolve_packaged_model("openai:gpt-4")
+      Application.put_env(:llm_db, :integrity_policy, :off)
+      Application.put_env(:llm_db, :snapshot_path, "custom.json")
+      {:error, :requires_catalog} = LLMDB.resolve_packaged_model("openai:gpt-4-completions")
+      Application.delete_env(:llm_db, :snapshot_path)
+      {:ok, exact} = LLMDB.resolve_packaged_model("openai:gpt-4")
+      {:ok, alias_model} = LLMDB.resolve_packaged_model("openai:gpt-4-completions")
+      {:error, :requires_catalog} = LLMDB.resolve_packaged_model("openai:gpt-4@logger")
+      true = exact == alias_model
+      nil = LLMDB.snapshot()
+      false = :code.is_loaded(LLMDB.Packaged)
+      false = :code.is_loaded(LLMDB.Provider)
+      false = :code.is_loaded(LLMDB.Snapshot)
+      Application.put_env(:llm_db, :integrity_policy, :strict)
+      {:ok, ^exact} = LLMDB.model("openai:gpt-4")
+    '
+
+    # A valid index record checksum cannot stand in for a matching provider digest.
+    MIX_ENV=prod mix run --no-compile -e '
+      path = Path.join(Path.dirname(LLMDB.Packaged.snapshot_path()), "catalog-lookup.cdb")
+      key = LLMDB.CDB.key("p", "openai")
+      {:ok, provider} = LLMDB.CDB.with_open(path, &LLMDB.CDB.get(&1, key))
+      altered = :binary.replace(provider, ~s("id":"openai"), ~s("id":"other!"))
+      true = altered != provider
+      entry = fn value ->
+        crc = :erlang.crc32(:erlang.crc32(key), value)
+        <<key::binary, crc::little-32, value::binary>>
+      end
+
+      original = File.read!(path)
+      [_] = :binary.matches(original, entry.(provider))
+
+      try do
+        File.write!(path, :binary.replace(original, entry.(provider), entry.(altered)))
+        {:ok, ^altered} = LLMDB.CDB.with_open(path, &LLMDB.CDB.get(&1, key))
+        Application.put_env(:llm_db, :integrity_policy, :off)
+        {:error, :requires_catalog} = LLMDB.resolve_packaged_model("openai:gpt-4")
+      after
+        File.write!(path, original)
+      end
+    '
+
+    # Check strict loading in a fresh VM after changing one unrelated row.
+    MIX_ENV=prod mix run --no-compile -e '
+      path = LLMDB.Packaged.snapshot_path()
+      original = File.read!(path)
+      providers = Jason.decode!(original)["providers"]
+
+      {id, field} =
+        providers
+        |> Map.keys()
+        |> Enum.reject(&(&1 == "openai"))
+        |> Enum.find_value(fn provider ->
+          field = ~s("id":) <> Jason.encode!(provider)
+          if match?([_], :binary.matches(original, field)), do: {provider, field}
+        end)
+
+      changed_id = String.duplicate("~", byte_size(id))
+      changed = :binary.replace(original, field, ~s("id":) <> Jason.encode!(changed_id))
+
+      try do
+        File.write!(path, changed)
+        Application.put_env(:llm_db, :integrity_policy, :off)
+        {:ok, %{id: "gpt-4"}} = LLMDB.resolve_packaged_model("openai:gpt-4")
+        nil = LLMDB.snapshot()
+        Application.put_env(:llm_db, :integrity_policy, :strict)
+        {:error, :requires_catalog} = LLMDB.resolve_packaged_model("openai:gpt-4")
+        {:error, {:snapshot_id_mismatch, _}} = LLMDB.load()
+      after
+        File.write!(path, original)
+      end
+    '
+  )
+fi

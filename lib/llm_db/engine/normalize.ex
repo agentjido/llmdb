@@ -45,15 +45,19 @@ defmodule LLMDB.Normalize do
   end
 
   def normalize_provider_id(provider_id, opts) when is_binary(provider_id) do
+    with {:ok, key} <- normalize_provider_key(provider_id), do: convert_to_atom(key, opts)
+  end
+
+  def normalize_provider_id(_, _), do: {:error, :bad_provider}
+
+  @doc false
+  def normalize_provider_key(provider_id) when is_binary(provider_id) do
     if valid_provider_string?(provider_id) do
-      normalized_str = String.replace(provider_id, ["-", "."], "_")
-      convert_to_atom(normalized_str, opts)
+      {:ok, String.replace(provider_id, ["-", "."], "_")}
     else
       {:error, :bad_provider}
     end
   end
-
-  def normalize_provider_id(_, _), do: {:error, :bad_provider}
 
   # Convert string to atom, using safe conversion unless unsafe is explicitly allowed
   defp convert_to_atom(str, opts) do

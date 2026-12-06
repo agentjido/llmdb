@@ -130,8 +130,41 @@ defmodule LLMDB.Spec do
   end
 
   @doc false
+  def parse_spec(input, opts, provider_lookup) when is_function(provider_lookup, 1) do
+    parse_spec_with(input, opts, provider_lookup)
+  end
+
+  @doc false
   def parse_registered_spec(input) do
     parse_spec_with(input, [], &parse_registered_provider/1)
+  end
+
+  @doc false
+  def parse_model_query(input), do: parse_model_query(input, Catalog.snapshot())
+
+  defp parse_model_query(input, catalog) do
+    case parse_spec_with(input, [], &pin_provider(&1, catalog)) do
+      {:ok, {{provider, catalog}, model_id}} ->
+        {:ok, {catalog, provider, model_id}}
+
+      {:ok, {provider, model_id}} ->
+        {:ok, {catalog || Catalog.read_snapshot!(), provider, model_id}}
+
+      {:error, _reason} = error ->
+        error
+    end
+  end
+
+  defp pin_provider(input, catalog) do
+    with {:ok, provider} <- Normalize.normalize_provider_id(input) do
+      catalog = catalog || Catalog.read_snapshot!()
+
+      if Catalog.provider_exists?(catalog, provider) do
+        {:ok, {provider, catalog}}
+      else
+        {:error, :unknown_provider}
+      end
+    end
   end
 
   defp parse_registered_provider(input) do
@@ -168,9 +201,9 @@ defmodule LLMDB.Spec do
           [_model_part, provider_part] ->
             # Check if the part after @ could be a valid provider
             case lookup.(provider_part) do
-              {:ok, _} ->
+              {:ok, provider} ->
                 # @ format works, use it
-                parse_at_format(spec, lookup)
+                parse_at_format(spec, fn _ -> {:ok, provider} end)
 
               {:error, _} ->
                 # @ format doesn't work, try colon format
@@ -432,7 +465,7 @@ defmodule LLMDB.Spec do
   def resolve(spec, opts) when is_binary(spec) do
     cond do
       String.contains?(spec, ":") -> resolve_qualified_spec(spec)
-      String.contains?(spec, "@") -> resolve_at_or_bare(spec, opts)
+      String.contains?(spec, "@") -> resolve_at_or_bare(spec, opts, Catalog.read_snapshot!())
       true -> resolve_bare_with_scope(spec, opts)
     end
   end
@@ -443,43 +476,41 @@ defmodule LLMDB.Spec do
 
   def resolve({provider, model_id}, _opts)
       when is_binary(provider) and is_binary(model_id) do
-    with {:ok, provider_atom} <- parse_provider(provider) do
-      resolve_model(provider_atom, model_id)
-    end
+    resolve_qualified_spec({provider, model_id})
   end
 
   def resolve(_, _), do: {:error, :invalid_format}
 
   # Private helpers
 
-  defp resolve_qualified_spec(spec) do
-    with {:ok, {provider, model_id}} <- parse_spec(spec) do
-      resolve_model(provider, model_id)
+  defp resolve_qualified_spec(spec, catalog \\ Catalog.snapshot()) do
+    with {:ok, {catalog, provider, model_id}} <- parse_model_query(spec, catalog) do
+      Catalog.resolve_model(catalog, provider, model_id)
     end
   end
 
   # `@` is both the filename-safe qualified separator and a valid character in
   # model IDs. Prefer an explicit scope, then the qualified form, while falling
   # back to an exact legacy bare lookup when the qualified target is absent.
-  defp resolve_at_or_bare(spec, opts) do
+  defp resolve_at_or_bare(spec, opts, catalog) do
     case Keyword.get(opts, :scope) do
       nil ->
-        qualified_result = resolve_qualified_spec(spec)
+        qualified_result = resolve_qualified_spec(spec, catalog)
 
         case qualified_result do
           {:ok, _resolved} ->
             qualified_result
 
           {:error, _reason} ->
-            case resolve_bare_model(spec) do
+            case Catalog.resolve_bare(catalog, spec) do
               {:error, :not_found} -> qualified_result
               bare_result -> bare_result
             end
         end
 
       scope ->
-        case resolve_model(scope, spec) do
-          {:error, :not_found} -> resolve_qualified_spec(spec)
+        case Catalog.resolve_model(catalog, scope, spec) do
+          {:error, :not_found} -> resolve_qualified_spec(spec, catalog)
           scoped_result -> scoped_result
         end
     end

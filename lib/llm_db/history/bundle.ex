@@ -5,9 +5,17 @@ defmodule LLMDB.History.Bundle do
   Direct use is documentation-deprecated. Use `mix llm_db.history.rebuild` to
   create a bundle and `mix llm_db.history.sync` to install one.
   """
-  @dialyzer {:nowarn_function, create_archive: 2}
+  alias LLMDB.{History.Reader, Snapshot}
 
-  alias LLMDB.Snapshot
+  @generated_output [
+    "events",
+    "snapshots.ndjson",
+    "meta.json",
+    Snapshot.snapshot_index_filename(),
+    Snapshot.latest_filename(),
+    Snapshot.history_state_filename(),
+    ".incremental-transaction"
+  ]
 
   @spec history_dir(String.t() | nil) :: String.t()
   def history_dir(path \\ nil) do
@@ -18,159 +26,139 @@ defmodule LLMDB.History.Bundle do
 
   @spec read_meta(String.t() | nil) :: {:ok, map()} | {:error, term()}
   def read_meta(path \\ nil) do
-    history_dir = history_dir(path)
-    meta_path = Path.join(history_dir, "meta.json")
+    with {:ok, content} <-
+           with_checkpoint(history_dir(path), &File.read(Path.join(&1, "meta.json"))) do
+      Jason.decode(content)
+    end
+  end
 
-    with {:ok, content} <- File.read(meta_path),
-         {:ok, meta} <- Jason.decode(content) do
-      {:ok, meta}
+  @doc false
+  def with_checkpoint(path, read) do
+    case read.(path) do
+      {:error, reason} when reason in [:enoent, :history_unavailable] ->
+        with {:ok, output} <- resolve_output(path, false),
+             {:ok, _data} = previous <- read.(previous_checkpoint(output)) do
+          previous
+        else
+          # The active path can reappear while the previous checkpoint is being removed.
+          _other -> read.(path)
+        end
+
+      result ->
+        result
     end
   end
 
   @spec bundle(keyword()) ::
           {:ok, %{archive_path: String.t(), metadata_path: String.t(), metadata: map()}}
           | {:error, term()}
-  def bundle(opts \\ []) do
-    history_dir = history_dir(Keyword.get(opts, :history_dir))
-    output_dir = output_dir(opts)
-
-    with :ok <- validate_history_dir(history_dir),
-         :ok <- File.mkdir_p(output_dir),
-         metadata <- build_metadata(history_dir, opts),
-         archive_path = Path.join(output_dir, Snapshot.history_archive_filename()),
-         metadata_path = Path.join(output_dir, Snapshot.history_meta_filename()),
-         :ok <- create_archive(history_dir, archive_path) do
-      Snapshot.write!(metadata_path, metadata)
-
-      {:ok,
-       %{
-         archive_path: archive_path,
-         metadata_path: metadata_path,
-         metadata: metadata
-       }}
-    end
-  end
+  defdelegate bundle(opts \\ []), to: LLMDB.Maintenance.History.BundleWriter
 
   @spec install_archive(String.t(), String.t() | nil) :: :ok | {:error, term()}
   def install_archive(archive_path, destination \\ nil) when is_binary(archive_path) do
-    output_dir = history_dir(destination)
-    install_dir = "#{output_dir}.install-#{System.unique_integer([:positive])}"
-    File.rm_rf!(install_dir)
-    File.mkdir_p!(install_dir)
+    suffix = :crypto.strong_rand_bytes(12) |> Base.url_encode64(padding: false)
 
-    case :erl_tar.extract(String.to_charlist(archive_path), [
-           :compressed,
-           {:cwd, String.to_charlist(install_dir)}
-         ]) do
-      :ok ->
-        File.mkdir_p!(output_dir)
-        clean_generated_output(output_dir)
-
-        install_dir
-        |> File.ls!()
-        |> Enum.each(fn name ->
-          File.cp_r!(Path.join(install_dir, name), Path.join(output_dir, name))
-        end)
-
-        File.rm_rf!(install_dir)
-        :ok
-
-      {:error, reason} ->
-        File.rm_rf!(install_dir)
-        {:error, reason}
+    with {:ok, output_dir} <- resolve_output(history_dir(destination)),
+         :ok <- File.mkdir_p(Path.dirname(output_dir)),
+         install_dir = "#{output_dir}.install-#{suffix}",
+         :ok <- File.mkdir(install_dir) do
+      try do
+        with :ok <- extract(archive_path, install_dir),
+             {:ok, _verified} <- Reader.read(install_dir) do
+          promote(install_dir, output_dir)
+        end
+      after
+        File.rm_rf(install_dir)
+      end
     end
   end
 
-  defp clean_generated_output(output_dir) do
-    [
-      "events",
-      "snapshots.ndjson",
-      "meta.json",
-      Snapshot.snapshot_index_filename(),
-      Snapshot.latest_filename(),
-      Snapshot.history_state_filename(),
-      ".incremental-transaction"
-    ]
-    |> Enum.each(fn name -> File.rm_rf!(Path.join(output_dir, name)) end)
+  defp extract(archive_path, install_dir) do
+    :erl_tar.extract(String.to_charlist(archive_path), [
+      :compressed,
+      {:cwd, String.to_charlist(install_dir)}
+    ])
   end
 
-  defp build_metadata(history_dir, opts) do
-    local_meta =
-      case read_meta(history_dir) do
-        {:ok, meta} -> meta
-        _ -> %{}
+  defp promote(install_dir, output_dir) do
+    lock_dir = install_lock(output_dir)
+    backup_dir = previous_checkpoint(output_dir)
+
+    with :ok <- File.mkdir(lock_dir) do
+      try do
+        case File.ls(output_dir) do
+          {:ok, entries} ->
+            with {:ok, %{mode: mode}} <- File.stat(output_dir),
+                 :ok <- File.chmod(install_dir, 0o700),
+                 :ok <- preserve_local_files(entries, output_dir, install_dir),
+                 :ok <- File.chmod(install_dir, Bitwise.band(mode, 0o7777)),
+                 :ok <- File.rename(output_dir, backup_dir) do
+              replace(install_dir, output_dir, backup_dir)
+            end
+
+          {:error, :enoent} ->
+            File.rename(install_dir, output_dir)
+
+          {:error, _reason} = error ->
+            error
+        end
+      after
+        File.rmdir(lock_dir)
       end
-
-    snapshot_index = Keyword.get(opts, :snapshot_index, [])
-    latest_snapshot = List.last(snapshot_index)
-    first_snapshot = List.first(snapshot_index)
-    year_files = event_files(history_dir) |> Enum.map(&Path.basename/1)
-
-    %{
-      "schema_version" => Snapshot.schema_version(),
-      "generated_at" => DateTime.utc_now() |> DateTime.to_iso8601(),
-      "from_snapshot_id" =>
-        local_meta["from_snapshot_id"] ||
-          local_meta["from_commit_snapshot_id"] ||
-          first_snapshot_id(first_snapshot),
-      "to_snapshot_id" =>
-        local_meta["to_snapshot_id"] ||
-          local_meta["snapshot_id"] ||
-          latest_snapshot_id(latest_snapshot),
-      "event_count" => count_events(history_dir),
-      "year_files" => year_files
-    }
+    end
   end
 
-  defp create_archive(history_dir, archive_path) do
-    case System.find_executable("tar") do
-      nil ->
-        {:error, :tar_unavailable}
+  defp preserve_local_files(entries, output_dir, install_dir) do
+    Enum.reduce_while(entries -- @generated_output, :ok, fn name, :ok ->
+      case File.cp_r(Path.join(output_dir, name), Path.join(install_dir, name),
+             on_conflict: fn _source, _destination -> false end
+           ) do
+        {:ok, _copied} -> {:cont, :ok}
+        {:error, reason, path} -> {:halt, {:error, {:preserve_history_file, path, reason}}}
+      end
+    end)
+  end
 
-      tar ->
-        case System.cmd(tar, ["-czf", archive_path, "-C", history_dir, "."],
-               stderr_to_stdout: true
-             ) do
-          {_output, 0} -> :ok
-          {output, _code} -> {:error, String.trim(output)}
+  defp replace(install_dir, output_dir, backup_dir) do
+    case File.rename(install_dir, output_dir) do
+      :ok ->
+        File.rm_rf(backup_dir)
+        :ok
+
+      {:error, reason} = error ->
+        case File.rename(backup_dir, output_dir) do
+          :ok -> error
+          {:error, rollback} -> {:error, {:history_restore_failed, backup_dir, reason, rollback}}
         end
     end
   end
 
-  defp validate_history_dir(history_dir) do
-    if File.dir?(history_dir) do
-      :ok
-    else
-      {:error, :history_dir_missing}
+  defp install_lock(path), do: path <> ".installing"
+  defp previous_checkpoint(path), do: Path.join(install_lock(path), "previous")
+
+  defp resolve_output(path, check_target? \\ true, links \\ 40)
+  defp resolve_output(_path, _check_target?, 0), do: {:error, :eloop}
+
+  defp resolve_output(path, check_target?, links) do
+    case File.read_link(path) do
+      {:ok, target} ->
+        with :ok <- check_link_target(path, check_target?) do
+          resolve_output(Path.expand(target, Path.dirname(path)), check_target?, links - 1)
+        end
+
+      {:error, reason} when reason in [:einval, :enoent] ->
+        {:ok, path}
+
+      {:error, _reason} = error ->
+        error
     end
   end
 
-  defp count_events(history_dir) do
-    history_dir
-    |> event_files()
-    |> Enum.reduce(0, fn path, acc ->
-      acc + Enum.count(File.stream!(path))
-    end)
+  defp check_link_target(_path, false), do: :ok
+
+  defp check_link_target(path, true) do
+    with {:ok, _stat} <- File.stat(path), do: :ok
   end
-
-  defp event_files(history_dir) do
-    history_dir
-    |> Path.join("events/*.ndjson")
-    |> Path.wildcard()
-    |> Enum.sort()
-  end
-
-  defp output_dir(opts) do
-    opts
-    |> Keyword.get(:output_dir, Path.join(["_build", "llm_db", "history_bundle"]))
-    |> expand_path()
-  end
-
-  defp first_snapshot_id(%{"snapshot_id" => snapshot_id}), do: snapshot_id
-  defp first_snapshot_id(_), do: nil
-
-  defp latest_snapshot_id(%{"snapshot_id" => snapshot_id}), do: snapshot_id
-  defp latest_snapshot_id(_), do: nil
 
   defp expand_path(path) when is_binary(path) do
     if Path.type(path) == :absolute do

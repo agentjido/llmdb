@@ -38,6 +38,7 @@ defmodule LLMDB do
   - `models/1` - Get all models for a provider
   - `model/1` - Resolve a colon, @, or tuple model spec
   - `model/2` - Get a specific model by provider and ID
+  - `loaded_model_by_id/2` - Get a canonical model and its source revision
 
   ## Selection and Policy
 
@@ -85,6 +86,7 @@ defmodule LLMDB do
   @type provider :: atom()
   @type provider_input :: provider() | String.t()
   @type model_id :: String.t()
+  @type catalog_revision :: %{snapshot_id: String.t(), generated_at: String.t() | nil}
   @type model_spec :: {provider(), model_id()} | String.t() | Model.t()
 
   # Lifecycle
@@ -106,6 +108,8 @@ defmodule LLMDB do
   - `:deny` - List of providers `[:provider]` or map `%{provider: [patterns]}`
   - `:prefer` - List of provider atoms in preference order
   - `:custom` - Map with provider IDs as keys, provider configs (with models) as values
+  - `:runtime_overrides` - Map with optional `:filter` and `:prefer` keys.
+    Top-level options take precedence when both forms set the same value.
 
   ## Returns
 
@@ -225,8 +229,11 @@ defmodule LLMDB do
   """
   @spec models() :: [Model.t()]
   def models do
-    providers()
-    |> Enum.flat_map(fn p -> Store.models(p.id) end)
+    catalog = Catalog.read_snapshot!()
+
+    catalog
+    |> Store.providers()
+    |> Enum.flat_map(fn p -> Store.models(catalog, p.id) end)
   end
 
   @doc """
@@ -276,15 +283,34 @@ defmodule LLMDB do
           {:ok, Model.t()} | {:error, term()}
   def model({provider, model_id})
       when (is_atom(provider) or is_binary(provider)) and is_binary(model_id) do
-    with {:ok, {normalized_provider, normalized_model_id}} <-
-           Spec.parse_spec({provider, model_id}) do
-      model(normalized_provider, normalized_model_id)
-    end
+    read_model({provider, model_id})
   end
 
-  def model(spec) when is_binary(spec) do
-    with {:ok, {p, id}} <- Spec.parse_spec(spec) do
-      model(p, id)
+  def model(spec) when is_binary(spec), do: read_model(spec)
+
+  @doc """
+  Resolves a qualified request model directly from the packaged lookup index.
+
+  Accepts a `"provider:model"` or `"model@provider"` specification or a
+  `{provider, model_id}` tuple. Pass `format: :colon` or `format: :at` to
+  disambiguate a specification that uses both separators. This offline lookup
+  includes effective pricing and preserves the provider's request prefix.
+
+  `{:error, :requires_catalog}` tells a caller to use the normal catalog lookup.
+  This includes missing indexes, a custom snapshot path or configuration, a
+  catalog already in memory, and resolution cases that need the full catalog.
+  Direct lookup is available with `integrity_policy: :off` and checks the index
+  records and the requested JSON row. The default `:strict` policy and `:warn`
+  require a full snapshot read for the checksum. This function leaves the
+  loaded catalog state alone.
+  """
+  @spec resolve_packaged_model(String.t() | {atom() | String.t(), String.t()}, keyword()) ::
+          {:ok, Model.t()} | {:error, :requires_catalog}
+  def resolve_packaged_model(spec, opts \\ []), do: LLMDB.PackagedLookup.resolve(spec, opts)
+
+  defp read_model(spec) do
+    with {:ok, {catalog, provider, id}} <- Spec.parse_model_query(spec) do
+      Store.model(catalog, provider, id)
     end
   end
 
@@ -307,6 +333,91 @@ defmodule LLMDB do
   """
   @spec model(provider(), model_id()) :: {:ok, Model.t()} | {:error, term()}
   defdelegate model(provider, model_id), to: Store
+
+  @doc """
+  Returns the source revision of the loaded catalog, or `nil` before a full load.
+
+  Use `load/0` to load the packaged catalog or `load/1` to load a selected
+  snapshot before calling this function.
+  """
+  @spec loaded_catalog_revision() :: catalog_revision() | nil
+  def loaded_catalog_revision, do: catalog_revision(Catalog.snapshot())
+
+  @doc """
+  Returns a model from the loaded catalog by its exact provider and canonical ID.
+
+  Use `load/0` or `load/1` first. The result includes the source revision of
+  the same catalog read. This lookup applies the loaded filters and overrides.
+  It requires an exact ID, including any slash characters in that ID. It
+  returns `{:error, :not_found}` if the catalog has no source revision.
+  """
+  @spec loaded_model_by_id(provider(), model_id()) ::
+          {:ok, Model.t(), catalog_revision()} | {:error, :not_found}
+  def loaded_model_by_id(provider, id) when is_atom(provider) and is_binary(id) do
+    snapshot = Catalog.snapshot()
+
+    with %{models_by_key: models} <- snapshot,
+         %Model{} = model <- Map.get(models, {provider, id}),
+         %{} = revision <- catalog_revision(snapshot) do
+      {:ok, model, revision}
+    else
+      _ -> {:error, :not_found}
+    end
+  end
+
+  @doc """
+  Finds an exact model in the base catalog before runtime filters apply.
+
+  Use this for diagnostics when a normal lookup cannot find a configured
+  model. The result does not grant permission to use that model. This function
+  loads the full catalog on first use if needed.
+  """
+  @spec base_model_by_id(provider(), model_id()) ::
+          {:ok, Model.t()} | {:error, :not_found}
+  def base_model_by_id(provider, id) when is_atom(provider) and is_binary(id) do
+    Catalog.ensure_loaded!()
+
+    with %{base_models: models} <- Catalog.snapshot(),
+         %Model{} = model <- Enum.find(models, &(&1.provider == provider and &1.id == id)) do
+      {:ok, model}
+    else
+      _ -> {:error, :not_found}
+    end
+  end
+
+  defp catalog_revision(%{meta: %{source_snapshot_id: id} = meta}) when is_binary(id),
+    do: %{snapshot_id: id, generated_at: Map.get(meta, :source_generated_at)}
+
+  defp catalog_revision(_snapshot), do: nil
+
+  @doc """
+  Prepares a model resolver for a catalog without replacing the loaded catalog.
+
+  Pass the catalog source, filters, and overrides accepted by `load/1`.
+  The returned function accepts `"provider:model"` strings. Both canonical
+  IDs and aliases work. If an alias shares a key with a canonical ID, the
+  alias takes precedence. Unknown keys return `{:error, :unknown_model}`.
+  """
+  @spec prepare_model_resolver(keyword()) ::
+          {:ok, (String.t() -> {:ok, Model.t()} | {:error, :unknown_model})} | {:error, term()}
+  def prepare_model_resolver(opts \\ []) do
+    with {:ok, %{models_by_key: models, aliases_by_key: aliases}} <- Loader.load(opts) do
+      exact = Map.new(models, fn {{provider, id}, model} -> {"#{provider}:#{id}", model} end)
+
+      lookup =
+        Enum.reduce(aliases, exact, fn {{provider, alias_id}, id}, by_spec ->
+          Map.put(by_spec, "#{provider}:#{alias_id}", Map.fetch!(models, {provider, id}))
+        end)
+
+      {:ok,
+       fn spec ->
+         case Map.fetch(lookup, spec) do
+           {:ok, model} -> {:ok, model}
+           :error -> {:error, :unknown_model}
+         end
+       end}
+    end
+  end
 
   @doc """
   Fetches display and pricing metadata for an exact provider-model ID from LLMCatalog.
@@ -439,8 +550,8 @@ defmodule LLMDB do
   end
 
   def allowed?(spec) when is_binary(spec) do
-    case Spec.parse_spec(spec) do
-      {:ok, tuple} -> allowed?(tuple)
+    case model(spec) do
+      {:ok, _} -> true
       _ -> false
     end
   end

@@ -78,9 +78,7 @@ jobs:
             git fetch origin main --no-tags
             git rebase origin/main
 
-            if ! mix llm_db.build --check --install-source; then
-              mix llm_db.build --install-source
-            fi
+            mix llm_db.build --install-source --report "$RUNNER_TEMP/catalog-build-report-$attempt.json"
 
             mix llm_db.build --check --install-source
             mix catalog.verify
@@ -126,7 +124,7 @@ jobs:
 
       - name: Publish the committed immutable snapshot
         if: steps.integrate.outputs.committed == 'true'
-        run: mix llm_db.snapshot.publish
+        run: mix llm_db.snapshot.publish --report "$RUNNER_TEMP/catalog-publication-report.json"
 
       - name: Rebuild and publish history
         if: steps.integrate.outputs.committed == 'true'
@@ -134,4 +132,32 @@ jobs:
 
       - name: Validate published history
         if: steps.integrate.outputs.committed == 'true'
-        run: mix llm_db.history.check --allow-missing
+        run: |
+          set -euo pipefail
+          mix llm_db.history.check
+          mix llm_db.history.sync --output-dir "$RUNNER_TEMP/published-history"
+          mix llm_db.history.check --output-dir "$RUNNER_TEMP/published-history"
+
+      - name: Build the read-only SQLite catalog
+        if: steps.integrate.outputs.committed == 'true'
+        run: |
+          bash .github/workflows/scripts/build_sqlite_catalog.sh \
+            priv/llm_db/snapshot.json "$RUNNER_TEMP/published-history" "$RUNNER_TEMP/catalog-sqlite"
+
+      - name: Upload the SQLite catalog and manifest
+        if: steps.integrate.outputs.committed == 'true'
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: catalog-sqlite
+          path: ${{ runner.temp }}/catalog-sqlite/
+          if-no-files-found: error
+
+      - name: Upload catalog build and publication reports
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: integration-catalog-build-reports
+          path: |
+            ${{ runner.temp }}/catalog-build-report-*.json
+            ${{ runner.temp }}/catalog-publication-report.json
+          if-no-files-found: ignore
