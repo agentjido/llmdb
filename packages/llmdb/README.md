@@ -154,6 +154,22 @@ const model = await fetchModel("openrouter:openai/gpt-3.5-turbo-0613", {
 });
 ```
 
+### Use a downloaded model definition
+
+Save the LLMCatalog `model.json` file in your application and import it as JSON.
+
+```js
+import definition from "./models/model.json" with { type: "json" };
+
+const { model } = definition;
+const providerModelId = model.provider_model_id ?? model.id;
+```
+
+Pass `providerModelId` to your configured provider client. Test and commit the
+file with your application. Review the Git diff when you download an update.
+
+### Load a complete catalog
+
 For the complete offline catalog, get `catalog-full.json` and
 `catalog-manifest.json` from the GitHub release that matches your package
 version. Verify the release version, snapshot ID, byte count, and SHA-256 before

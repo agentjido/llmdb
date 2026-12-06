@@ -17,6 +17,26 @@ defmodule LLMDB.Schema.ModelTest do
       assert result.aliases == []
     end
 
+    test "loads a downloaded model definition from its decoded map" do
+      path = Path.expand("../../fixtures/model-definition.json", __DIR__)
+      %{"model" => attrs} = path |> File.read!() |> Jason.decode!()
+
+      assert {:ok, model} = Model.new(attrs)
+      assert model.provider == :openrouter
+      assert model.id == "example/new-model"
+      assert model.provider_model_id == "example/new-model-2026-12"
+      assert model.limits == %{context: 128_000, output: 4_096}
+      assert model.modalities == %{input: [:text], output: [:text]}
+      assert model.lifecycle.retires_at == "2027-05-31T00:00:00Z"
+      assert [%{rate: 0}] = model.pricing.components
+      assert model.execution.text.path == "/chat/completions"
+    end
+
+    test "reports an unsupported JSON provider as a validation error" do
+      assert {:error, [%Zoi.Error{path: [:provider]}]} =
+               Model.new(%{"provider" => "unknown_model_json_provider", "id" => "example-model"})
+    end
+
     test "parses complete model with all fields" do
       input = %{
         id: "gpt-4o-mini",

@@ -289,6 +289,9 @@ defmodule LLMDB.Model do
   @doc """
   Creates a new Model struct from a map, validating with Zoi schema.
 
+  For a downloaded `model.json`, pass the decoded `"model"` map. The
+  constructor accepts its JSON keys and provider names known to this package.
+
   ## Examples
 
       iex> LLMDB.Model.new(%{id: "gpt-4", provider: :openai})
@@ -301,6 +304,7 @@ defmodule LLMDB.Model do
   def new(attrs) when is_map(attrs) do
     attrs =
       attrs
+      |> normalize_json_model()
       |> sync_id_model_fields()
       |> normalize_execution_attrs()
 
@@ -333,6 +337,16 @@ defmodule LLMDB.Model do
       {:error, reason} -> raise ArgumentError, "Invalid model: #{inspect(reason)}"
     end
   end
+
+  defp normalize_json_model(%{"provider" => provider} = attrs)
+       when is_binary(provider) and not is_map_key(attrs, :provider) do
+    case LLMDB.Loader.normalize_metadata_model(attrs) do
+      {:ok, normalized} -> normalized
+      _error -> attrs
+    end
+  end
+
+  defp normalize_json_model(attrs), do: attrs
 
   defp sync_id_model_fields(attrs) do
     id_value = get_field_value(attrs, :id)

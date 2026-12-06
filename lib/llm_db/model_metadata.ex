@@ -1,7 +1,7 @@
 defmodule LLMDB.ModelMetadata do
   @moduledoc false
 
-  alias LLMDB.{Loader, Model, Spec}
+  alias LLMDB.{Model, Spec}
   alias LLMDB.Generated.ProviderRegistry
 
   @origin "https://llmcatalog.dev/api/v1/models"
@@ -115,8 +115,7 @@ defmodule LLMDB.ModelMetadata do
             "model" => %{"provider" => ^provider, "id" => ^id} = model
           }} <- Jason.decode(body),
          true <- is_binary(snapshot_id) and Regex.match?(~r/\A[0-9a-f]{64}\z/, snapshot_id),
-         {:ok, attrs} <- Loader.normalize_metadata_model(Map.take(model, @fields)),
-         {:ok, %Model{} = validated} <- Model.new(attrs) do
+         {:ok, %Model{} = validated} <- Model.new(Map.take(model, @fields)) do
       {:ok, validated}
     else
       _ -> {:error, :invalid_model_metadata}

@@ -15,6 +15,7 @@ defmodule LLMDB.ModelMetadataTest do
         envelope(%{
           id: "openai/gpt-3.5-turbo-0613",
           provider: "openrouter",
+          provider_model_id: "provider-routed-id",
           modalities: %{input: ["text"]},
           base_url: "https://example.invalid",
           execution: %{text: "invalid"},
@@ -26,6 +27,7 @@ defmodule LLMDB.ModelMetadataTest do
     assert {:ok,
             %LLMDB.Model{
               provider: :openrouter,
+              provider_model_id: nil,
               modalities: %{input: [:text]},
               base_url: nil,
               execution: nil,

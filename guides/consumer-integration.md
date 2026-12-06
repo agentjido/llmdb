@@ -340,6 +340,23 @@ LLMDB.model({:openrouter, "openai/gpt-3.5-turbo-0613"})
 LLMDB.fetch_model({:openrouter, "openai/gpt-3.5-turbo-0613"}, timeout: 5_000)
 ```
 
+### Use a downloaded model definition
+
+Save the LLMCatalog `model.json` file in your application. Read its `model` map
+with `LLMDB.Model.new!/1`. The provider must be known to your installed package.
+
+```elixir
+%{"schema_version" => 1, "model" => attrs} =
+  "models/model.json" |> File.read!() |> Jason.decode!()
+
+model = LLMDB.Model.new!(attrs)
+```
+
+Pass the model to your existing ReqLLM call. Test and commit the file with your
+application. To update the definition, download it again and review the Git diff.
+
+### Load a complete catalog
+
 For bulk use, download `catalog-full.json` and `catalog-manifest.json` from the
 GitHub release that matches your dependency version. Compare the manifest's
 release version, snapshot ID, byte count, and SHA-256 with the download before
