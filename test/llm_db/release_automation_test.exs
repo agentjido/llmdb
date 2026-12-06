@@ -56,7 +56,7 @@ defmodule LLMDB.ReleaseAutomationTest do
       |> String.split(["\n  publish_hex:\n", "\n  verify_release:\n"])
 
     build_index =
-      "node scripts/build-lookup-index.mjs priv/llm_db/snapshot.json priv/llm_db/catalog-lookup.cdb"
+      "node .github/workflows/scripts/build-lookup-index.mjs priv/llm_db/snapshot.json priv/llm_db/catalog-lookup.cdb"
 
     {prepare_index, _} = :binary.match(prepare, build_index)
     {prepare_package, _} = :binary.match(prepare, "mix hex.build")

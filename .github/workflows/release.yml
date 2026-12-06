@@ -162,7 +162,7 @@ jobs:
           RELEASE_VERSION: ${{ steps.version.outputs.version }}
         run: |
           set -euo pipefail
-          node scripts/build-lookup-index.mjs priv/llm_db/snapshot.json priv/llm_db/catalog-lookup.cdb
+          node .github/workflows/scripts/build-lookup-index.mjs priv/llm_db/snapshot.json priv/llm_db/catalog-lookup.cdb
           mix hex.build --output "$RUNNER_TEMP/llm_db-$RELEASE_VERSION.tar"
           npm publish --workspace @agentjido/llmdb --access public --dry-run
           mkdir -p "$RUNNER_TEMP/full-catalog"
@@ -366,7 +366,7 @@ jobs:
           mix llm_db.build --check --install-source
 
       - name: Build the qualified lookup index
-        run: node scripts/build-lookup-index.mjs priv/llm_db/snapshot.json priv/llm_db/catalog-lookup.cdb
+        run: node .github/workflows/scripts/build-lookup-index.mjs priv/llm_db/snapshot.json priv/llm_db/catalog-lookup.cdb
 
       - name: Publish package and documentation to Hex.pm
         env:
@@ -581,7 +581,7 @@ jobs:
           curl -fsSL --retry 5 --retry-all-errors \
             "https://repo.hex.pm/tarballs/llm_db-$RELEASE_VERSION.tar" -o "$QA_DIRECTORY/llm_db.tar"
           tar -xOf "$QA_DIRECTORY/llm_db.tar" contents.tar.gz > "$QA_DIRECTORY/contents.tar.gz"
-          node scripts/build-lookup-index.mjs priv/llm_db/snapshot.json "$QA_DIRECTORY/catalog-lookup.cdb"
+          node .github/workflows/scripts/build-lookup-index.mjs priv/llm_db/snapshot.json "$QA_DIRECTORY/catalog-lookup.cdb"
           tar -xzOf "$QA_DIRECTORY/contents.tar.gz" priv/llm_db/snapshot.json | cmp priv/llm_db/snapshot.json -
           tar -xzOf "$QA_DIRECTORY/contents.tar.gz" priv/llm_db/catalog-lookup.cdb | cmp "$QA_DIRECTORY/catalog-lookup.cdb" -
 

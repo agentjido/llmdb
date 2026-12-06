@@ -36,7 +36,8 @@ own version. Build the index from the verified packaged snapshot for a local
 Hex, Git, or path install:
 
 ```bash
-node scripts/build-lookup-index.mjs priv/llm_db/snapshot.json priv/llm_db/catalog-lookup.cdb
+node .github/workflows/scripts/build-lookup-index.mjs \
+  priv/llm_db/snapshot.json priv/llm_db/catalog-lookup.cdb
 ```
 
 The consumer build job checks this file. Release verification compares the
