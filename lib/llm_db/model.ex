@@ -340,10 +340,7 @@ defmodule LLMDB.Model do
 
   defp normalize_json_model(%{"provider" => provider} = attrs)
        when is_binary(provider) and not is_map_key(attrs, :provider) do
-    case LLMDB.Loader.normalize_metadata_model(attrs) do
-      {:ok, normalized} -> normalized
-      _error -> attrs
-    end
+    LLMDB.Loader.normalize_json_model(attrs)
   end
 
   defp normalize_json_model(attrs), do: attrs

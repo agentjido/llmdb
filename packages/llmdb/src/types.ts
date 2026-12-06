@@ -277,13 +277,20 @@ export interface Provider {
   readonly config_schema: readonly ConfigField[] | null;
   readonly doc: string | null;
   readonly exclude_models: readonly string[] | null;
-  readonly pricing_defaults: Pricing | null;
+  readonly pricing_defaults?: Pricing | null;
   readonly runtime?: ProviderRuntime | null;
   readonly catalog_only?: boolean;
   readonly extra: Readonly<Record<string, JsonValue>> | null;
   readonly alias_of: ProviderId | null;
   readonly models: Readonly<Record<ModelId, Model>>;
   readonly [key: string]: unknown;
+}
+
+export interface ModelDefinition {
+  readonly $schema?: string;
+  readonly schema_version: 1;
+  readonly snapshot_id: string;
+  readonly model: Model;
 }
 
 export interface Snapshot {

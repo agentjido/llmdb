@@ -12,7 +12,12 @@ defmodule LLMDB.Snapshot.SQLiteTest do
 
     current =
       snapshot(%{
-        "other" => model("other", %{"aliases" => ["shared"], "retired" => true}),
+        "other" =>
+          model("other", %{
+            "aliases" => ["shared"],
+            "retired" => true,
+            "capabilities" => %{"chat" => false, "embeddings" => %{"max_dimensions" => 1024}}
+          }),
         "models/new'a" =>
           model("models/new'a", %{
             "aliases" => ["old", "shared"],
@@ -100,6 +105,12 @@ defmodule LLMDB.Snapshot.SQLiteTest do
            """) == ["introduced", "introduced", "removed"]
 
     assert query(output, "SELECT history_id FROM catalog") == [manifest.history_id]
+
+    assert query(
+             output,
+             "SELECT id FROM offer_capabilities WHERE capability = 'embeddings' ORDER BY id"
+           ) == ["other"]
+
     assert {:ok, rebuilt} = SQLite.build(path, history, output)
     assert rebuilt.sha256 == manifest.sha256
     assert rebuilt.history_id == manifest.history_id

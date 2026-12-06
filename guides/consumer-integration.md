@@ -342,8 +342,11 @@ LLMDB.fetch_model({:openrouter, "openai/gpt-3.5-turbo-0613"}, timeout: 5_000)
 
 ### Use a downloaded model definition
 
-Save the LLMCatalog `model.json` file in your application. Read its `model` map
-with `LLMDB.Model.new!/1`. The provider must be known to your installed package.
+Save a portable `model.json` definition in your application (website download
+and official schema publication are tracked in LLMCatalog #144; this format is
+separate from the display-only `/api/v1/models/{provider}/{model_id}` metadata
+response, which omits execution fields). Read its `model` map with
+`LLMDB.Model.new!/1`. The provider must be known to your installed package.
 
 ```elixir
 %{"schema_version" => 1, "model" => attrs} =

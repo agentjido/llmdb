@@ -102,7 +102,7 @@ defmodule LLMDB.Engine do
          {:ok, snapshot} <- finalize(merged_validated, policy),
          :ok <- validate_runtime_contract(snapshot),
          snapshot <- publish_runtime_contract(snapshot),
-         :ok <- ensure_viable(snapshot) do
+         :ok <- ensure_viable(snapshot, audit?) do
       report = if audit?, do: input_report(validated, merged_validated)
       {:ok, snapshot, report}
     end
@@ -177,7 +177,7 @@ defmodule LLMDB.Engine do
   end
 
   defp source_revision(providers, models) do
-    content = :erlang.term_to_binary({Enum.sort(providers), Enum.sort(models)}, [:deterministic])
+    content = :erlang.term_to_binary({providers, models}, [:deterministic])
     Base.encode16(:crypto.hash(:sha256, content), case: :lower)
   end
 
@@ -325,10 +325,12 @@ defmodule LLMDB.Engine do
 
     incomplete? =
       Enum.any?(report.sources, fn source ->
-        source.load_error != nil or source.offers == 0 or source.rejected_rows != []
+        source.load_error != nil or source.offers == 0 or source.rejected_rows != [] or
+          source.duplicate_identities != []
       end)
 
-    if incomplete? or merged.models == [] or report.merge_rejections != [] do
+    if incomplete? or merged.models == [] or report.merge_rejections != [] or
+         report.orphaned_offers != [] do
       {:error, {:incomplete_catalog, report}}
     else
       :ok
@@ -336,6 +338,15 @@ defmodule LLMDB.Engine do
   end
 
   defp input_report(validated, merged) do
+    provider_ids = MapSet.new(merged.providers, & &1.id)
+
+    orphaned_offers =
+      merged.models
+      |> Enum.reject(&MapSet.member?(provider_ids, &1.provider))
+      |> Enum.map(fn model ->
+        %{provider: printable_id(model.provider), id: printable_id(model.id)}
+      end)
+
     sources =
       Enum.map(validated.layers, fn layer ->
         %{
@@ -344,11 +355,34 @@ defmodule LLMDB.Engine do
           load_error: layer[:load_error],
           providers: length(layer.providers),
           offers: length(layer.models),
-          rejected_rows: layer.rejected
+          rejected_rows: layer.rejected,
+          duplicate_identities: duplicate_identities(layer.providers, layer.models)
         }
       end)
 
-    %{sources: sources, merge_rejections: merged.rejected}
+    %{
+      sources: sources,
+      merge_rejections: merged.rejected,
+      orphaned_offers: orphaned_offers
+    }
+  end
+
+  defp duplicate_identities(providers, models) do
+    provider_dups =
+      providers
+      |> Enum.frequencies_by(& &1.id)
+      |> Enum.filter(fn {_id, count} -> count > 1 end)
+      |> Enum.map(fn {id, _count} -> %{kind: "provider", id: printable_id(id)} end)
+
+    model_dups =
+      models
+      |> Enum.frequencies_by(&{&1.provider, &1.id})
+      |> Enum.filter(fn {_key, count} -> count > 1 end)
+      |> Enum.map(fn {{provider, id}, _count} ->
+        %{kind: "model", provider: printable_id(provider), id: printable_id(id)}
+      end)
+
+    provider_dups ++ model_dups
   end
 
   # Stage 5: Finalize (Enrich → Nest)
@@ -371,8 +405,8 @@ defmodule LLMDB.Engine do
     {:ok, snapshot}
   end
 
-  # Stage 6: Ensure viable - warn on empty catalog but don't error
-  defp ensure_viable(snapshot) do
+  # Stage 6: Ensure viable - error on audited empty catalog, warn otherwise
+  defp ensure_viable(snapshot, audit?) do
     providers = snapshot.providers
 
     total_models =
@@ -383,9 +417,10 @@ defmodule LLMDB.Engine do
 
     if map_size(providers) == 0 or total_models == 0 do
       Logger.warning("Empty catalog generated - no providers or models found")
+      if audit?, do: {:error, :empty_catalog}, else: :ok
+    else
+      :ok
     end
-
-    :ok
   end
 
   defp validate_runtime_contract(%{providers: providers}) when is_map(providers) do

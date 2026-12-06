@@ -68,6 +68,52 @@ defmodule LLMDB.History.BundleTest do
     assert {:ok, ^expected} = Reader.read(destination_dir)
   end
 
+  @tag :tmp_dir
+  test "an incomplete archive with empty meta.json cannot replace history on disk", %{
+    tmp_dir: dir
+  } do
+    source_dir = Path.join(dir, "source")
+    destination_dir = Path.join(dir, "destination")
+    bundle_dir = Path.join(dir, "bundle")
+
+    write_json(destination_dir, "meta.json", %{
+      "to_snapshot_id" => "last-good",
+      "event_count" => 1
+    })
+
+    write_ndjson(destination_dir, "events/2026.ndjson", event("last-good"))
+    assert {:ok, expected} = Reader.read(destination_dir)
+
+    write_json(source_dir, "meta.json", %{})
+    assert {:ok, bundle} = Bundle.bundle(history_dir: source_dir, output_dir: bundle_dir)
+
+    assert {:error, :incomplete_history_bundle} =
+             Bundle.install_archive(bundle.archive_path, destination_dir)
+
+    assert {:ok, ^expected} = Reader.read(destination_dir)
+  end
+
+  @tag :tmp_dir
+  test "recovers a stale install lock and restores an interrupted swap", %{tmp_dir: dir} do
+    source_dir = Path.join(dir, "source")
+    destination_dir = Path.join(dir, "destination")
+    bundle_dir = Path.join(dir, "bundle")
+    lock_dir = destination_dir <> ".installing"
+    backup_dir = Path.join(lock_dir, "previous")
+
+    write_json(backup_dir, "lineage_overrides.json", %{"lineage" => %{"a" => "b"}})
+    write_json(lock_dir, "lock.json", %{"os_pid" => "999999", "started_at" => 1})
+
+    write_ndjson(source_dir, "events/2026.ndjson", event("recovered"))
+    write_json(source_dir, "meta.json", %{"to_snapshot_id" => "recovered", "event_count" => 1})
+    assert {:ok, bundle} = Bundle.bundle(history_dir: source_dir, output_dir: bundle_dir)
+
+    assert :ok = Bundle.install_archive(bundle.archive_path, destination_dir)
+    assert read_json(destination_dir, "meta.json")["to_snapshot_id"] == "recovered"
+    assert read_json(destination_dir, "lineage_overrides.json") == %{"lineage" => %{"a" => "b"}}
+    refute File.exists?(lock_dir)
+  end
+
   defp event(revision) do
     %{
       "event_id" => revision,

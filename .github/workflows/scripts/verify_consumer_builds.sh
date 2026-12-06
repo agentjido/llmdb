@@ -126,12 +126,16 @@ if [[ -f "$project_root/priv/llm_db/catalog-lookup.cdb" ]]; then
       Application.delete_env(:llm_db, :snapshot_path)
       {:ok, exact} = LLMDB.resolve_packaged_model("openai:gpt-4")
       {:ok, alias_model} = LLMDB.resolve_packaged_model("openai:gpt-4-completions")
-      {:error, :requires_catalog} = LLMDB.resolve_packaged_model("openai:gpt-4@logger")
+      {:error, :not_found} = LLMDB.resolve_packaged_model("openai:gpt-4@logger")
+      {:error, :unknown_provider} = LLMDB.resolve_packaged_model("missing_provider:gpt-4")
       true = exact == alias_model
       nil = LLMDB.snapshot()
       false = :code.is_loaded(LLMDB.Packaged)
       false = :code.is_loaded(LLMDB.Provider)
       false = :code.is_loaded(LLMDB.Snapshot)
+      {:ok, %LLMDB.Provider{id: :openai}} = LLMDB.resolve_packaged_provider(:openai)
+      {:error, :not_found} = LLMDB.resolve_packaged_provider("missing_provider")
+      nil = LLMDB.snapshot()
       Application.put_env(:llm_db, :integrity_policy, :strict)
       {:ok, ^exact} = LLMDB.model("openai:gpt-4")
     '

@@ -37,6 +37,33 @@ defmodule LLMDB.Schema.ModelTest do
                Model.new(%{"provider" => "unknown_model_json_provider", "id" => "example-model"})
     end
 
+    test "reports unknown and non-string JSON modalities on the modality path" do
+      assert {:error, [%Zoi.Error{path: [:modalities, :input, 1]}]} =
+               Model.new(%{
+                 "provider" => "openai",
+                 "id" => "example-model",
+                 "modalities" => %{"input" => ["text", "hologram"], "output" => ["text"]}
+               })
+
+      assert {:error, [%Zoi.Error{path: [:modalities, :input, 0]}]} =
+               Model.new(%{
+                 "provider" => "openai",
+                 "id" => "example-model",
+                 "modalities" => %{"input" => [123], "output" => ["text"]}
+               })
+    end
+
+    test "accepts a historical provider from the bounded snapshot registry" do
+      assert {:ok, model} =
+               Model.new(%{
+                 "provider" => "firmware",
+                 "id" => "example-model",
+                 "modalities" => %{"input" => ["text"], "output" => ["text"]}
+               })
+
+      assert model.provider == :firmware
+    end
+
     test "parses complete model with all fields" do
       input = %{
         id: "gpt-4o-mini",

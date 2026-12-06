@@ -275,16 +275,10 @@ defmodule LLMDB.Normalize do
                       :pdf
                     ])
 
+  @valid_modalities_by_name Map.new(@valid_modalities, &{Atom.to_string(&1), &1})
+
   defp normalize_modality_atom(value) when is_binary(value) do
-    # Try to convert to existing atom first (safe)
-    atom = String.to_existing_atom(value)
-    if atom in @valid_modalities, do: atom, else: value
-  rescue
-    ArgumentError ->
-      # Atom doesn't exist yet - check if it's a known modality
-      # This is safe because we only create atoms from a small, known set
-      atom = String.to_atom(value)
-      if atom in @valid_modalities, do: atom, else: value
+    Map.get(@valid_modalities_by_name, value, value)
   end
 
   defp normalize_modality_atom(value) when is_atom(value) do

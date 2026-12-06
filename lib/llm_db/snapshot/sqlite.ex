@@ -161,8 +161,8 @@ defmodule LLMDB.Snapshot.SQLite do
           end)
 
           enabled =
-            Enum.filter(@capabilities, fn {_name, path} ->
-              get_in(model.capabilities || %{}, path) == true
+            Enum.filter(@capabilities, fn {name, path} ->
+              capability_enabled?(name, get_in(model.capabilities || %{}, path))
             end)
 
           Enum.each(enabled, fn {name, _path} ->
@@ -222,6 +222,9 @@ defmodule LLMDB.Snapshot.SQLite do
   end
 
   defp string_key({provider, id}), do: {Atom.to_string(provider), id}
+
+  defp capability_enabled?(:embeddings, value) when is_map(value), do: map_size(value) > 0
+  defp capability_enabled?(_name, value), do: value == true
 
   defp file_sha256(path) do
     path

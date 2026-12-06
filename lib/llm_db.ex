@@ -296,17 +296,34 @@ defmodule LLMDB do
   disambiguate a specification that uses both separators. This offline lookup
   includes effective pricing and preserves the provider's request prefix.
 
+  Returns `{:error, :not_found}` or `{:error, :unknown_provider}` when the
+  verified packaged index authoritatively reports that a qualified offer or
+  provider is absent from the unfiltered packaged catalog.
+
   `{:error, :requires_catalog}` tells a caller to use the normal catalog lookup.
-  This includes missing indexes, a custom snapshot path or configuration, a
-  catalog already in memory, and resolution cases that need the full catalog.
+  This includes missing or invalid indexes, a custom snapshot path or
+  configuration, a catalog already in memory, and resolution cases that need
+  the full catalog (such as bare IDs, ambiguous aliases, or inherited offers).
   Direct lookup is available with `integrity_policy: :off` and checks the index
   records and the requested JSON row. The default `:strict` policy and `:warn`
   require a full snapshot read for the checksum. This function leaves the
   loaded catalog state alone.
   """
   @spec resolve_packaged_model(String.t() | {atom() | String.t(), String.t()}, keyword()) ::
-          {:ok, Model.t()} | {:error, :requires_catalog}
+          {:ok, Model.t()} | {:error, :not_found | :unknown_provider | :requires_catalog}
   def resolve_packaged_model(spec, opts \\ []), do: LLMDB.PackagedLookup.resolve(spec, opts)
+
+  @doc """
+  Resolves a provider record directly from the packaged lookup index.
+
+  Uses the same offline index gates as `resolve_packaged_model/2` and leaves
+  the loaded catalog state alone. Returns `{:error, :not_found}` when the
+  verified packaged index does not contain the provider, or
+  `{:error, :requires_catalog}` when the caller should fall back to `provider/1`.
+  """
+  @spec resolve_packaged_provider(provider_input()) ::
+          {:ok, Provider.t()} | {:error, :not_found | :requires_catalog}
+  def resolve_packaged_provider(provider), do: LLMDB.PackagedLookup.resolve_provider(provider)
 
   defp read_model(spec) do
     with {:ok, {catalog, provider, id}} <- Spec.parse_model_query(spec) do

@@ -156,7 +156,10 @@ const model = await fetchModel("openrouter:openai/gpt-3.5-turbo-0613", {
 
 ### Use a downloaded model definition
 
-Save the LLMCatalog `model.json` file in your application and import it as JSON.
+Save a portable `model.json` definition in your application and import it as
+JSON (website download and official schema publication are tracked in
+LLMCatalog #144; this format is separate from the display-only `/online` /
+HTTP v1 metadata response, which omits `provider_model_id` and `execution`).
 
 ```js
 import definition from "./models/model.json" with { type: "json" };

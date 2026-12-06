@@ -54,6 +54,8 @@ defmodule LLMDB.History.Bundle do
           | {:error, term()}
   defdelegate bundle(opts \\ []), to: LLMDB.Maintenance.History.BundleWriter
 
+  @stale_lock_seconds 300
+
   @spec install_archive(String.t(), String.t() | nil) :: :ok | {:error, term()}
   def install_archive(archive_path, destination \\ nil) when is_binary(archive_path) do
     suffix = :crypto.strong_rand_bytes(12) |> Base.url_encode64(padding: false)
@@ -64,12 +66,25 @@ defmodule LLMDB.History.Bundle do
          :ok <- File.mkdir(install_dir) do
       try do
         with :ok <- extract(archive_path, install_dir),
-             {:ok, _verified} <- Reader.read(install_dir) do
+             {:ok, verified} <- Reader.read(install_dir),
+             :ok <- verify_complete_bundle(verified) do
           promote(install_dir, output_dir)
         end
       after
         File.rm_rf(install_dir)
       end
+    end
+  end
+
+  defp verify_complete_bundle(%{meta: meta}) when is_map(meta) do
+    to_snapshot_id = meta["to_snapshot_id"]
+    event_count = meta["events_written"] || meta["event_count"]
+
+    if is_binary(to_snapshot_id) and to_snapshot_id != "" and is_integer(event_count) and
+         event_count >= 0 do
+      :ok
+    else
+      {:error, :incomplete_history_bundle}
     end
   end
 
@@ -84,7 +99,7 @@ defmodule LLMDB.History.Bundle do
     lock_dir = install_lock(output_dir)
     backup_dir = previous_checkpoint(output_dir)
 
-    with :ok <- File.mkdir(lock_dir) do
+    with :ok <- acquire_lock(lock_dir, output_dir, backup_dir) do
       try do
         case File.ls(output_dir) do
           {:ok, entries} ->
@@ -103,10 +118,79 @@ defmodule LLMDB.History.Bundle do
             error
         end
       after
+        File.rm(lock_metadata_path(lock_dir))
         File.rmdir(lock_dir)
       end
     end
   end
+
+  defp acquire_lock(lock_dir, output_dir, backup_dir) do
+    case File.mkdir(lock_dir) do
+      :ok ->
+        write_lock_metadata(lock_dir)
+
+      {:error, :eexist} ->
+        if stale_lock?(lock_dir) do
+          recover_stale_lock(lock_dir, output_dir, backup_dir)
+          acquire_lock_once(lock_dir)
+        else
+          {:error, :eexist}
+        end
+
+      {:error, _reason} = error ->
+        error
+    end
+  end
+
+  defp acquire_lock_once(lock_dir) do
+    with :ok <- File.mkdir(lock_dir), do: write_lock_metadata(lock_dir)
+  end
+
+  defp write_lock_metadata(lock_dir) do
+    metadata =
+      Jason.encode!(%{
+        "os_pid" => System.pid(),
+        "started_at" => System.system_time(:second)
+      })
+
+    File.write(lock_metadata_path(lock_dir), metadata)
+  end
+
+  defp stale_lock?(lock_dir) do
+    ttl = Application.get_env(:llm_db, :history_install_lock_ttl_seconds, @stale_lock_seconds)
+    now = System.system_time(:second)
+
+    case read_lock_started_at(lock_dir) do
+      {:ok, started_at} -> now - started_at >= ttl
+      :error -> dir_older_than?(lock_dir, now, ttl)
+    end
+  end
+
+  defp read_lock_started_at(lock_dir) do
+    with {:ok, raw} <- File.read(lock_metadata_path(lock_dir)),
+         {:ok, %{"started_at" => started_at}} when is_integer(started_at) <- Jason.decode(raw) do
+      {:ok, started_at}
+    else
+      _other -> :error
+    end
+  end
+
+  defp dir_older_than?(path, now, ttl) do
+    case File.stat(path, time: :posix) do
+      {:ok, %{mtime: mtime}} -> now - mtime >= ttl
+      _other -> false
+    end
+  end
+
+  defp recover_stale_lock(lock_dir, output_dir, backup_dir) do
+    if not File.exists?(output_dir) and File.dir?(backup_dir) do
+      _ = File.rename(backup_dir, output_dir)
+    end
+
+    File.rm_rf(lock_dir)
+  end
+
+  defp lock_metadata_path(lock_dir), do: Path.join(lock_dir, "lock.json")
 
   defp preserve_local_files(entries, output_dir, install_dir) do
     Enum.reduce_while(entries -- @generated_output, :ok, fn name, :ok ->

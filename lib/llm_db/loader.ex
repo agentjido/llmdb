@@ -470,6 +470,13 @@ defmodule LLMDB.Loader do
   end
 
   @doc false
+  def decode_indexed_provider(%{"id" => id} = raw) when is_atom(id) do
+    with {:ok, [provider]} <- deserialize_json_atoms([raw], :provider) do
+      {:ok, provider}
+    end
+  end
+
+  @doc false
   def decode_indexed_model(model, defaults) do
     with {:ok, [model]} <- deserialize_json_atoms([model], :model) do
       {:ok, Pricing.apply_offer_pricing(model, defaults)}
@@ -492,11 +499,15 @@ defmodule LLMDB.Loader do
   end
 
   defp deserialize_modality_list(list) when is_list(list) do
-    Enum.reduce_while(list, {:ok, []}, fn modality, {:ok, acc} ->
-      case ValidModalities.fetch(modality) do
-        {:ok, atom} -> {:cont, {:ok, [atom | acc]}}
-        :error -> {:halt, {:error, {:unknown_modality, modality}}}
-      end
+    Enum.reduce_while(list, {:ok, []}, fn
+      modality, {:ok, acc} when is_binary(modality) or is_atom(modality) ->
+        case ValidModalities.fetch(modality) do
+          {:ok, atom} -> {:cont, {:ok, [atom | acc]}}
+          :error -> {:halt, {:error, {:unknown_modality, modality}}}
+        end
+
+      modality, _acc ->
+        {:halt, {:error, {:invalid_modality, modality}}}
     end)
     |> case do
       {:ok, modalities} -> {:ok, Enum.reverse(modalities)}
@@ -749,6 +760,53 @@ defmodule LLMDB.Loader do
   def normalize_metadata_model(%{"provider" => provider} = model) when is_binary(provider) do
     with {:ok, provider} <- ProviderRegistry.fetch(provider) do
       model |> Map.put("provider", provider) |> normalize_model_item()
+    end
+  end
+
+  @doc false
+  def normalize_json_model(%{"provider" => provider} = model) when is_binary(provider) do
+    normalized_provider =
+      case ProviderRegistry.fetch_snapshot(provider) do
+        {:ok, atom} -> atom
+        :error -> provider
+      end
+
+    model
+    |> normalize_json_modalities()
+    |> atomize_known_keys()
+    |> Map.put(:provider, normalized_provider)
+  end
+
+  defp normalize_json_modalities(model) do
+    case get_value(model, :modalities) do
+      modalities when is_map(modalities) ->
+        normalized =
+          modalities
+          |> maybe_normalize_json_modality(:input)
+          |> maybe_normalize_json_modality(:output)
+
+        put_value(model, :modalities, normalized)
+
+      _other ->
+        model
+    end
+  end
+
+  defp maybe_normalize_json_modality(modalities, key) do
+    case get_value(modalities, key) do
+      list when is_list(list) ->
+        normalized =
+          Enum.map(list, fn item ->
+            case ValidModalities.fetch(item) do
+              {:ok, atom} -> atom
+              :error -> item
+            end
+          end)
+
+        put_value(modalities, key, normalized)
+
+      _other ->
+        modalities
     end
   end
 

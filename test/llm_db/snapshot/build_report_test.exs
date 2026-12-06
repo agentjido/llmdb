@@ -56,6 +56,36 @@ defmodule LLMDB.Snapshot.BuildReportTest do
     assert [%{"id" => "invalid", "provider" => "openai"}] = source["rejected_rows"]
   end
 
+  test "audited build blocks orphaned offers and duplicate identities within a source", context do
+    orphan_rows = [model("orphan", %{provider: :anthropic})]
+    sources = [{FixtureSource, %{rows: orphan_rows}}]
+
+    assert {:error, :incomplete_catalog} = Builder.build([{:sources, sources} | context.options])
+
+    assert %{
+             "status" => "blocked",
+             "orphaned_offers" => [%{"provider" => "anthropic", "id" => "orphan"}]
+           } =
+             read_report(context.options)
+
+    duplicate_rows = [model("dup"), model("dup", %{name: "Duplicate"})]
+    dup_sources = [{FixtureSource, %{rows: duplicate_rows}}]
+
+    assert {:error, :incomplete_catalog} =
+             Builder.build([{:sources, dup_sources} | context.options])
+
+    assert %{
+             "status" => "blocked",
+             "sources" => [
+               %{
+                 "duplicate_identities" => [
+                   %{"kind" => "model", "provider" => "openai", "id" => "dup"}
+                 ]
+               }
+             ]
+           } = read_report(context.options)
+  end
+
   test "an ordinary feed removal has a distinct reason and cache age is reported", context do
     sources = [{FixtureSource, %{rows: [model("new")]}}]
     assert {:ok, candidate} = Builder.build([{:sources, sources} | context.options])
