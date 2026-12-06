@@ -704,10 +704,7 @@ defmodule LLMDB.History.Backfill do
         models =
           Enum.reduce(models_map, %{}, fn {model_id, model_data}, acc ->
             model =
-              model_data
-              |> Map.put_new("id", model_id)
-              |> Map.put_new("provider", provider_id)
-              |> Diff.normalize()
+              model_data |> Diff.model_with_identity(provider_id, model_id) |> Diff.normalize()
 
             Map.put(acc, "#{provider_id}:#{model_id}", model)
           end)

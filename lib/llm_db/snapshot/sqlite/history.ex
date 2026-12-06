@@ -7,11 +7,13 @@ defmodule LLMDB.Snapshot.SQLite.History do
   def read(directory, snapshot) do
     snapshot_id = snapshot["snapshot_id"]
 
-    with {:ok, %{meta: meta, snapshots: revisions, events: events}} <- Reader.read(directory),
+    with {:ok, signature} <- Reader.signature(directory),
          {:ok, state} <- read_json(directory, Snapshot.history_state_filename()),
          {:ok, latest} <- read_json(directory, Snapshot.latest_filename()),
          {:ok, %{"snapshots" => observations}} <-
            read_json(directory, Snapshot.snapshot_index_filename()),
+         {:ok, %{meta: meta, snapshots: revisions, events: events}} <-
+           Reader.read(directory, signature),
          :ok <- validate_head(snapshot, meta, state, latest, revisions, observations),
          {:ok, event_revisions} <- event_revisions(revisions, observations) do
       history_meta = Map.delete(meta, "snapshot_index_path")
@@ -31,9 +33,6 @@ defmodule LLMDB.Snapshot.SQLite.History do
     end
   end
 
-  def revision_key(record),
-    do: {record["snapshot_id"], record["captured_at"], record["source_commit"]}
-
   defp validate_head(snapshot, meta, state, latest, revisions, observations)
        when is_map(state) and is_map(latest) and is_list(observations) do
     id = snapshot["snapshot_id"]
@@ -48,7 +47,7 @@ defmodule LLMDB.Snapshot.SQLite.History do
         {:error, :unsupported_checkpoint}
 
       Enum.any?([meta, state], &(&1["to_snapshot_id"] != id)) or last["snapshot_id"] != id or
-          revision_key(latest) != revision_key(last) ->
+          Reader.observation_key(latest) != Reader.observation_key(last) ->
         {:error, {:checkpoint_revision_mismatch, id}}
 
       meta["from_snapshot_id"] != first["snapshot_id"] or
@@ -60,7 +59,7 @@ defmodule LLMDB.Snapshot.SQLite.History do
       last["model_count"] != counts.model_count or last["provider_count"] != counts.provider_count ->
         {:error, :checkpoint_catalog_count_mismatch}
 
-      not is_map(state_models) or state_models != normalized_models(snapshot) or
+      not is_map(state_models) or state_models != Diff.snapshot_models(snapshot) or
           last["digest"] != Diff.snapshot_digest(state_models) ->
         {:error, :checkpoint_catalog_digest_mismatch}
 
@@ -74,21 +73,6 @@ defmodule LLMDB.Snapshot.SQLite.History do
 
   defp validate_head(_snapshot, _meta, _state, _latest, _revisions, _observations),
     do: {:error, :invalid_checkpoint}
-
-  defp normalized_models(snapshot) do
-    for {provider_key, provider} <- snapshot["providers"],
-        {source_id, model} <- provider["models"],
-        provider_id = provider["id"] || provider_key,
-        into: %{} do
-      body =
-        model
-        |> Map.put_new("id", source_id)
-        |> Map.put_new("provider", provider_id)
-        |> Diff.normalize()
-
-      {"#{provider_id}:#{source_id}", body}
-    end
-  end
 
   defp valid_lineage?(lineage, models) when is_map(lineage) do
     map_size(lineage) == map_size(models) and
@@ -104,13 +88,14 @@ defmodule LLMDB.Snapshot.SQLite.History do
     event_sources = Enum.filter(indexed, fn {record, _index} -> record["event_count"] > 0 end)
 
     revision_indexes =
-      Map.new(event_sources, fn {record, index} -> {revision_key(record), index} end)
+      Map.new(event_sources, fn {record, index} -> {Reader.observation_key(record), index} end)
 
     cond do
       map_size(revision_indexes) != length(event_sources) ->
         {:error, :duplicate_history_revision}
 
-      Enum.map(revisions, &revision_key/1) != Enum.map(observations, &revision_key/1) ->
+      Enum.map(revisions, &Reader.observation_key/1) !=
+          Enum.map(observations, &Reader.observation_key/1) ->
         {:error, :history_revision_index_mismatch}
 
       true ->

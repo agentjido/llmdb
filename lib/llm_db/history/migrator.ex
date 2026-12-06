@@ -190,15 +190,8 @@ defmodule LLMDB.History.Migrator do
     models =
       provider_data
       |> Map.get("models", %{})
-      |> Enum.sort_by(fn {model_id, _model} -> model_id end)
       |> Map.new(fn {model_id, model_data} ->
-        normalized =
-          model_data
-          |> Map.put_new("id", model_id)
-          |> Map.put_new("provider", provider_data["id"])
-          |> Diff.normalize()
-
-        {model_id, normalized}
+        {model_id, Diff.model_with_identity(model_data, provider_data["id"], model_id)}
       end)
 
     provider_data

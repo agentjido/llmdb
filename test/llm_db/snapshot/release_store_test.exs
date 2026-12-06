@@ -314,6 +314,54 @@ defmodule LLMDB.Snapshot.ReleaseStoreTest do
     refute_receive {:request, _path}
   end
 
+  @tag :tmp_dir
+  test "history sync reports the installed checkpoint and cleans up its download", %{tmp_dir: dir} do
+    meta = ~s({"to_snapshot_id":"installed","event_count":0})
+    archive_path = Path.join(dir, "checkpoint.tar.gz")
+
+    assert :ok =
+             :erl_tar.create(String.to_charlist(archive_path), [{~c"meta.json", meta}], [
+               :compressed
+             ])
+
+    archive = File.read!(archive_path)
+
+    previous = Req.default_options()
+    on_exit(fn -> Req.default_options(previous) end)
+
+    Req.default_options(
+      plug: fn conn ->
+        case conn.request_path do
+          "/repos/agentjido/llmdb/releases" ->
+            Req.Test.json(conn, [history_versioned_release("history-latest-0001", "0001")])
+
+          "/history/history-0001.tar.gz" ->
+            Plug.Conn.send_resp(conn, 200, archive)
+        end
+      end
+    )
+
+    temp = Path.join(dir, "tmp")
+    File.mkdir!(temp)
+    previous_tmp = System.get_env("TMPDIR")
+    System.put_env("TMPDIR", temp)
+
+    try do
+      output = Path.join(dir, "installed")
+
+      assert ExUnit.CaptureIO.capture_io(fn ->
+               Mix.Tasks.LlmDb.History.Sync.run(["--output-dir", output])
+             end) =~ "to snapshot:     installed"
+
+      assert File.read!(Path.join(output, "meta.json")) == meta
+      assert File.ls!(temp) == []
+    after
+      if previous_tmp,
+        do: System.put_env("TMPDIR", previous_tmp),
+        else: System.delete_env("TMPDIR")
+    end
+  end
+
   test "keeps the fixed history checkpoint release readable during migration" do
     test_pid = self()
 

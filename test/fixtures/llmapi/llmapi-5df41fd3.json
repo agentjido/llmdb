@@ -11,64 +11,32 @@
         "tokenizer": "GPT"
       },
       "context_length": 8192,
-      "created": 1714435200,
-      "description": "AWS Bedrock Titan Embed Text v2. 1024 default dimensions, configurable to 256/512/1024. 8192-token input window.",
-      "dimensions_default": 1024,
-      "dimensions_supported": [
-        256,
-        512,
-        1024
-      ],
       "family": "amazon",
       "free": false,
       "id": "amazon.titan-embed-text-v2:0",
       "kind": "embedding",
-      "max_input_tokens": 8192,
       "name": "Amazon Titan Embed Text v2",
-      "price_summary": {
-        "basis": "single_provider",
-        "prices": [
-          {
-            "component": "input",
-            "price": "0.02",
-            "unit": "1m_tokens"
-          }
-        ],
-        "provider_count": 1,
-        "status": "priced"
-      },
       "pricing": {
         "completion": "",
         "prompt": "0.00000002"
       },
       "providers": [
         {
-          "cancellation": false,
           "contextSize": 8192,
           "json_output": false,
           "modelName": "amazon.titan-embed-text-v2:0",
           "parallelToolCalls": false,
-          "pricing": {
-            "completion": "",
-            "prompt": "0.00002"
-          },
           "providerId": "aws-bedrock",
           "reasoning": false,
-          "stability": "stable",
           "streaming": false,
           "structured_outputs": false,
           "tools": false,
-          "vision": false,
-          "web_search": false
+          "vision": false
         }
       ],
       "reasoning_levels": [],
       "released_at": "2024-04-30",
-      "supported_parameters": null,
-      "top_provider": {
-        "is_moderated": false
-      },
-      "web_search": false
+      "supported_parameters": null
     },
     {
       "aliases": [
@@ -85,50 +53,11 @@
         "tokenizer": "GPT"
       },
       "context_length": 200000,
-      "created": 1760486400,
-      "description": "claude-haiku-4-5 provided by anthropic, aws-bedrock",
       "family": "anthropic",
       "free": false,
       "id": "claude-haiku-4-5",
       "kind": "chat",
       "name": "Claude Haiku 4.5",
-      "price_summary": {
-        "basis": "single_provider",
-        "prices": [
-          {
-            "component": "input",
-            "price": "1",
-            "unit": "1m_tokens"
-          },
-          {
-            "component": "output",
-            "price": "5",
-            "unit": "1m_tokens"
-          },
-          {
-            "component": "cache_read",
-            "price": "0.1",
-            "unit": "1m_tokens"
-          },
-          {
-            "component": "cache_write_5m",
-            "price": "1.25",
-            "unit": "1m_tokens"
-          },
-          {
-            "component": "cache_write_1h",
-            "price": "2",
-            "unit": "1m_tokens"
-          },
-          {
-            "component": "web_search",
-            "price": "0.01",
-            "unit": "search"
-          }
-        ],
-        "provider_count": 2,
-        "status": "priced"
-      },
       "pricing": {
         "completion": "0.000005",
         "input_cache_read": "0.0000001",
@@ -139,62 +68,28 @@
       },
       "providers": [
         {
-          "cancellation": false,
           "contextSize": 200000,
           "json_output": true,
           "modelName": "claude-haiku-4-5",
           "parallelToolCalls": false,
-          "pricing": {
-            "completion": "0.005",
-            "input_cache_read": "0.0001",
-            "input_cache_write": "0.00125",
-            "input_cache_write_1h": "0.002",
-            "prompt": "0.001",
-            "web_search": "0.01"
-          },
           "providerId": "anthropic",
           "reasoning": false,
-          "reasoningLevels": [
-            "low",
-            "medium",
-            "high",
-            "max"
-          ],
-          "stability": "stable",
           "streaming": true,
           "structured_outputs": true,
           "tools": true,
-          "vision": true,
-          "web_search": true
+          "vision": true
         },
         {
-          "cancellation": false,
           "contextSize": 200000,
           "json_output": true,
           "modelName": "anthropic.claude-haiku-4-5-20251001-v1:0",
           "parallelToolCalls": false,
-          "pricing": {
-            "completion": "0.005",
-            "input_cache_read": "0.0001",
-            "input_cache_write": "0.00125",
-            "input_cache_write_1h": "0.002",
-            "prompt": "0.001",
-            "web_search": "0.01"
-          },
           "providerId": "aws-bedrock",
           "reasoning": false,
-          "reasoningLevels": [
-            "low",
-            "medium",
-            "high",
-            "max"
-          ],
-          "stability": "stable",
           "streaming": true,
           "structured_outputs": true,
           "tools": true,
-          "vision": true,
-          "web_search": true
+          "vision": true
         }
       ],
       "reasoning_levels": [
@@ -213,11 +108,7 @@
         "response_format",
         "tools",
         "tool_choice"
-      ],
-      "top_provider": {
-        "is_moderated": true
-      },
-      "web_search": true
+      ]
     },
     {
       "aliases": [
@@ -234,50 +125,11 @@
         "tokenizer": "GPT"
       },
       "context_length": 1000000,
-      "created": 1771286400,
-      "description": "claude-sonnet-4-6 provided by anthropic, aws-bedrock",
       "family": "anthropic",
       "free": false,
       "id": "claude-sonnet-4-6",
       "kind": "chat",
       "name": "Claude Sonnet 4.6",
-      "price_summary": {
-        "basis": "single_provider",
-        "prices": [
-          {
-            "component": "input",
-            "price": "3",
-            "unit": "1m_tokens"
-          },
-          {
-            "component": "output",
-            "price": "15",
-            "unit": "1m_tokens"
-          },
-          {
-            "component": "cache_read",
-            "price": "0.3",
-            "unit": "1m_tokens"
-          },
-          {
-            "component": "cache_write_5m",
-            "price": "3.75",
-            "unit": "1m_tokens"
-          },
-          {
-            "component": "cache_write_1h",
-            "price": "6",
-            "unit": "1m_tokens"
-          },
-          {
-            "component": "web_search",
-            "price": "0.01",
-            "unit": "search"
-          }
-        ],
-        "provider_count": 2,
-        "status": "priced"
-      },
       "pricing": {
         "completion": "0.000015",
         "input_cache_read": "0.0000003",
@@ -288,63 +140,28 @@
       },
       "providers": [
         {
-          "cancellation": false,
           "contextSize": 1000000,
           "json_output": true,
           "modelName": "claude-sonnet-4-6",
           "parallelToolCalls": false,
-          "pricing": {
-            "completion": "0.015",
-            "input_cache_read": "0.0003",
-            "input_cache_write": "0.00375",
-            "input_cache_write_1h": "0.006",
-            "prompt": "0.003",
-            "web_search": "0.01"
-          },
           "providerId": "anthropic",
           "reasoning": true,
-          "reasoningLevels": [
-            "low",
-            "medium",
-            "high",
-            "xhigh"
-          ],
-          "stability": "stable",
           "streaming": true,
           "structured_outputs": true,
           "tools": true,
-          "vision": true,
-          "web_search": true
+          "vision": true
         },
         {
-          "cancellation": false,
           "contextSize": 1000000,
           "json_output": true,
           "modelName": "anthropic.claude-sonnet-4-6",
           "parallelToolCalls": false,
-          "pricing": {
-            "completion": "0.015",
-            "input_cache_read": "0.0003",
-            "input_cache_write": "0.00375",
-            "input_cache_write_1h": "0.006",
-            "prompt": "0.003",
-            "web_search": "0.01"
-          },
           "providerId": "aws-bedrock",
           "reasoning": true,
-          "reasoningLevels": [
-            "low",
-            "medium",
-            "high",
-            "xhigh"
-          ],
-          "reasoningOutput": "omit",
-          "stability": "stable",
           "streaming": true,
           "structured_outputs": true,
           "tools": true,
-          "vision": true,
-          "web_search": true
+          "vision": true
         }
       ],
       "reasoning_levels": [
@@ -364,11 +181,7 @@
         "tools",
         "tool_choice",
         "reasoning"
-      ],
-      "top_provider": {
-        "is_moderated": true
-      },
-      "web_search": true
+      ]
     },
     {
       "architecture": {
@@ -381,35 +194,11 @@
         "tokenizer": "GPT"
       },
       "context_length": 1048576,
-      "created": 1777075200,
-      "description": "April 23, 2026 release of DeepSeek V4 Flash (original build)",
       "family": "deepseek",
       "free": false,
       "id": "deepseek-v4-flash",
       "kind": "chat",
       "name": "DeepSeek V4 Flash (Apr 23)",
-      "price_summary": {
-        "basis": "single_provider",
-        "prices": [
-          {
-            "component": "input",
-            "price": "0.19",
-            "unit": "1m_tokens"
-          },
-          {
-            "component": "output",
-            "price": "0.51",
-            "unit": "1m_tokens"
-          },
-          {
-            "component": "cache_read",
-            "price": "0.028",
-            "unit": "1m_tokens"
-          }
-        ],
-        "provider_count": 1,
-        "status": "priced"
-      },
       "pricing": {
         "completion": "0.00000051",
         "input_cache_read": "0.000000028",
@@ -417,24 +206,16 @@
       },
       "providers": [
         {
-          "cancellation": false,
           "contextSize": 1048576,
           "json_output": true,
           "modelName": "DeepSeek-V4-Flash",
           "parallelToolCalls": false,
-          "pricing": {
-            "completion": "0.00051",
-            "input_cache_read": "0.000028",
-            "prompt": "0.00019"
-          },
           "providerId": "azure",
           "reasoning": true,
-          "stability": "stable",
           "streaming": true,
           "structured_outputs": false,
           "tools": true,
-          "vision": false,
-          "web_search": true
+          "vision": false
         }
       ],
       "reasoning_levels": [],
@@ -449,11 +230,7 @@
         "tools",
         "tool_choice",
         "reasoning"
-      ],
-      "top_provider": {
-        "is_moderated": true
-      },
-      "web_search": true
+      ]
     },
     {
       "aliases": [
@@ -470,46 +247,11 @@
         "tokenizer": "GPT"
       },
       "context_length": 1000000,
-      "created": 1788998400,
-      "default_reasoning_level": "medium",
-      "description": "Latest DeepSeek V4.1 Flash. Same providers and builds as deepseek-v4.1-flash-1017; use the versioned model to pin a build",
       "family": "deepseek-flash",
       "free": false,
       "id": "deepseek/deepseek-v4.1-flash",
       "kind": "chat",
       "name": "DeepSeek V4.1 Flash",
-      "price_summary": {
-        "basis": "lowest_provider",
-        "prices": [
-          {
-            "component": "input",
-            "max_price": "0.354",
-            "price": "0.12",
-            "unit": "1m_tokens"
-          },
-          {
-            "component": "output",
-            "max_price": "1.416",
-            "price": "0.48",
-            "unit": "1m_tokens"
-          },
-          {
-            "component": "cache_read",
-            "max_price": "0.0354",
-            "price": "0.003",
-            "unit": "1m_tokens"
-          },
-          {
-            "component": "cache_write_5m",
-            "max_price": "0.3363",
-            "price": "0.15",
-            "unit": "1m_tokens"
-          }
-        ],
-        "provider_count": 6,
-        "status": "priced",
-        "time_of_day": true
-      },
       "pricing": {
         "completion": "0.0000012",
         "input_cache_read": "0.000000006",
@@ -517,252 +259,76 @@
       },
       "providers": [
         {
-          "cancellation": false,
           "contextSize": 1000000,
-          "defaultReasoningLevel": "high",
           "json_output": true,
           "modelName": "deepseek/deepseek-v4.1-flash-1017",
           "parallelToolCalls": false,
-          "pricing": {
-            "completion": "0.0012",
-            "input_cache_read": "0.000006",
-            "prompt": "0.0003"
-          },
           "providerId": "novita",
           "reasoning": true,
-          "reasoningLevels": [
-            "low",
-            "high",
-            "max"
-          ],
-          "stability": "stable",
           "streaming": true,
           "structured_outputs": true,
           "tools": true,
-          "vision": true,
-          "web_search": true
+          "vision": true
         },
         {
-          "cancellation": false,
           "contextSize": 1000000,
-          "defaultReasoningLevel": "high",
           "json_output": true,
           "modelName": "deepseek-v4.1-flash-1017",
           "parallelToolCalls": false,
-          "pricing": {
-            "completion": "0.001416",
-            "input_cache_read": "0.0000354",
-            "input_cache_write": "0.0003363",
-            "prompt": "0.000354"
-          },
           "providerId": "melious",
           "reasoning": true,
-          "reasoningLevels": [
-            "none",
-            "minimal",
-            "low",
-            "medium",
-            "high",
-            "xhigh",
-            "max"
-          ],
-          "stability": "stable",
           "streaming": true,
           "structured_outputs": false,
           "tools": true,
-          "vision": true,
-          "web_search": true
+          "vision": true
         },
         {
-          "cancellation": false,
           "contextSize": 1000000,
-          "defaultReasoningLevel": "high",
           "json_output": true,
           "modelName": "deepseek-v4.1-flash-1017",
           "parallelToolCalls": false,
-          "pricing": {
-            "completion": "0.00048",
-            "input_cache_read": "0.000012",
-            "pricing_window": "busy",
-            "prompt": "0.00012",
-            "schedule": {
-              "base": {
-                "completion": "0.00048",
-                "input_cache_read": "0.000012",
-                "prompt": "0.00012"
-              },
-              "base_name": "busy",
-              "timezone": "UTC",
-              "windows": [
-                {
-                  "days": [
-                    "mon",
-                    "tue",
-                    "wed",
-                    "thu",
-                    "fri",
-                    "sat",
-                    "sun"
-                  ],
-                  "name": "idle",
-                  "pricing": {
-                    "completion": "0.00036",
-                    "input_cache_read": "0.0000018",
-                    "prompt": "0.00009"
-                  },
-                  "ranges": [
-                    {
-                      "end": "24:00",
-                      "start": "14:00"
-                    }
-                  ]
-                }
-              ]
-            }
-          },
           "providerId": "alibaba",
           "reasoning": true,
-          "reasoningLevels": [
-            "low",
-            "high",
-            "max"
-          ],
-          "stability": "stable",
           "streaming": true,
           "structured_outputs": true,
           "tools": true,
-          "vision": true,
-          "web_search": true
+          "vision": true
         },
         {
-          "cancellation": false,
           "contextSize": 1000000,
-          "defaultReasoningLevel": "medium",
           "json_output": true,
           "modelName": "deepseek-flash",
           "parallelToolCalls": false,
-          "pricing": {
-            "completion": "0.0006",
-            "input_cache_read": "0.000003",
-            "input_cache_write": "0.00015",
-            "pricing_window": "off-peak",
-            "prompt": "0.00015",
-            "schedule": {
-              "base": {
-                "completion": "0.0006",
-                "input_cache_read": "0.000003",
-                "input_cache_write": "0.00015",
-                "prompt": "0.00015"
-              },
-              "base_name": "off-peak",
-              "holidays": [
-                "2027-01-01"
-              ],
-              "timezone": "UTC",
-              "windows": [
-                {
-                  "days": [
-                    "mon",
-                    "tue",
-                    "wed",
-                    "thu",
-                    "fri"
-                  ],
-                  "multiplier": "2",
-                  "name": "peak",
-                  "pricing": {
-                    "completion": "0.0012",
-                    "input_cache_read": "0.000006",
-                    "input_cache_write": "0.0003",
-                    "prompt": "0.0003"
-                  },
-                  "ranges": [
-                    {
-                      "end": "04:00",
-                      "start": "01:00"
-                    },
-                    {
-                      "end": "10:00",
-                      "start": "06:00"
-                    }
-                  ]
-                }
-              ]
-            }
-          },
           "providerId": "deepseek",
           "reasoning": true,
-          "reasoningLevels": [
-            "none",
-            "minimal",
-            "low",
-            "medium",
-            "high",
-            "xhigh",
-            "max"
-          ],
-          "stability": "stable",
           "streaming": true,
           "structured_outputs": false,
           "tools": true,
-          "vision": true,
-          "web_search": true
+          "vision": true
         },
         {
-          "cancellation": false,
           "contextSize": 1048576,
-          "defaultReasoningLevel": "high",
           "json_output": true,
           "modelName": "deepseek/deepseek-v4.1-flash-1017",
           "parallelToolCalls": false,
-          "pricing": {
-            "completion": "0.00096",
-            "input_cache_read": "0.0000048",
-            "prompt": "0.00024"
-          },
           "providerId": "boundless",
           "reasoning": true,
-          "reasoningLevels": [
-            "none",
-            "minimal",
-            "low",
-            "medium",
-            "high",
-            "xhigh",
-            "max"
-          ],
-          "stability": "stable",
           "streaming": true,
           "structured_outputs": true,
           "tools": true,
-          "vision": true,
-          "web_search": true
+          "vision": true
         },
         {
-          "cancellation": false,
           "contextSize": 1000000,
-          "defaultReasoningLevel": "high",
           "json_output": true,
           "modelName": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
           "parallelToolCalls": false,
-          "pricing": {
-            "completion": "0.0012",
-            "input_cache_read": "0.000006",
-            "prompt": "0.0003"
-          },
           "providerId": "togetherai",
           "reasoning": true,
-          "reasoningLevels": [
-            "low",
-            "high",
-            "max"
-          ],
-          "stability": "stable",
           "streaming": true,
           "structured_outputs": true,
           "tools": true,
-          "vision": true,
-          "web_search": true
+          "vision": true
         }
       ],
       "reasoning_levels": [
@@ -796,11 +362,7 @@
         "top_logprobs",
         "top_p",
         "stream"
-      ],
-      "top_provider": {
-        "is_moderated": true
-      },
-      "web_search": true
+      ]
     },
     {
       "architecture": {
@@ -815,40 +377,11 @@
         "tokenizer": "GPT"
       },
       "context_length": 1048576,
-      "created": 1747699200,
-      "description": "gemini-2.5-flash provided by google-ai-studio, google-vertex",
       "family": "google",
       "free": false,
       "id": "gemini-2.5-flash",
       "kind": "chat",
       "name": "Gemini 2.5 Flash",
-      "price_summary": {
-        "basis": "single_provider",
-        "prices": [
-          {
-            "component": "input",
-            "price": "0.3",
-            "unit": "1m_tokens"
-          },
-          {
-            "component": "output",
-            "price": "2.5",
-            "unit": "1m_tokens"
-          },
-          {
-            "component": "cache_read",
-            "price": "0.03",
-            "unit": "1m_tokens"
-          },
-          {
-            "component": "audio_input",
-            "price": "1",
-            "unit": "1m_tokens"
-          }
-        ],
-        "provider_count": 2,
-        "status": "priced"
-      },
       "pricing": {
         "audio_input": "0.000001",
         "completion": "0.0000025",
@@ -858,58 +391,29 @@
       "providers": [
         {
           "audio_input": true,
-          "cancellation": false,
           "contextSize": 1048576,
           "json_output": true,
           "modelName": "gemini-2.5-flash",
           "parallelToolCalls": false,
-          "pricing": {
-            "audio_input": "0.001",
-            "completion": "0.0025",
-            "input_cache_read": "0.00003",
-            "prompt": "0.0003"
-          },
           "providerId": "google-ai-studio",
           "reasoning": true,
-          "reasoningLevels": [
-            "low",
-            "medium",
-            "high"
-          ],
-          "stability": "stable",
           "streaming": true,
           "structured_outputs": false,
           "tools": true,
-          "vision": true,
-          "web_search": false
+          "vision": true
         },
         {
           "audio_input": true,
-          "cancellation": false,
           "contextSize": 1048576,
           "json_output": true,
           "modelName": "gemini-2.5-flash",
           "parallelToolCalls": false,
-          "pricing": {
-            "audio_input": "0.001",
-            "completion": "0.0025",
-            "input_cache_read": "0.00003",
-            "prompt": "0.0003"
-          },
           "providerId": "google-vertex",
           "reasoning": true,
-          "reasoningLevels": [
-            "low",
-            "medium",
-            "high"
-          ],
-          "stability": "stable",
           "streaming": true,
           "structured_outputs": false,
-          "supportsBatch": true,
           "tools": true,
-          "vision": true,
-          "web_search": false
+          "vision": true
         }
       ],
       "reasoning_levels": [
@@ -926,11 +430,7 @@
         "tools",
         "tool_choice",
         "reasoning"
-      ],
-      "top_provider": {
-        "is_moderated": true
-      },
-      "web_search": false
+      ]
     },
     {
       "architecture": {
@@ -945,40 +445,11 @@
         "tokenizer": "GPT"
       },
       "context_length": 1048576,
-      "created": 1747699200,
-      "description": "gemini-2.5-flash-lite provided by google-ai-studio, google-vertex",
       "family": "google",
       "free": false,
       "id": "gemini-2.5-flash-lite",
       "kind": "chat",
       "name": "Gemini 2.5 Flash Lite",
-      "price_summary": {
-        "basis": "single_provider",
-        "prices": [
-          {
-            "component": "input",
-            "price": "0.1",
-            "unit": "1m_tokens"
-          },
-          {
-            "component": "output",
-            "price": "0.4",
-            "unit": "1m_tokens"
-          },
-          {
-            "component": "cache_read",
-            "price": "0.01",
-            "unit": "1m_tokens"
-          },
-          {
-            "component": "audio_input",
-            "price": "0.3",
-            "unit": "1m_tokens"
-          }
-        ],
-        "provider_count": 1,
-        "status": "priced"
-      },
       "pricing": {
         "audio_input": "0.0000003",
         "completion": "0.0000004",
@@ -988,25 +459,16 @@
       "providers": [
         {
           "audio_input": true,
-          "cancellation": false,
           "contextSize": 1048576,
           "json_output": true,
           "modelName": "gemini-2.5-flash-lite",
           "parallelToolCalls": false,
-          "pricing": {
-            "audio_input": "0.0003",
-            "completion": "0.0004",
-            "input_cache_read": "0.00001",
-            "prompt": "0.0001"
-          },
           "providerId": "google-ai-studio",
           "reasoning": false,
-          "stability": "stable",
           "streaming": true,
           "structured_outputs": false,
           "tools": true,
-          "vision": true,
-          "web_search": false
+          "vision": true
         }
       ],
       "reasoning_levels": [],
@@ -1018,11 +480,7 @@
         "response_format",
         "tools",
         "tool_choice"
-      ],
-      "top_provider": {
-        "is_moderated": true
-      },
-      "web_search": false
+      ]
     },
     {
       "architecture": {
@@ -1037,40 +495,11 @@
         "tokenizer": "GPT"
       },
       "context_length": 1048576,
-      "created": 1765929600,
-      "description": "gemini-3-flash-preview provided by google-ai-studio, google-vertex",
       "family": "google",
       "free": false,
       "id": "gemini-3-flash-preview",
       "kind": "chat",
       "name": "Gemini 3 Flash (Preview)",
-      "price_summary": {
-        "basis": "single_provider",
-        "prices": [
-          {
-            "component": "input",
-            "price": "0.5",
-            "unit": "1m_tokens"
-          },
-          {
-            "component": "output",
-            "price": "3",
-            "unit": "1m_tokens"
-          },
-          {
-            "component": "cache_read",
-            "price": "0.050000000000000004",
-            "unit": "1m_tokens"
-          },
-          {
-            "component": "audio_input",
-            "price": "1",
-            "unit": "1m_tokens"
-          }
-        ],
-        "provider_count": 2,
-        "status": "priced"
-      },
       "pricing": {
         "audio_input": "0.000001",
         "completion": "0.000003",
@@ -1080,60 +509,29 @@
       "providers": [
         {
           "audio_input": true,
-          "cancellation": false,
           "contextSize": 1048576,
           "json_output": true,
           "modelName": "gemini-3-flash-preview",
           "parallelToolCalls": false,
-          "pricing": {
-            "audio_input": "0.001",
-            "completion": "0.003",
-            "input_cache_read": "0.000050000000000000004",
-            "prompt": "0.0005"
-          },
           "providerId": "google-ai-studio",
           "reasoning": true,
-          "reasoningLevels": [
-            "minimal",
-            "low",
-            "medium",
-            "high"
-          ],
-          "stability": "stable",
           "streaming": true,
           "structured_outputs": false,
           "tools": true,
-          "vision": true,
-          "web_search": false
+          "vision": true
         },
         {
           "audio_input": true,
-          "cancellation": false,
           "contextSize": 1048576,
           "json_output": true,
           "modelName": "gemini-3-flash-preview",
           "parallelToolCalls": false,
-          "pricing": {
-            "audio_input": "0.001",
-            "completion": "0.003",
-            "input_cache_read": "0.000050000000000000004",
-            "prompt": "0.0005"
-          },
           "providerId": "google-vertex",
           "reasoning": true,
-          "reasoningLevels": [
-            "minimal",
-            "low",
-            "medium",
-            "high"
-          ],
-          "stability": "stable",
           "streaming": true,
           "structured_outputs": false,
-          "supportsBatch": true,
           "tools": true,
-          "vision": true,
-          "web_search": false
+          "vision": true
         }
       ],
       "reasoning_levels": [
@@ -1151,11 +549,7 @@
         "tools",
         "tool_choice",
         "reasoning"
-      ],
-      "top_provider": {
-        "is_moderated": true
-      },
-      "web_search": false
+      ]
     },
     {
       "architecture": {
@@ -1170,40 +564,11 @@
         "tokenizer": "GPT"
       },
       "context_length": 1048576,
-      "created": 1778112000,
-      "description": "gemini-3.1-flash-lite provided by google-ai-studio, google-vertex",
       "family": "google",
       "free": false,
       "id": "gemini-3.1-flash-lite",
       "kind": "chat",
       "name": "Gemini 3.1 Flash Lite",
-      "price_summary": {
-        "basis": "single_provider",
-        "prices": [
-          {
-            "component": "input",
-            "price": "0.25",
-            "unit": "1m_tokens"
-          },
-          {
-            "component": "output",
-            "price": "1.5",
-            "unit": "1m_tokens"
-          },
-          {
-            "component": "cache_read",
-            "price": "0.025",
-            "unit": "1m_tokens"
-          },
-          {
-            "component": "audio_input",
-            "price": "0.5",
-            "unit": "1m_tokens"
-          }
-        ],
-        "provider_count": 2,
-        "status": "priced"
-      },
       "pricing": {
         "audio_input": "0.0000005",
         "completion": "0.0000015",
@@ -1213,60 +578,29 @@
       "providers": [
         {
           "audio_input": true,
-          "cancellation": false,
           "contextSize": 1048576,
           "json_output": true,
           "modelName": "gemini-3.1-flash-lite",
           "parallelToolCalls": false,
-          "pricing": {
-            "audio_input": "0.0005",
-            "completion": "0.0015",
-            "input_cache_read": "0.000025",
-            "prompt": "0.00025"
-          },
           "providerId": "google-ai-studio",
           "reasoning": true,
-          "reasoningLevels": [
-            "minimal",
-            "low",
-            "medium",
-            "high"
-          ],
-          "reasoningOutput": "include",
-          "stability": "stable",
           "streaming": true,
           "structured_outputs": false,
           "tools": true,
-          "vision": true,
-          "web_search": false
+          "vision": true
         },
         {
           "audio_input": true,
-          "cancellation": false,
           "contextSize": 1048576,
           "json_output": true,
           "modelName": "gemini-3.1-flash-lite",
           "parallelToolCalls": false,
-          "pricing": {
-            "audio_input": "0.0005",
-            "completion": "0.0015",
-            "input_cache_read": "0.000025",
-            "prompt": "0.00025"
-          },
           "providerId": "google-vertex",
           "reasoning": true,
-          "reasoningLevels": [
-            "minimal",
-            "low",
-            "medium",
-            "high"
-          ],
-          "stability": "stable",
           "streaming": true,
           "structured_outputs": false,
           "tools": true,
-          "vision": true,
-          "web_search": false
+          "vision": true
         }
       ],
       "reasoning_levels": [
@@ -1284,11 +618,7 @@
         "tools",
         "tool_choice",
         "reasoning"
-      ],
-      "top_provider": {
-        "is_moderated": true
-      },
-      "web_search": false
+      ]
     },
     {
       "architecture": {
@@ -1302,35 +632,11 @@
         "tokenizer": "GPT"
       },
       "context_length": 1000000,
-      "created": 1744588800,
-      "description": "Compact version of GPT-4.1 with vision and tool support.",
       "family": "openai",
       "free": false,
       "id": "gpt-4.1-mini",
       "kind": "chat",
       "name": "GPT-4.1 Mini",
-      "price_summary": {
-        "basis": "single_provider",
-        "prices": [
-          {
-            "component": "input",
-            "price": "0.4",
-            "unit": "1m_tokens"
-          },
-          {
-            "component": "output",
-            "price": "1.6",
-            "unit": "1m_tokens"
-          },
-          {
-            "component": "cache_read",
-            "price": "0.1",
-            "unit": "1m_tokens"
-          }
-        ],
-        "provider_count": 1,
-        "status": "priced"
-      },
       "pricing": {
         "completion": "0.0000016",
         "input_cache_read": "0.0000001",
@@ -1338,26 +644,16 @@
       },
       "providers": [
         {
-          "cancellation": false,
           "contextSize": 1000000,
           "json_output": true,
           "modelName": "gpt-4.1-mini",
           "parallelToolCalls": false,
-          "pricing": {
-            "completion": "0.0016",
-            "input_cache_read": "0.0001",
-            "prompt": "0.0004"
-          },
           "providerId": "openai",
           "reasoning": false,
-          "stability": "stable",
           "streaming": true,
           "structured_outputs": true,
-          "supportsBatch": true,
-          "supportsResponsesApi": true,
           "tools": true,
-          "vision": true,
-          "web_search": false
+          "vision": true
         }
       ],
       "reasoning_levels": [],
@@ -1371,11 +667,7 @@
         "response_format",
         "tools",
         "tool_choice"
-      ],
-      "top_provider": {
-        "is_moderated": true
-      },
-      "web_search": false
+      ]
     },
     {
       "architecture": {
@@ -1389,40 +681,11 @@
         "tokenizer": "GPT"
       },
       "context_length": 128000,
-      "created": 1721260800,
-      "description": "Affordable small model for fast, lightweight tasks with text and vision capabilities.",
       "family": "openai",
       "free": false,
       "id": "gpt-4o-mini",
       "kind": "chat",
       "name": "GPT-4o Mini",
-      "price_summary": {
-        "basis": "single_provider",
-        "prices": [
-          {
-            "component": "input",
-            "price": "0.15",
-            "unit": "1m_tokens"
-          },
-          {
-            "component": "output",
-            "price": "0.6",
-            "unit": "1m_tokens"
-          },
-          {
-            "component": "cache_read",
-            "price": "0.075",
-            "unit": "1m_tokens"
-          },
-          {
-            "component": "web_search",
-            "price": "0.01",
-            "unit": "search"
-          }
-        ],
-        "provider_count": 1,
-        "status": "priced"
-      },
       "pricing": {
         "completion": "0.0000006",
         "input_cache_read": "0.000000075",
@@ -1431,27 +694,16 @@
       },
       "providers": [
         {
-          "cancellation": false,
           "contextSize": 128000,
           "json_output": true,
           "modelName": "gpt-4o-mini",
           "parallelToolCalls": false,
-          "pricing": {
-            "completion": "0.0006",
-            "input_cache_read": "0.000075",
-            "prompt": "0.00015",
-            "web_search": "0.01"
-          },
           "providerId": "openai",
           "reasoning": false,
-          "stability": "stable",
           "streaming": true,
           "structured_outputs": true,
-          "supportsBatch": true,
-          "supportsResponsesApi": true,
           "tools": true,
-          "vision": true,
-          "web_search": true
+          "vision": true
         }
       ],
       "reasoning_levels": [],
@@ -1465,11 +717,7 @@
         "response_format",
         "tools",
         "tool_choice"
-      ],
-      "top_provider": {
-        "is_moderated": true
-      },
-      "web_search": true
+      ]
     },
     {
       "architecture": {
@@ -1483,41 +731,12 @@
         "tokenizer": "GPT"
       },
       "context_length": 400000,
-      "created": 1754524800,
       "deactivated_at": "2026-12-10T00:00:00Z",
-      "description": "Latest flagship model with reasoning, vision, and enhanced capabilities.",
       "family": "openai",
       "free": false,
       "id": "gpt-5",
       "kind": "chat",
       "name": "GPT-5",
-      "price_summary": {
-        "basis": "single_provider",
-        "prices": [
-          {
-            "component": "input",
-            "price": "1.25",
-            "unit": "1m_tokens"
-          },
-          {
-            "component": "output",
-            "price": "10",
-            "unit": "1m_tokens"
-          },
-          {
-            "component": "cache_read",
-            "price": "0.125",
-            "unit": "1m_tokens"
-          },
-          {
-            "component": "web_search",
-            "price": "0.01",
-            "unit": "search"
-          }
-        ],
-        "provider_count": 2,
-        "status": "priced"
-      },
       "pricing": {
         "completion": "0.00001",
         "input_cache_read": "0.000000125",
@@ -1526,63 +745,28 @@
       },
       "providers": [
         {
-          "cancellation": false,
           "contextSize": 400000,
           "json_output": true,
           "modelName": "gpt-5",
           "parallelToolCalls": false,
-          "pricing": {
-            "completion": "0.01",
-            "input_cache_read": "0.000125",
-            "prompt": "0.00125",
-            "web_search": "0.01"
-          },
           "providerId": "azure",
           "reasoning": true,
-          "reasoningLevels": [
-            "minimal",
-            "low",
-            "medium",
-            "high"
-          ],
-          "reasoningOutput": "omit",
-          "stability": "stable",
           "streaming": true,
           "structured_outputs": true,
-          "supportsResponsesApi": true,
           "tools": true,
-          "vision": true,
-          "web_search": true
+          "vision": true
         },
         {
-          "cancellation": false,
           "contextSize": 400000,
           "json_output": true,
           "modelName": "gpt-5",
           "parallelToolCalls": false,
-          "pricing": {
-            "completion": "0.01",
-            "input_cache_read": "0.000125",
-            "prompt": "0.00125",
-            "web_search": "0.01"
-          },
           "providerId": "openai",
           "reasoning": true,
-          "reasoningLevels": [
-            "minimal",
-            "low",
-            "medium",
-            "high"
-          ],
-          "reasoningOutput": "omit",
-          "stability": "stable",
           "streaming": true,
           "structured_outputs": true,
-          "supportsBatch": true,
-          "supportsResponsesApi": true,
           "tools": true,
-          "vision": true,
-          "web_search": true
+          "vision": true
         }
       ],
       "reasoning_levels": [
@@ -1601,11 +785,7 @@
         "response_format",
         "tools",
         "tool_choice"
-      ],
-      "top_provider": {
-        "is_moderated": true
-      },
-      "web_search": true
+      ]
     },
     {
       "architecture": {
@@ -1619,41 +799,12 @@
         "tokenizer": "GPT"
       },
       "context_length": 400000,
-      "created": 1754524800,
       "deactivated_at": "2026-12-10T00:00:00Z",
-      "description": "Small GPT-5 for responsive agents, coding help, and everyday automation",
       "family": "gpt-mini",
       "free": false,
       "id": "gpt-5-mini",
       "kind": "chat",
       "name": "GPT-5 Mini",
-      "price_summary": {
-        "basis": "single_provider",
-        "prices": [
-          {
-            "component": "input",
-            "price": "0.25",
-            "unit": "1m_tokens"
-          },
-          {
-            "component": "output",
-            "price": "2",
-            "unit": "1m_tokens"
-          },
-          {
-            "component": "cache_read",
-            "price": "0.025",
-            "unit": "1m_tokens"
-          },
-          {
-            "component": "web_search",
-            "price": "0.01",
-            "unit": "search"
-          }
-        ],
-        "provider_count": 2,
-        "status": "priced"
-      },
       "pricing": {
         "completion": "0.000002",
         "input_cache_read": "0.000000025",
@@ -1662,64 +813,28 @@
       },
       "providers": [
         {
-          "cancellation": false,
           "contextSize": 400000,
           "json_output": true,
           "modelName": "gpt-5-mini",
           "parallelToolCalls": false,
-          "pricing": {
-            "completion": "0.002",
-            "input_cache_read": "0.000025",
-            "prompt": "0.00025",
-            "web_search": "0.01"
-          },
           "providerId": "azure",
           "reasoning": true,
-          "reasoningLevels": [
-            "minimal",
-            "low",
-            "medium",
-            "high"
-          ],
-          "reasoningOutput": "omit",
-          "stability": "stable",
           "streaming": true,
           "structured_outputs": true,
-          "supportsResponsesApi": true,
           "tools": true,
-          "vision": true,
-          "web_search": true
+          "vision": true
         },
         {
-          "cancellation": false,
           "contextSize": 400000,
-          "defaultReasoningLevel": "medium",
           "json_output": true,
           "modelName": "gpt-5-mini",
           "parallelToolCalls": false,
-          "pricing": {
-            "completion": "0.002",
-            "input_cache_read": "0.000025",
-            "prompt": "0.00025",
-            "web_search": "0.01"
-          },
           "providerId": "openai",
           "reasoning": true,
-          "reasoningLevels": [
-            "minimal",
-            "low",
-            "medium",
-            "high"
-          ],
-          "reasoningOutput": "omit",
-          "stability": "stable",
           "streaming": true,
           "structured_outputs": true,
-          "supportsBatch": true,
-          "supportsResponsesApi": true,
           "tools": true,
-          "vision": true,
-          "web_search": true
+          "vision": true
         }
       ],
       "reasoning_levels": [
@@ -1738,11 +853,7 @@
         "response_format",
         "tools",
         "tool_choice"
-      ],
-      "top_provider": {
-        "is_moderated": true
-      },
-      "web_search": true
+      ]
     },
     {
       "architecture": {
@@ -1756,41 +867,12 @@
         "tokenizer": "GPT"
       },
       "context_length": 400000,
-      "created": 1754524800,
       "deactivated_at": "2026-12-10T00:00:00Z",
-      "description": "Ultra-efficient GPT-5 variant for high-volume applications with reasoning support.",
       "family": "openai",
       "free": false,
       "id": "gpt-5-nano",
       "kind": "chat",
       "name": "GPT-5 Nano",
-      "price_summary": {
-        "basis": "single_provider",
-        "prices": [
-          {
-            "component": "input",
-            "price": "0.05",
-            "unit": "1m_tokens"
-          },
-          {
-            "component": "output",
-            "price": "0.4",
-            "unit": "1m_tokens"
-          },
-          {
-            "component": "cache_read",
-            "price": "0.005",
-            "unit": "1m_tokens"
-          },
-          {
-            "component": "web_search",
-            "price": "0.01",
-            "unit": "search"
-          }
-        ],
-        "provider_count": 2,
-        "status": "priced"
-      },
       "pricing": {
         "completion": "0.0000004",
         "input_cache_read": "0.000000005",
@@ -1799,63 +881,28 @@
       },
       "providers": [
         {
-          "cancellation": false,
           "contextSize": 400000,
           "json_output": true,
           "modelName": "gpt-5-nano",
           "parallelToolCalls": false,
-          "pricing": {
-            "completion": "0.0004",
-            "input_cache_read": "0.000005",
-            "prompt": "0.00005",
-            "web_search": "0.01"
-          },
           "providerId": "azure",
           "reasoning": true,
-          "reasoningLevels": [
-            "minimal",
-            "low",
-            "medium",
-            "high"
-          ],
-          "reasoningOutput": "omit",
-          "stability": "stable",
           "streaming": true,
           "structured_outputs": true,
-          "supportsResponsesApi": true,
           "tools": true,
-          "vision": true,
-          "web_search": true
+          "vision": true
         },
         {
-          "cancellation": false,
           "contextSize": 400000,
           "json_output": true,
           "modelName": "gpt-5-nano",
           "parallelToolCalls": false,
-          "pricing": {
-            "completion": "0.0004",
-            "input_cache_read": "0.000005",
-            "prompt": "0.00005",
-            "web_search": "0.01"
-          },
           "providerId": "openai",
           "reasoning": true,
-          "reasoningLevels": [
-            "minimal",
-            "low",
-            "medium",
-            "high"
-          ],
-          "reasoningOutput": "omit",
-          "stability": "stable",
           "streaming": true,
           "structured_outputs": true,
-          "supportsBatch": true,
-          "supportsResponsesApi": true,
           "tools": true,
-          "vision": true,
-          "web_search": true
+          "vision": true
         }
       ],
       "reasoning_levels": [
@@ -1874,11 +921,7 @@
         "response_format",
         "tools",
         "tool_choice"
-      ],
-      "top_provider": {
-        "is_moderated": true
-      },
-      "web_search": true
+      ]
     },
     {
       "architecture": {
@@ -1892,36 +935,12 @@
         "tokenizer": "GPT"
       },
       "context_length": 400000,
-      "created": 1754524800,
       "deactivated_at": "2026-12-10T00:00:00Z",
-      "description": "Premium GPT-5 tier with extended output limits and advanced reasoning for complex tasks.",
       "family": "openai",
       "free": false,
       "id": "gpt-5-pro",
       "kind": "chat",
       "name": "GPT-5 Pro",
-      "price_summary": {
-        "basis": "single_provider",
-        "prices": [
-          {
-            "component": "input",
-            "price": "15",
-            "unit": "1m_tokens"
-          },
-          {
-            "component": "output",
-            "price": "120",
-            "unit": "1m_tokens"
-          },
-          {
-            "component": "web_search",
-            "price": "0.01",
-            "unit": "search"
-          }
-        ],
-        "provider_count": 2,
-        "status": "priced"
-      },
       "pricing": {
         "completion": "0.00012",
         "prompt": "0.000015",
@@ -1929,57 +948,30 @@
       },
       "providers": [
         {
-          "cancellation": false,
           "contextSize": 400000,
           "json_output": true,
           "modelName": "gpt-5-pro",
           "parallelToolCalls": false,
-          "pricing": {
-            "completion": "0.12",
-            "prompt": "0.015",
-            "web_search": "0.01"
-          },
           "providerId": "azure",
           "reasoning": true,
-          "reasoningLevels": [
-            "high"
-          ],
-          "reasoningOutput": "omit",
           "responsesOnly": true,
-          "stability": "stable",
           "streaming": false,
           "structured_outputs": true,
-          "supportsResponsesApi": true,
           "tools": true,
-          "vision": true,
-          "web_search": true
+          "vision": true
         },
         {
-          "cancellation": false,
           "contextSize": 400000,
           "json_output": true,
           "modelName": "gpt-5-pro",
           "parallelToolCalls": false,
-          "pricing": {
-            "completion": "0.12",
-            "prompt": "0.015",
-            "web_search": "0.01"
-          },
           "providerId": "openai",
           "reasoning": true,
-          "reasoningLevels": [
-            "high"
-          ],
-          "reasoningOutput": "omit",
           "responsesOnly": true,
-          "stability": "stable",
           "streaming": true,
           "structured_outputs": true,
-          "supportsBatch": true,
-          "supportsResponsesApi": true,
           "tools": true,
-          "vision": true,
-          "web_search": true
+          "vision": true
         }
       ],
       "reasoning_levels": [
@@ -2000,11 +992,7 @@
         "tools",
         "tool_choice",
         "reasoning"
-      ],
-      "top_provider": {
-        "is_moderated": true
-      },
-      "web_search": true
+      ]
     },
     {
       "architecture": {
@@ -2018,57 +1006,11 @@
         "tokenizer": "GPT"
       },
       "context_length": 1050000,
-      "created": 1783555200,
-      "default_reasoning_level": "medium",
-      "description": "Frontier GPT-5.6 model for complex professional work, coding, and agentic workflows",
       "family": "gpt-sol",
       "free": false,
       "id": "gpt-5.6-sol",
       "kind": "chat",
       "name": "GPT-5.6 Sol",
-      "price_summary": {
-        "basis": "lowest_provider",
-        "prices": [
-          {
-            "component": "input",
-            "list_price": "4",
-            "max_price": "4",
-            "price": "3",
-            "unit": "1m_tokens"
-          },
-          {
-            "component": "output",
-            "list_price": "20",
-            "max_price": "20",
-            "price": "15",
-            "unit": "1m_tokens"
-          },
-          {
-            "component": "cache_read",
-            "list_price": "0.5",
-            "max_price": "0.5",
-            "price": "0.375",
-            "unit": "1m_tokens"
-          },
-          {
-            "component": "cache_write_5m",
-            "list_price": "5",
-            "max_price": "5",
-            "price": "3.75",
-            "unit": "1m_tokens"
-          },
-          {
-            "component": "web_search",
-            "list_price": "0.01",
-            "max_price": "0.014",
-            "price": "0.0075",
-            "unit": "search"
-          }
-        ],
-        "provider_count": 3,
-        "status": "priced",
-        "tiered": true
-      },
       "pricing": {
         "completion": "0.00002",
         "input_cache_read": "0.0000004",
@@ -2078,150 +1020,42 @@
       },
       "providers": [
         {
-          "cancellation": false,
           "contextSize": 1050000,
-          "defaultReasoningLevel": "medium",
           "json_output": true,
           "modelName": "gpt-5.6-sol",
           "parallelToolCalls": false,
-          "pricing": {
-            "completion": "0.02",
-            "input_cache_read": "0.0004",
-            "input_cache_write": "0.005",
-            "prompt": "0.004",
-            "tiers": [
-              {
-                "completion": "0.02",
-                "input_cache_read": "0.0004",
-                "name": "Short Context",
-                "prompt": "0.004",
-                "up_to_tokens": 272000
-              },
-              {
-                "completion": "0.03",
-                "input_cache_read": "0.0008",
-                "name": "Long Context",
-                "prompt": "0.008",
-                "up_to_tokens": 1050000
-              }
-            ],
-            "web_search": "0.014"
-          },
           "providerId": "azure",
           "reasoning": true,
-          "reasoningLevels": [
-            "none",
-            "low",
-            "medium",
-            "high",
-            "xhigh",
-            "max"
-          ],
           "responsesOnly": true,
-          "stability": "stable",
           "streaming": true,
           "structured_outputs": true,
-          "supportsResponsesApi": true,
           "tools": true,
-          "vision": true,
-          "web_search": true
+          "vision": true
         },
         {
-          "cancellation": false,
           "contextSize": 1050000,
-          "defaultReasoningLevel": "medium",
           "json_output": true,
           "modelName": "gpt-5.6-sol",
           "parallelToolCalls": false,
-          "pricing": {
-            "completion": "0.02",
-            "input_cache_read": "0.0004",
-            "input_cache_write": "0.005",
-            "prompt": "0.004",
-            "tiers": [
-              {
-                "completion": "0.02",
-                "input_cache_read": "0.0005",
-                "name": "Short context",
-                "prompt": "0.004",
-                "up_to_tokens": 272000
-              },
-              {
-                "completion": "0.03",
-                "input_cache_read": "0.0008",
-                "name": "Long Context",
-                "prompt": "0.008",
-                "up_to_tokens": 1050000
-              }
-            ],
-            "web_search": "0.01"
-          },
           "providerId": "openai",
           "reasoning": true,
-          "reasoningLevels": [
-            "none",
-            "low",
-            "medium",
-            "high",
-            "xhigh",
-            "max"
-          ],
           "responsesOnly": true,
-          "stability": "stable",
           "streaming": true,
           "structured_outputs": true,
-          "supportsBatch": true,
-          "supportsResponsesApi": true,
           "tools": true,
-          "vision": true,
-          "web_search": true
+          "vision": true
         },
         {
-          "cancellation": false,
           "contextSize": 1050000,
-          "defaultReasoningLevel": "medium",
-          "discount": "0.25",
           "json_output": true,
           "modelName": "pa/gpt-5.6-sol",
           "parallelToolCalls": false,
-          "pricing": {
-            "completion": "0.02",
-            "input_cache_read": "0.0005",
-            "input_cache_write": "0.005",
-            "prompt": "0.004",
-            "tiers": [
-              {
-                "completion": "0.02",
-                "input_cache_read": "0.0005",
-                "name": "Short ctx",
-                "prompt": "0.004",
-                "up_to_tokens": 275000
-              },
-              {
-                "completion": "0.03",
-                "input_cache_read": "0.0008",
-                "name": "Long ctx",
-                "prompt": "0.008",
-                "up_to_tokens": 1050000
-              }
-            ],
-            "web_search": "0.01"
-          },
           "providerId": "novita",
           "reasoning": true,
-          "reasoningLevels": [
-            "none",
-            "low",
-            "medium",
-            "xhigh",
-            "high"
-          ],
-          "stability": "stable",
           "streaming": true,
           "structured_outputs": true,
           "tools": true,
-          "vision": true,
-          "web_search": true
+          "vision": true
         }
       ],
       "reasoning_levels": [
@@ -2258,11 +1092,7 @@
         "logprobs",
         "top_logprobs",
         "n"
-      ],
-      "top_provider": {
-        "is_moderated": false
-      },
-      "web_search": true
+      ]
     },
     {
       "architecture": {
@@ -2276,35 +1106,11 @@
         "tokenizer": "GPT"
       },
       "context_length": 1000000,
-      "created": 1777507200,
-      "description": "grok-4.3 provided by xai, azure",
       "family": "xai",
       "free": false,
       "id": "grok-4.3",
       "kind": "chat",
       "name": "Grok 4.3",
-      "price_summary": {
-        "basis": "single_provider",
-        "prices": [
-          {
-            "component": "input",
-            "price": "1.25",
-            "unit": "1m_tokens"
-          },
-          {
-            "component": "output",
-            "price": "2.5",
-            "unit": "1m_tokens"
-          },
-          {
-            "component": "cache_read",
-            "price": "0.2",
-            "unit": "1m_tokens"
-          }
-        ],
-        "provider_count": 2,
-        "status": "priced"
-      },
       "pricing": {
         "completion": "0.0000025",
         "input_cache_read": "0.0000002",
@@ -2312,56 +1118,28 @@
       },
       "providers": [
         {
-          "cancellation": false,
           "contextSize": 1000000,
           "json_output": true,
           "modelName": "grok-4.3",
           "parallelToolCalls": false,
-          "pricing": {
-            "completion": "0.0025",
-            "input_cache_read": "0.0002",
-            "prompt": "0.00125"
-          },
           "providerId": "azure",
           "reasoning": true,
-          "reasoningLevels": [
-            "none",
-            "low",
-            "medium",
-            "high"
-          ],
-          "stability": "stable",
           "streaming": true,
           "structured_outputs": true,
           "tools": true,
-          "vision": true,
-          "web_search": false
+          "vision": true
         },
         {
-          "cancellation": false,
           "contextSize": 1000000,
           "json_output": true,
           "modelName": "grok-4.3",
           "parallelToolCalls": false,
-          "pricing": {
-            "completion": "0.0025",
-            "input_cache_read": "0.0002",
-            "prompt": "0.00125"
-          },
           "providerId": "xai",
           "reasoning": true,
-          "reasoningLevels": [
-            "none",
-            "low",
-            "medium",
-            "high"
-          ],
-          "stability": "stable",
           "streaming": true,
           "structured_outputs": true,
           "tools": true,
-          "vision": true,
-          "web_search": false
+          "vision": true
         }
       ],
       "reasoning_levels": [
@@ -2379,11 +1157,7 @@
         "tools",
         "tool_choice",
         "reasoning_effort"
-      ],
-      "top_provider": {
-        "is_moderated": true
-      },
-      "web_search": false
+      ]
     },
     {
       "architecture": {
@@ -2397,35 +1171,11 @@
         "tokenizer": "GPT"
       },
       "context_length": 262144,
-      "created": 1756684800,
-      "description": "kimi-k2.5 provided by moonshot, canopywave, embercloud, togetherai, cloudflare",
       "family": "moonshot",
       "free": false,
       "id": "kimi-k2.5",
       "kind": "chat",
       "name": "Kimi K2.5",
-      "price_summary": {
-        "basis": "single_provider",
-        "prices": [
-          {
-            "component": "input",
-            "price": "0.35625",
-            "unit": "1m_tokens"
-          },
-          {
-            "component": "output",
-            "price": "1.98",
-            "unit": "1m_tokens"
-          },
-          {
-            "component": "cache_read",
-            "price": "0.225",
-            "unit": "1m_tokens"
-          }
-        ],
-        "provider_count": 1,
-        "status": "priced"
-      },
       "pricing": {
         "completion": "0.00000198",
         "input_cache_read": "0.000000225",
@@ -2433,24 +1183,16 @@
       },
       "providers": [
         {
-          "cancellation": false,
           "contextSize": 262144,
           "json_output": true,
           "modelName": "moonshotai/kimi-k2.5",
           "parallelToolCalls": false,
-          "pricing": {
-            "completion": "0.00198",
-            "input_cache_read": "0.000225",
-            "prompt": "0.00035625"
-          },
           "providerId": "embercloud",
           "reasoning": false,
-          "stability": "stable",
           "streaming": true,
           "structured_outputs": false,
           "tools": true,
-          "vision": false,
-          "web_search": false
+          "vision": false
         }
       ],
       "reasoning_levels": [],
@@ -2460,11 +1202,7 @@
         "response_format",
         "tools",
         "tool_choice"
-      ],
-      "top_provider": {
-        "is_moderated": true
-      },
-      "web_search": false
+      ]
     },
     {
       "architecture": {
@@ -2477,53 +1215,27 @@
         "tokenizer": "GPT"
       },
       "context_length": 131072,
-      "created": 1733443200,
-      "description": "llama-3.3-70b-instruct provided by nebius, novita",
       "family": "meta",
       "free": false,
       "id": "llama-3.3-70b-instruct",
       "kind": "chat",
       "name": "Llama 3.3 70B Instruct",
-      "price_summary": {
-        "basis": "single_provider",
-        "prices": [
-          {
-            "component": "input",
-            "price": "0.135",
-            "unit": "1m_tokens"
-          },
-          {
-            "component": "output",
-            "price": "0.40000000000000003",
-            "unit": "1m_tokens"
-          }
-        ],
-        "provider_count": 1,
-        "status": "priced"
-      },
       "pricing": {
         "completion": "0.0000004",
         "prompt": "0.000000135"
       },
       "providers": [
         {
-          "cancellation": false,
           "contextSize": 131072,
           "json_output": false,
           "modelName": "meta-llama/llama-3.3-70b-instruct",
           "parallelToolCalls": false,
-          "pricing": {
-            "completion": "0.00040000000000000003",
-            "prompt": "0.000135"
-          },
           "providerId": "novita",
           "reasoning": false,
-          "stability": "stable",
           "streaming": true,
           "structured_outputs": false,
           "tools": true,
-          "vision": false,
-          "web_search": false
+          "vision": false
         }
       ],
       "reasoning_levels": [],
@@ -2537,11 +1249,7 @@
         "response_format",
         "tools",
         "tool_choice"
-      ],
-      "top_provider": {
-        "is_moderated": true
-      },
-      "web_search": false
+      ]
     },
     {
       "architecture": {
@@ -2555,53 +1263,27 @@
         "tokenizer": "GPT"
       },
       "context_length": 262144,
-      "created": 1764547200,
-      "description": "ministral-8b-2512 provided by mistral",
       "family": "mistral",
       "free": false,
       "id": "ministral-8b-2512",
       "kind": "chat",
       "name": "Ministral 8B",
-      "price_summary": {
-        "basis": "single_provider",
-        "prices": [
-          {
-            "component": "input",
-            "price": "0.15",
-            "unit": "1m_tokens"
-          },
-          {
-            "component": "output",
-            "price": "0.15",
-            "unit": "1m_tokens"
-          }
-        ],
-        "provider_count": 1,
-        "status": "priced"
-      },
       "pricing": {
         "completion": "0.00000015",
         "prompt": "0.00000015"
       },
       "providers": [
         {
-          "cancellation": false,
           "contextSize": 262144,
           "json_output": true,
           "modelName": "ministral-8b-2512",
           "parallelToolCalls": false,
-          "pricing": {
-            "completion": "0.00015",
-            "prompt": "0.00015"
-          },
           "providerId": "mistral",
           "reasoning": false,
-          "stability": "stable",
           "streaming": true,
           "structured_outputs": true,
           "tools": true,
-          "vision": true,
-          "web_search": false
+          "vision": true
         }
       ],
       "reasoning_levels": [],
@@ -2615,11 +1297,7 @@
         "response_format",
         "tools",
         "tool_choice"
-      ],
-      "top_provider": {
-        "is_moderated": true
-      },
-      "web_search": false
+      ]
     },
     {
       "architecture": {
@@ -2635,44 +1313,11 @@
         "tokenizer": "GPT"
       },
       "context_length": 1000000,
-      "created": 1789603200,
-      "description": "qwen3.8-omni-flash provided by alibaba",
       "family": "qwen",
       "free": false,
       "id": "qwen/qwen3.8-omni-flash",
       "kind": "chat",
       "name": "Qwen 3.8 Omni Flash",
-      "price_summary": {
-        "basis": "single_provider",
-        "prices": [
-          {
-            "component": "input",
-            "list_price": "0.43",
-            "price": "0.3655",
-            "unit": "1m_tokens"
-          },
-          {
-            "component": "output",
-            "list_price": "1.66",
-            "price": "1.411",
-            "unit": "1m_tokens"
-          },
-          {
-            "component": "image_input",
-            "list_price": "0.78",
-            "price": "0.663",
-            "unit": "1m_tokens"
-          },
-          {
-            "component": "audio_input",
-            "list_price": "3.81",
-            "price": "3.2385",
-            "unit": "1m_tokens"
-          }
-        ],
-        "provider_count": 1,
-        "status": "priced"
-      },
       "pricing": {
         "audio_input": "0.00000381",
         "completion": "0.00000166",
@@ -2682,27 +1327,17 @@
       "providers": [
         {
           "audio_input": true,
-          "cancellation": false,
           "contextSize": 1000000,
-          "discount": "0.15",
           "json_output": true,
           "modelName": "qwen3.8-omni-flash",
           "parallelToolCalls": false,
-          "pricing": {
-            "audio_input": "0.00381",
-            "completion": "0.00166",
-            "image": "0.00078",
-            "prompt": "0.00043"
-          },
           "providerId": "alibaba",
           "reasoning": true,
-          "stability": "stable",
           "streaming": true,
           "structured_outputs": true,
           "tools": true,
           "video_input": true,
-          "vision": true,
-          "web_search": true
+          "vision": true
         }
       ],
       "reasoning_levels": [],
@@ -2717,11 +1352,7 @@
         "tool_choice",
         "logprobs",
         "top_logprobs"
-      ],
-      "top_provider": {
-        "is_moderated": true
-      },
-      "web_search": true
+      ]
     },
     {
       "architecture": {
@@ -2734,79 +1365,11 @@
         ],
         "tokenizer": ""
       },
-      "created": 0,
-      "description": "Image generation model by Azure",
       "family": "image",
       "free": false,
       "id": "gpt-image-2.5-flare",
-      "image": {
-        "max_input_image_bytes": 52428800,
-        "max_input_images": 16,
-        "supported_formats": [
-          "png",
-          "jpeg"
-        ],
-        "supported_sizes": [
-          "1024x1024",
-          "1536x1024",
-          "1024x1536",
-          "2048x2048",
-          "2048x1152",
-          "2560x1440",
-          "3840x2160",
-          "2160x3840",
-          "3840x1648",
-          "1312x800",
-          "800x1312",
-          "1248x832",
-          "1536x864",
-          "864x1536",
-          "1920x640",
-          "2880x960",
-          "3360x1120",
-          "1440x480",
-          "auto"
-        ]
-      },
       "kind": "image",
       "name": "GPT Image 2.5 Flare",
-      "price_summary": {
-        "basis": "single_provider",
-        "prices": [
-          {
-            "component": "input",
-            "price": "5",
-            "unit": "1m_tokens"
-          },
-          {
-            "component": "output",
-            "price": "0.22",
-            "unit": "image"
-          },
-          {
-            "component": "output",
-            "price": "30",
-            "unit": "1m_tokens"
-          },
-          {
-            "component": "cache_read",
-            "price": "1.25",
-            "unit": "1m_tokens"
-          },
-          {
-            "component": "image_input",
-            "price": "8",
-            "unit": "1m_tokens"
-          },
-          {
-            "component": "image_cache_read",
-            "price": "2",
-            "unit": "1m_tokens"
-          }
-        ],
-        "provider_count": 2,
-        "status": "priced"
-      },
       "pricing": {
         "completion": "0",
         "image": "0.000008",
@@ -2818,50 +1381,26 @@
       },
       "providers": [
         {
-          "cancellation": false,
           "json_output": false,
           "modelName": "gpt-image-2.5-flare",
           "parallelToolCalls": false,
-          "pricing": {
-            "completion": "",
-            "image": "0.008",
-            "image_cache_read": "0.002",
-            "image_generation": "0.22",
-            "image_output": "0.03",
-            "input_cache_read": "0.00125",
-            "prompt": "0.005"
-          },
           "providerId": "azure",
           "reasoning": false,
-          "stability": "beta",
           "streaming": true,
           "structured_outputs": false,
           "tools": false,
-          "vision": true,
-          "web_search": false
+          "vision": true
         },
         {
-          "cancellation": false,
           "json_output": false,
           "modelName": "gpt-image-2.5-flare",
           "parallelToolCalls": false,
-          "pricing": {
-            "completion": "",
-            "image": "0.008",
-            "image_cache_read": "0.002",
-            "image_generation": "0.22",
-            "image_output": "0.03",
-            "input_cache_read": "0.00125",
-            "prompt": "0.005"
-          },
           "providerId": "computebase",
           "reasoning": false,
-          "stability": "beta",
           "streaming": true,
           "structured_outputs": false,
           "tools": false,
-          "vision": true,
-          "web_search": false
+          "vision": true
         }
       ],
       "reasoning_levels": [],
@@ -2879,11 +1418,7 @@
         "output_compression",
         "stream",
         "partial_images"
-      ],
-      "top_provider": {
-        "is_moderated": false
-      },
-      "web_search": false
+      ]
     },
     {
       "architecture": {
@@ -2895,17 +1430,11 @@
         ],
         "tokenizer": ""
       },
-      "created": 0,
-      "description": "Video generation model by Muapi",
       "family": "video",
       "free": false,
       "id": "ltx-2.3-t2v",
       "kind": "video",
       "name": "LTX 2.3 Text-to-Video",
-      "price_summary": {
-        "provider_count": 0,
-        "status": "quoted"
-      },
       "pricing": {
         "completion": "0",
         "prompt": "0",
@@ -2913,23 +1442,15 @@
       },
       "providers": [
         {
-          "cancellation": false,
           "json_output": false,
           "modelName": "ltx-2.3-t2v",
           "parallelToolCalls": false,
-          "pricing": {
-            "completion": "0",
-            "prompt": "0",
-            "video_output_per_second": "0.04"
-          },
           "providerId": "muapi",
           "reasoning": false,
-          "stability": "stable",
           "streaming": false,
           "structured_outputs": false,
           "tools": false,
-          "vision": false,
-          "web_search": false
+          "vision": false
         }
       ],
       "reasoning_levels": [],
@@ -2938,15 +1459,7 @@
         "prompt",
         "seconds",
         "size"
-      ],
-      "top_provider": {
-        "is_moderated": false
-      },
-      "video": {
-        "default_duration": 0,
-        "generation_type": "text-to-video"
-      },
-      "web_search": false
+      ]
     }
   ]
 }

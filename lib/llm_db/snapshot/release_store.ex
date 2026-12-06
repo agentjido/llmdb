@@ -320,12 +320,7 @@ defmodule LLMDB.Snapshot.ReleaseStore do
   end
 
   defp write_download(destination, content) when is_binary(content) do
-    destination
-    |> Path.dirname()
-    |> File.mkdir_p!()
-
-    File.write!(destination, content)
-    :ok
+    with :ok <- File.mkdir_p(Path.dirname(destination)), do: File.write(destination, content)
   end
 
   defp write_download(_destination, content) do

@@ -142,34 +142,26 @@ defmodule LLMDB.ReleaseAutomationTest do
   end
 
   test "metadata publication downloads and verifies the published history bundle" do
+    builder = "scripts/build_sqlite_catalog.sh"
+    script = File.read!(Path.join(".github/workflows", builder))
+
+    {check, _} = :binary.match(script, "mix llm_db.history.check\n")
+    {sync, _} = :binary.match(script, ~s(mix llm_db.history.sync --output-dir "$history_dir"))
+
+    {check_download, _} =
+      :binary.match(script, ~s(mix llm_db.history.check --output-dir "$history_dir"))
+
+    {export, _} = :binary.match(script, "mix llm_db.snapshot.sqlite ")
+
+    assert check < sync and sync < check_download and check_download < export
+    refute script =~ "--allow-missing"
+
     for path <- [@metadata_workflow_path, @integration_workflow_path] do
       workflow = File.read!(path)
-
       {publish, _} = :binary.match(workflow, "mix llm_db.history.rebuild --publish")
-      {check, _} = :binary.match(workflow, "mix llm_db.history.check\n")
-
-      {sync, _} =
-        :binary.match(
-          workflow,
-          ~s(mix llm_db.history.sync --output-dir "$RUNNER_TEMP/published-history")
-        )
-
-      {check_download, _} =
-        :binary.match(
-          workflow,
-          ~s(mix llm_db.history.check --output-dir "$RUNNER_TEMP/published-history")
-        )
-
-      assert publish < check
-      assert check < sync
-      assert sync < check_download
-      refute workflow =~ "mix llm_db.history.check --allow-missing"
-
-      {build_sqlite, _} = :binary.match(workflow, "scripts/build_sqlite_catalog.sh")
-      {upload_sqlite, _} = :binary.match(workflow, "name: catalog-sqlite\n")
-
-      assert check_download < build_sqlite
-      assert build_sqlite < upload_sqlite
+      {build, _} = :binary.match(workflow, "#{builder} --sync-history")
+      {upload, _} = :binary.match(workflow, "name: catalog-sqlite\n")
+      assert publish < build and build < upload
     end
   end
 

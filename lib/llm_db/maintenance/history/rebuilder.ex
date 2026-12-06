@@ -28,7 +28,7 @@ defmodule LLMDB.Maintenance.History.Rebuilder do
     observations =
       opts
       |> Keyword.get(:observations, [])
-      |> Enum.map(&stringify_observation/1)
+      |> Enum.map(&Diff.stringify_keys/1)
 
     snapshot_loader = Keyword.fetch!(opts, :snapshot_loader)
     output_dir = output_dir(opts)
@@ -216,7 +216,7 @@ defmodule LLMDB.Maintenance.History.Rebuilder do
       |> Enum.reduce_while(initial, fn {observation, observation_idx}, acc ->
         case snapshot_loader.(observation["snapshot_id"]) do
           {:ok, snapshot} ->
-            current_models = flatten_snapshot_models(snapshot)
+            current_models = Diff.snapshot_models(snapshot)
 
             {events, current_lineage_by_key} =
               case acc.has_previous do
@@ -424,32 +424,6 @@ defmodule LLMDB.Maintenance.History.Rebuilder do
     })
   end
 
-  defp flatten_snapshot_models(%{"providers" => providers}) when is_map(providers) do
-    providers
-    |> Enum.sort_by(fn {provider_id, _provider} -> to_string(provider_id) end)
-    |> Enum.reduce(%{}, fn {provider_id, provider}, acc ->
-      provider_id = provider["id"] || provider[:id] || to_string(provider_id)
-
-      provider
-      |> Map.get("models", provider[:models] || %{})
-      |> Enum.sort_by(fn {model_id, _model} -> to_string(model_id) end)
-      |> Enum.reduce(acc, fn {model_id, model}, inner_acc ->
-        model_id = to_string(model_id)
-
-        normalized =
-          model
-          |> stringify_map()
-          |> Map.put_new("id", model_id)
-          |> Map.put_new("provider", provider_id)
-          |> Diff.normalize()
-
-        Map.put(inner_acc, "#{provider_id}:#{model_id}", normalized)
-      end)
-    end)
-  end
-
-  defp flatten_snapshot_models(_), do: %{}
-
   defp load_lineage_overrides(output_dir) do
     path = Path.join(output_dir, @lineage_overrides_file)
 
@@ -519,7 +493,7 @@ defmodule LLMDB.Maintenance.History.Rebuilder do
            true <- managed_path?(latest_path, output_dir),
            {:ok, %{"snapshots" => existing_observations}} when is_list(existing_observations) <-
              read_json(index_path),
-           existing_observations <- Enum.map(existing_observations, &stringify_observation/1),
+           existing_observations <- Enum.map(existing_observations, &Diff.stringify_keys/1),
            true <- length(existing_observations) == observation_count,
            true <- Enum.take(observations, observation_count) == existing_observations,
            to_snapshot_id <-
@@ -771,33 +745,13 @@ defmodule LLMDB.Maintenance.History.Rebuilder do
     "#{observation["snapshot_id"]}:#{observation_key}:#{event_idx}"
   end
 
-  defp stringify_observation(observation) when is_map(observation), do: stringify_map(observation)
-
-  defp stringify_map(map) when is_map(map) do
-    map
-    |> Enum.map(fn {key, value} ->
-      {
-        to_string(key),
-        cond do
-          is_map(value) -> stringify_map(value)
-          is_list(value) -> Enum.map(value, &stringify_nested/1)
-          true -> value
-        end
-      }
-    end)
-    |> Map.new()
-  end
-
-  defp stringify_nested(value) when is_map(value), do: stringify_map(value)
-  defp stringify_nested(value), do: value
-
   defp validate_observations([]), do: {:error, :no_snapshots}
 
   defp validate_observations(observations) do
-    case Enum.find(observations, &(not is_binary(&1["snapshot_id"]))) do
-      nil -> :ok
-      invalid -> {:error, {:invalid_observation, invalid}}
-    end
+    Enum.reduce_while(observations, :ok, fn
+      %{"snapshot_id" => id}, :ok when is_binary(id) -> {:cont, :ok}
+      invalid, :ok -> {:halt, {:error, {:invalid_observation, invalid}}}
+    end)
   end
 
   defp prepare_output_dir(output_dir) do

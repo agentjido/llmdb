@@ -120,6 +120,17 @@ defmodule LLMDB.Snapshot.SQLiteTest do
     assert File.read!(output) == "prior artifact"
 
     File.write!(state_path, state)
+    index_path = Path.join(history, Snapshot.snapshot_index_filename())
+    index = File.read!(index_path)
+    [first, _latest] = Jason.decode!(index)["snapshots"]
+    Snapshot.write!(index_path, %{"snapshots" => [first, 42]})
+
+    assert {:error, {:history, :history_revision_index_mismatch}} =
+             SQLite.build(path, history, output)
+
+    assert File.read!(output) == "prior artifact"
+
+    File.write!(index_path, index)
     File.write!(Path.join(history, "events/2026.ndjson"), "\nnot-json\n", [:append])
 
     assert {:error, {:history, _}} = SQLite.build(path, history, output)

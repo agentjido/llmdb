@@ -130,18 +130,10 @@ jobs:
         if: steps.integrate.outputs.committed == 'true'
         run: mix llm_db.history.rebuild --publish
 
-      - name: Validate published history
+      - name: Verify published history and build the read-only SQLite catalog
         if: steps.integrate.outputs.committed == 'true'
         run: |
-          set -euo pipefail
-          mix llm_db.history.check
-          mix llm_db.history.sync --output-dir "$RUNNER_TEMP/published-history"
-          mix llm_db.history.check --output-dir "$RUNNER_TEMP/published-history"
-
-      - name: Build the read-only SQLite catalog
-        if: steps.integrate.outputs.committed == 'true'
-        run: |
-          bash .github/workflows/scripts/build_sqlite_catalog.sh \
+          bash .github/workflows/scripts/build_sqlite_catalog.sh --sync-history \
             priv/llm_db/snapshot.json "$RUNNER_TEMP/published-history" "$RUNNER_TEMP/catalog-sqlite"
 
       - name: Upload the SQLite catalog and manifest

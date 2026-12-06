@@ -12,43 +12,69 @@ defmodule LLMDB.History.Diff do
     introduced =
       current_keys
       |> MapSet.difference(previous_keys)
-      |> MapSet.to_list()
       |> Enum.sort()
       |> Enum.map(&%{type: "introduced", model_key: &1, changes: []})
 
     removed =
       previous_keys
       |> MapSet.difference(current_keys)
-      |> MapSet.to_list()
       |> Enum.sort()
       |> Enum.map(&%{type: "removed", model_key: &1, changes: []})
 
     changed =
       previous_keys
       |> MapSet.intersection(current_keys)
-      |> MapSet.to_list()
       |> Enum.sort()
-      |> Enum.reduce([], fn model_key, acc ->
-        changes =
-          deep_changes(
-            Map.fetch!(previous_models, model_key),
-            Map.fetch!(current_models, model_key),
-            []
-          )
+      |> Enum.flat_map(fn model_key ->
+        previous = Map.fetch!(previous_models, model_key)
+        current = Map.fetch!(current_models, model_key)
 
-        if changes == [] do
-          acc
-        else
-          [%{type: "changed", model_key: model_key, changes: changes} | acc]
+        case deep_changes(previous, current, []) do
+          [] -> []
+          changes -> [%{type: "changed", model_key: model_key, changes: changes}]
         end
       end)
-      |> Enum.reverse()
 
     introduced ++ removed ++ changed
   end
 
   @spec normalize(term()) :: term()
   def normalize(value), do: normalize_value(value, [])
+
+  def snapshot_models(%{"providers" => providers}) when is_map(providers) do
+    for {provider_key, provider} <- sort_ids(providers),
+        provider_id = provider["id"] || provider[:id] || to_string(provider_key),
+        {model_key, model} <-
+          provider |> Map.get("models", provider[:models] || %{}) |> sort_ids(),
+        model_id = to_string(model_key),
+        into: %{} do
+      model = model |> stringify_keys() |> model_with_identity(provider_id, model_id)
+      {"#{provider_id}:#{model_id}", normalize(model)}
+    end
+  end
+
+  def snapshot_models(_), do: %{}
+
+  defp sort_ids(entries), do: Enum.sort_by(entries, fn {id, _} -> to_string(id) end)
+
+  def model_with_identity(model, provider, id) do
+    model |> Map.put_new("id", id) |> Map.put_new("provider", provider)
+  end
+
+  def stringify_keys(map) when is_map(map) do
+    Map.new(map, fn {key, value} ->
+      value =
+        cond do
+          is_map(value) -> stringify_keys(value)
+          is_list(value) -> Enum.map(value, &stringify_keys/1)
+          true -> value
+        end
+
+      {to_string(key), value}
+    end)
+  end
+
+  def stringify_keys(value), do: value
 
   @spec snapshot_digest(%{optional(String.t()) => map()}) :: String.t()
   def snapshot_digest(models) when is_map(models) do
@@ -60,11 +86,9 @@ defmodule LLMDB.History.Diff do
   end
 
   defp normalize_value(value, path) when is_map(value) do
-    value
-    |> Enum.map(fn {key, nested} ->
+    Map.new(value, fn {key, nested} ->
       {key, normalize_value(nested, [to_string(key) | path])}
     end)
-    |> Map.new()
   end
 
   defp normalize_value(value, path) when is_list(value) do

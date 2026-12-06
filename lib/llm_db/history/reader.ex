@@ -43,6 +43,11 @@ defmodule LLMDB.History.Reader do
     end
   end
 
+  def observation_key(row) when is_map(row),
+    do: {row["snapshot_id"], row["source_commit"], row["captured_at"]}
+
+  def observation_key(_), do: nil
+
   defp read_snapshots(_dir, nil), do: {:ok, nil}
 
   defp read_snapshots(dir, _signature) do
@@ -199,8 +204,6 @@ defmodule LLMDB.History.Reader do
       do: :ok,
       else: {:error, :history_snapshot_event_count_mismatch}
   end
-
-  defp observation_key(row), do: {row["snapshot_id"], row["source_commit"], row["captured_at"]}
 
   defp verify_meta(meta, field, actual) do
     case Map.fetch(meta, field) do

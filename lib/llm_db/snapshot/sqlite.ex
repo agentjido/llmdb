@@ -2,6 +2,7 @@ defmodule LLMDB.Snapshot.SQLite do
   @moduledoc false
 
   alias LLMDB.{Loader, Snapshot}
+  alias LLMDB.History.Reader
   alias LLMDB.Snapshot.SQLite.History
 
   @schema_version 1
@@ -205,7 +206,7 @@ defmodule LLMDB.Snapshot.SQLite do
 
       insert(file, "events", [
         event["event_id"],
-        Map.fetch!(history.event_revisions, History.revision_key(event)),
+        Map.fetch!(history.event_revisions, Reader.observation_key(event)),
         provider,
         model_id,
         event["lineage_key"],
