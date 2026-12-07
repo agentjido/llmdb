@@ -32,6 +32,7 @@ defmodule LLMDB.PackagedLookupTest do
   end
 
   setup do
+    original_lookup = Application.get_env(:llm_db, :catalog_lookup)
     original_policy = Application.get_env(:llm_db, :integrity_policy)
     original_snapshot_path = Application.get_env(:llm_db, :snapshot_path)
     original_skip = Application.get_env(:llm_db, :skip_packaged_load)
@@ -39,10 +40,12 @@ defmodule LLMDB.PackagedLookupTest do
     original_custom = Application.get_env(:llm_db, :custom)
 
     Store.clear!()
+    Application.put_env(:llm_db, :catalog_lookup, :indexed)
     Application.put_env(:llm_db, :skip_packaged_load, false)
     Application.delete_env(:llm_db, :snapshot_path)
 
     on_exit(fn ->
+      restore_env(:catalog_lookup, original_lookup)
       restore_env(:integrity_policy, original_policy)
       restore_env(:snapshot_path, original_snapshot_path)
       restore_env(:skip_packaged_load, original_skip)
@@ -59,30 +62,47 @@ defmodule LLMDB.PackagedLookupTest do
   } do
     if available? do
       Application.put_env(:llm_db, :integrity_policy, :strict)
-      assert {:error, :requires_catalog} = LLMDB.resolve_packaged_model("openai:gpt-4")
-      assert {:error, :requires_catalog} = LLMDB.resolve_packaged_provider(:openai)
+      assert {:ok, _} = LLMDB.model("openai:gpt-4")
+      assert {:ok, _} = LLMDB.provider(:openai)
+      assert LLMDB.snapshot()
+      Store.clear!()
 
       Application.put_env(:llm_db, :integrity_policy, :off)
 
       assert {:ok, %Model{provider: :openai, id: "gpt-4"} = exact} =
-               LLMDB.resolve_packaged_model("openai:gpt-4")
+               LLMDB.model("openai:gpt-4")
 
-      assert {:ok, ^exact} = LLMDB.resolve_packaged_model("openai:gpt-4-completions")
+      assert {:ok, ^exact} = LLMDB.model("openai:gpt-4-completions")
 
       assert {:error, {:not_found, :openai, "nonexistent-model-xyz"}} =
-               LLMDB.resolve_packaged_model("openai:nonexistent-model-xyz")
+               LLMDB.model("openai:nonexistent-model-xyz", request: true)
 
       assert {:error, {:not_found, :amazon_bedrock, "openai:nonexistent-model-xyz"}} =
-               LLMDB.resolve_packaged_model("openai:nonexistent-model-xyz@amazon.bedrock")
+               LLMDB.model("openai:nonexistent-model-xyz@amazon.bedrock", request: true)
 
-      assert {:error, :unknown_provider} = LLMDB.resolve_packaged_model("unknown_provider:gpt-4")
-      assert {:error, :requires_catalog} = LLMDB.resolve_packaged_model("gpt-4")
+      assert {:error, :unknown_provider} = LLMDB.model("unknown_provider:gpt-4")
+      assert {:error, :not_found} = LLMDB.model("openai:nonexistent-model-xyz")
+      assert {:error, :not_found} = LLMDB.model(:unknown_provider, "gpt-4")
+      assert {:error, :invalid_format} = LLMDB.model("gpt-4")
 
-      assert {:ok, %Provider{id: :openai} = provider} = LLMDB.resolve_packaged_provider(:openai)
-      assert {:ok, ^provider} = LLMDB.resolve_packaged_provider("openai")
-      assert {:error, :not_found} = LLMDB.resolve_packaged_provider("unknown_provider")
+      assert {:ok, %Provider{id: :openai}} = LLMDB.provider(:openai)
+      assert {:error, :not_found} = LLMDB.provider(:unknown_provider)
 
+      routed_spec = "amazon_bedrock:global.anthropic.claude-opus-4-1-20250805-v1:0"
+
+      assert {:ok, %Model{provider_model_id: "global." <> _} = routed} =
+               LLMDB.model(routed_spec, request: true)
+
+      assert {:ok, canonical} = LLMDB.model(routed_spec)
       assert LLMDB.snapshot() == nil
+
+      Application.put_env(:llm_db, :integrity_policy, :strict)
+      assert {:ok, ^exact} = LLMDB.model("openai:gpt-4", request: true)
+      assert {:ok, ^routed} = LLMDB.model(routed_spec, request: true)
+      assert {:ok, ^canonical} = LLMDB.model(routed_spec)
+
+      assert {:error, {:not_found, :openai, "nonexistent-model-xyz"}} =
+               LLMDB.model("openai:nonexistent-model-xyz", request: true)
     end
   end
 
@@ -92,13 +112,17 @@ defmodule LLMDB.PackagedLookupTest do
     if available? do
       Application.put_env(:llm_db, :integrity_policy, :off)
       Application.put_env(:llm_db, :filter, %{allow: %{openai: ["gpt-4"]}})
-      assert {:error, :requires_catalog} = LLMDB.resolve_packaged_model("openai:gpt-4")
-      assert {:error, :requires_catalog} = LLMDB.resolve_packaged_provider(:openai)
+      assert {:ok, _} = LLMDB.model("openai:gpt-4")
+      assert {:ok, _} = LLMDB.provider(:openai)
+      assert LLMDB.snapshot()
+      Store.clear!()
 
       Application.delete_env(:llm_db, :filter)
       Application.put_env(:llm_db, :custom, %{local: [name: "Local", models: %{}]})
-      assert {:error, :requires_catalog} = LLMDB.resolve_packaged_model("openai:gpt-4")
-      assert {:error, :requires_catalog} = LLMDB.resolve_packaged_provider(:openai)
+      assert {:ok, _} = LLMDB.model("openai:gpt-4")
+      assert {:ok, _} = LLMDB.provider(:openai)
+      assert LLMDB.snapshot()
+      Store.clear!()
     end
   end
 
@@ -116,7 +140,8 @@ defmodule LLMDB.PackagedLookupTest do
 
         log =
           capture_log(fn ->
-            assert {:error, :requires_catalog} = LLMDB.resolve_packaged_model("openai:gpt-4")
+            assert {:ok, %Model{id: "gpt-4"}} = LLMDB.model("openai:gpt-4")
+            assert LLMDB.snapshot()
           end)
 
         assert log =~ "Packaged lookup index error"

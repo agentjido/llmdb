@@ -39,10 +39,10 @@ versioned `LLMDB.Snapshot` format.
 | --- | --- | --- |
 | ReqLLM availability | `LLMDB.Query.candidates/1` | `LLMDB.candidates/1` |
 | ReqLLM explicit model attributes | `LLMDB.Enrich.enrich_model/1` followed by `LLMDB.Model.new/1` | `LLMDB.Model.new_inline/1` |
-| ReqLLM evaluation diagnostics | `LLMDB.Catalog.ensure_loaded!/0` and the stored `base_models` list | `LLMDB.base_model_by_id/2` |
+| ReqLLM evaluation diagnostics | `LLMDB.Catalog.ensure_loaded!/0` and the stored `base_models` list | `LLMDB.model/3` with `match: :exact, catalog: :base` |
 | ReqLLM model support task | `LLMDB.Loader.load/1`, `models_by_key`, and `aliases_by_key` | `LLMDB.prepare_model_resolver/1` |
 | ReqLLM billing | `LLMDB.Pricing.components_for/2` | The existing function remains supported. ReqLLM applies the rates to usage. |
-| LLMCatalog model metadata endpoint | `LLMDB.snapshot/0`, `models_by_key`, and snapshot metadata | `LLMDB.loaded_model_by_id/2` |
+| LLMCatalog model metadata endpoint | `LLMDB.snapshot/0`, `models_by_key`, and snapshot metadata | `LLMDB.model/3` with `match: :exact, with_revision: true` |
 | LLMCatalog sitemap timestamps | `LLMDB.Store.snapshot/0` and source generation time | `LLMDB.loaded_catalog_revision/0` |
 | LLMCatalog artifact loading and history | `LLMDB.Snapshot.decode/1`, `LLMDB.load/1`, `LLMDB.History` reads, `LLMDB.History.Bundle` and `LLMDB.Snapshot.ReleaseStore` | The site uses the existing artifact readers, archive installer, and release download functions. |
 

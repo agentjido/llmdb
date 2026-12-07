@@ -28,9 +28,9 @@ Primary return shapes are:
 | `LLMDB.provider/1` | `{:ok, %LLMDB.Provider{}}` | `{:error, :not_found}` |
 | `LLMDB.models/0,1` | `[%LLMDB.Model{}]` | `[]` |
 | `LLMDB.model/1,2` | `{:ok, %LLMDB.Model{}}` | `{:error, reason}` |
-| `LLMDB.loaded_model_by_id/2` | `{:ok, %LLMDB.Model{}, %{snapshot_id: id, generated_at: timestamp}}` | `{:error, :not_found}` |
+| `LLMDB.model/3` with `match: :exact, with_revision: true` | `{:ok, %LLMDB.Model{}, %{snapshot_id: id, generated_at: timestamp}}` | `{:error, :not_found}` |
 | `LLMDB.loaded_catalog_revision/0` | `%{snapshot_id: id, generated_at: timestamp}` | `nil` |
-| `LLMDB.base_model_by_id/2` | `{:ok, %LLMDB.Model{}}` | `{:error, :not_found}` |
+| `LLMDB.model/3` with `match: :exact, catalog: :base` | `{:ok, %LLMDB.Model{}}` | `{:error, :not_found}` |
 | `LLMDB.prepare_model_resolver/1` | `{:ok, resolver}` | `{:error, reason}` |
 | `LLMDB.fetch_model/1,2` | `{:ok, %LLMDB.Model{}}` from LLMCatalog | `{:error, reason}` |
 | `LLMDB.select/0,1` | `{:ok, {provider, model_id}}` | `{:error, :no_match}` |
@@ -63,7 +63,7 @@ occur under more than one provider. Elixir returns `{:error, :ambiguous}` when b
 matches more than one provider. The npm package uses qualified model specs.
 
 `LLMDB.model/1,2` keeps the existing alias and provider route behavior.
-`LLMDB.loaded_model_by_id/2` reads the exact pair from the filtered, loaded
+`LLMDB.model/3` with `match: :exact, with_revision: true` reads the exact pair from the filtered, loaded
 catalog. It returns the model and its source revision from the same read.
 It accepts canonical IDs with slashes and colons. LLMCatalog HTTP v1 uses
 this exact identity. An alias alone is a miss at that endpoint.
@@ -82,7 +82,7 @@ Top-level `load/1` options take precedence over `runtime_overrides.filter`
 and `runtime_overrides.prefer`. Both forms take precedence over application
 configuration. A reload can widen the filter and restore offers from the
 same source. Custom providers and models participate in filtering and
-selection. `base_model_by_id/2` can find a filtered model for diagnostics.
+selection. `model/3` with `match: :exact, catalog: :base` can find a filtered model for diagnostics.
 
 `LLMDB.select/0,1` and `LLMDB.candidates/0,1` use provider preference and
 capability filters. Explicit metadata sorts put missing values last and

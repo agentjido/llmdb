@@ -140,10 +140,10 @@ defmodule LLMDB.Spec do
   end
 
   @doc false
-  def parse_model_query(input), do: parse_model_query(input, Catalog.snapshot())
+  def parse_model_query(input, opts \\ []), do: parse_model_query(input, opts, Catalog.snapshot())
 
-  defp parse_model_query(input, catalog) do
-    case parse_spec_with(input, [], &pin_provider(&1, catalog)) do
+  defp parse_model_query(input, opts, catalog) do
+    case parse_spec_with(input, opts, &pin_provider(&1, catalog)) do
       {:ok, {{provider, catalog}, model_id}} ->
         {:ok, {catalog, provider, model_id}}
 
@@ -484,7 +484,7 @@ defmodule LLMDB.Spec do
   # Private helpers
 
   defp resolve_qualified_spec(spec, catalog \\ Catalog.snapshot()) do
-    with {:ok, {catalog, provider, model_id}} <- parse_model_query(spec, catalog) do
+    with {:ok, {catalog, provider, model_id}} <- parse_model_query(spec, [], catalog) do
       Catalog.resolve_model(catalog, provider, model_id)
     end
   end

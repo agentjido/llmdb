@@ -289,6 +289,17 @@ defmodule LLMDB.Catalog do
     resolve_bare(snapshot(), model_id)
   end
 
+  def request_model(catalog, provider, id) do
+    case resolve_model(catalog, provider, id) do
+      {:ok, {^provider, routed_id, model}} ->
+        prefixes = Map.get(prefix_rules(catalog), provider, [])
+        {:ok, LLMDB.ModelResolver.route_model(model, routed_id, prefixes)}
+
+      {:error, :not_found} ->
+        {:error, {:not_found, provider, id}}
+    end
+  end
+
   @spec strip_prefix(atom(), String.t()) :: {String.t(), String.t() | nil}
   def strip_prefix(provider_id, model_id) when is_binary(model_id) do
     prefixes = Map.get(prefix_rules(snapshot() || %{}), provider_id, [])

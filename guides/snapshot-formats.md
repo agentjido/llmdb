@@ -42,15 +42,19 @@ node .github/workflows/scripts/build-lookup-index.mjs \
 
 The consumer build job checks this file. Release verification compares the
 published Hex snapshot and index with the files built from the release tag.
-Application owners can opt in to indexed lookup.
+Application owners can opt in to indexed lookup:
 
-`LLMDB.resolve_packaged_model/1,2` checks the index records and validates the
+```elixir
+config :llm_db, catalog_lookup: :indexed, compile_embed: false, integrity_policy: :off
+```
+
+`LLMDB.model/1,2` and `LLMDB.provider/1` use the index when eligible. Model
+lookup checks the index records and validates the
 selected model. A matching digest lets it reuse the provider pricing defaults
 and routing rules checked during compilation. A mismatch makes it validate the
 provider record from the index.
-It requires `integrity_policy: :off` and file mode. Consumers can use the normal
-lookup for full checksum verification, missing indexes, embedded catalogs,
-custom snapshot paths, and results that require the full catalog. The ordinary
+Indexed lookup requires `integrity_policy: :off` and file mode. LLMDB uses
+the full catalog when the configuration or lookup requires it. The ordinary
 JSON and NDJSON paths and `LLMDB.load/1` still work with the packaged data.
 
 ## Sparse encoding rules

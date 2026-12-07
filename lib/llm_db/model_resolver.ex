@@ -123,5 +123,16 @@ defmodule LLMDB.ModelResolver do
     end)
   end
 
+  def route_model(model, id, prefixes) do
+    case strip_prefix(id, prefixes) do
+      {_base, nil} ->
+        model
+
+      {_base, prefix} ->
+        {api_id, _rest} = strip_prefix(model.provider_model_id || id, prefixes)
+        %{model | provider_model_id: prefix <> api_id}
+    end
+  end
+
   defp field(map, key), do: Map.get(map, key) || Map.get(map, Atom.to_string(key))
 end

@@ -118,28 +118,32 @@ if [[ -f "$project_root/priv/llm_db/catalog-lookup.cdb" ]]; then
   test -f "$hex_package/priv/llm_db/catalog-lookup.cdb"
   (
     cd "$hex_file_consumer"
-    MIX_ENV=prod mix run -e '
-      {:error, :requires_catalog} = LLMDB.resolve_packaged_model("openai:gpt-4")
+    MIX_ENV=prod mix run --no-compile -e '
+      Application.put_env(:llm_db, :catalog_lookup, :indexed)
       Application.put_env(:llm_db, :integrity_policy, :off)
-      Application.put_env(:llm_db, :snapshot_path, "custom.json")
-      {:error, :requires_catalog} = LLMDB.resolve_packaged_model("openai:gpt-4-completions")
-      Application.delete_env(:llm_db, :snapshot_path)
-      {:ok, exact} = LLMDB.resolve_packaged_model("openai:gpt-4")
-      {:ok, alias_model} = LLMDB.resolve_packaged_model("openai:gpt-4-completions")
+      {:ok, exact} = LLMDB.model("openai:gpt-4")
+      {:ok, alias_model} = LLMDB.model("openai:gpt-4-completions")
       {:error, {:not_found, :openai, "gpt-4@logger"}} =
-        LLMDB.resolve_packaged_model("openai:gpt-4@logger")
-      {:error, :unknown_provider} = LLMDB.resolve_packaged_model("missing_provider:gpt-4")
+        LLMDB.model("openai:gpt-4@logger", request: true)
+      {:error, :unknown_provider} = LLMDB.model("missing_provider:gpt-4")
       true = exact == alias_model
       nil = LLMDB.snapshot()
       false = :code.is_loaded(LLMDB.Packaged)
       false = :code.is_loaded(LLMDB.Provider)
       false = :code.is_loaded(LLMDB.Snapshot)
       {:ok, %{__struct__: LLMDB.Provider, id: :openai}} =
-        LLMDB.resolve_packaged_provider(:openai)
-      {:error, :not_found} = LLMDB.resolve_packaged_provider("missing_provider")
+        LLMDB.provider(:openai)
+      {:error, :not_found} = LLMDB.provider(:missing_provider)
       nil = LLMDB.snapshot()
+      path = Application.app_dir(:llm_db, "priv/llm_db/snapshot.json")
+      Application.put_env(:llm_db, :snapshot_path, path)
+      {:ok, ^exact} = LLMDB.model("openai:gpt-4")
+      %{meta: _} = LLMDB.snapshot()
+      Application.delete_env(:llm_db, :snapshot_path)
+      :ok = LLMDB.Store.clear!()
       Application.put_env(:llm_db, :integrity_policy, :strict)
       {:ok, ^exact} = LLMDB.model("openai:gpt-4")
+      %{meta: _} = LLMDB.snapshot()
     '
 
     # A valid index record checksum cannot stand in for a matching provider digest.
@@ -160,8 +164,10 @@ if [[ -f "$project_root/priv/llm_db/catalog-lookup.cdb" ]]; then
       try do
         File.write!(path, :binary.replace(original, entry.(provider), entry.(altered)))
         {:ok, ^altered} = LLMDB.CDB.with_open(path, &LLMDB.CDB.get(&1, key))
+        Application.put_env(:llm_db, :catalog_lookup, :indexed)
         Application.put_env(:llm_db, :integrity_policy, :off)
-        {:error, :requires_catalog} = LLMDB.resolve_packaged_model("openai:gpt-4")
+        {:ok, %{id: "gpt-4"}} = LLMDB.model("openai:gpt-4")
+        %{meta: _} = LLMDB.snapshot()
       after
         File.write!(path, original)
       end
@@ -187,11 +193,11 @@ if [[ -f "$project_root/priv/llm_db/catalog-lookup.cdb" ]]; then
 
       try do
         File.write!(path, changed)
+        Application.put_env(:llm_db, :catalog_lookup, :indexed)
         Application.put_env(:llm_db, :integrity_policy, :off)
-        {:ok, %{id: "gpt-4"}} = LLMDB.resolve_packaged_model("openai:gpt-4")
+        {:ok, %{id: "gpt-4"}} = LLMDB.model("openai:gpt-4")
         nil = LLMDB.snapshot()
         Application.put_env(:llm_db, :integrity_policy, :strict)
-        {:error, :requires_catalog} = LLMDB.resolve_packaged_model("openai:gpt-4")
         {:error, {:snapshot_id_mismatch, _}} = LLMDB.load()
       after
         File.write!(path, original)

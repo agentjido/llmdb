@@ -17,25 +17,29 @@ defmodule LLMDB.CatalogIdentityTest do
              Snapshot.read(@fixture)
 
     assert LLMDB.loaded_catalog_revision() == nil
-    assert {:error, :not_found} = LLMDB.loaded_model_by_id(:openai, "gateway/model:beta")
+
+    assert {:error, :not_found} =
+             LLMDB.model(:openai, "gateway/model:beta", match: :exact, with_revision: true)
+
     assert {:ok, _} = LLMDB.load(snapshot_source: @source)
 
     assert %{snapshot_id: ^snapshot_id, generated_at: ^generated_at} =
              revision = LLMDB.loaded_catalog_revision()
 
     assert {:ok, %Model{id: "gateway/model:beta", provider_model_id: "upstream-model:v1"} = model,
-            ^revision} = LLMDB.loaded_model_by_id(:openai, "gateway/model:beta")
+            ^revision} =
+             LLMDB.model(:openai, "gateway/model:beta", match: :exact, with_revision: true)
 
     assert {:ok, ^model} = LLMDB.model("openai:gateway/model:beta")
     assert {:ok, ^model} = LLMDB.model("gateway/model:beta@openai")
     assert {:ok, ^model} = LLMDB.model({"openai", "gateway/latest:beta"})
 
     for id <- ["gateway/latest:beta", "legacy-wire-key", "upstream-model:v1"] do
-      assert {:error, :not_found} = LLMDB.loaded_model_by_id(:openai, id)
+      assert {:error, :not_found} = LLMDB.model(:openai, id, match: :exact, with_revision: true)
     end
 
     assert {:ok, %Model{id: "gpt-4-deprecated"}, ^revision} =
-             LLMDB.loaded_model_by_id(:openai, "gpt-4-deprecated")
+             LLMDB.model(:openai, "gpt-4-deprecated", match: :exact, with_revision: true)
 
     assert {:ok, %Model{id: "gpt-4-demo", pricing: %{components: [_ | _]}}} =
              LLMDB.model("openai:gpt-4-deprecated")
@@ -58,10 +62,12 @@ defmodule LLMDB.CatalogIdentityTest do
     assert catalog.prefer == [:anthropic, :openai]
     assert [%Model{id: "gpt-4-demo"}] = LLMDB.models(:openai)
     assert [%Model{id: "shared"}] = LLMDB.models(:anthropic)
-    assert {:error, :not_found} = LLMDB.loaded_model_by_id(:openai, "gpt-4-deprecated")
+
+    assert {:error, :not_found} =
+             LLMDB.model(:openai, "gpt-4-deprecated", match: :exact, with_revision: true)
 
     assert {:ok, %Model{id: "gpt-4-deprecated"}} =
-             LLMDB.base_model_by_id(:openai, "gpt-4-deprecated")
+             LLMDB.model(:openai, "gpt-4-deprecated", match: :exact, catalog: :base)
 
     assert {:ok, catalog} =
              LLMDB.load(
@@ -77,10 +83,10 @@ defmodule LLMDB.CatalogIdentityTest do
     assert [] = LLMDB.models(:anthropic)
 
     assert {:ok, %Model{id: "gpt-4-deprecated"}, _} =
-             LLMDB.loaded_model_by_id(:openai, "gpt-4-deprecated")
+             LLMDB.model(:openai, "gpt-4-deprecated", match: :exact, with_revision: true)
 
     assert {:ok, %Model{id: "local", capabilities: %{chat: true}}, _} =
-             LLMDB.loaded_model_by_id(:openai, "local")
+             LLMDB.model(:openai, "local", match: :exact, with_revision: true)
   end
 
   test "prepares a resolver with alias precedence without changing the loaded catalog" do
@@ -88,7 +94,9 @@ defmodule LLMDB.CatalogIdentityTest do
     assert {:ok, resolver} = LLMDB.prepare_model_resolver(snapshot_source: @source)
     assert {:ok, %Model{id: "gpt-4-demo"}} = resolver.("openai:gpt-4-deprecated")
     assert {:error, :unknown_model} = resolver.("anthropic:missing")
-    assert {:error, :not_found} = LLMDB.loaded_model_by_id(:openai, "gpt-4-demo")
+
+    assert {:error, :not_found} =
+             LLMDB.model(:openai, "gpt-4-demo", match: :exact, with_revision: true)
 
     assert {:ok, %Model{family: "gpt-4o", provider_model_id: "gpt-4o-mini"}} =
              Model.new_inline(%{provider: :openai, id: "gpt-4o-mini"})

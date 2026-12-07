@@ -11,6 +11,8 @@ defmodule LLMDB.PackagedLookup do
   @snapshot_filename "snapshot.json"
   @embedded? Application.compile_env(:llm_db, :compile_embed, false)
 
+  def enabled?, do: Application.get_env(:llm_db, :catalog_lookup) == :indexed
+
   def resolve(spec, opts) do
     with :ok <- check_gates() do
       with_verified_index(fn db, directory ->
@@ -19,7 +21,7 @@ defmodule LLMDB.PackagedLookup do
             if Catalog.provider_inherits_offers?(provider) do
               {:error, :requires_catalog}
             else
-              read_model(db, directory, provider, id)
+              read_model(db, directory, provider, id, Keyword.get(opts, :request, false))
             end
 
           {:error, :unknown_provider} ->
@@ -135,7 +137,7 @@ defmodule LLMDB.PackagedLookup do
 
   defp verify_atom_provider(_spec, _provider), do: :ok
 
-  defp read_model(db, directory, provider, id) do
+  defp read_model(db, directory, provider, id, request?) do
     name = Atom.to_string(provider)
     snapshot_path = Path.join(directory, @snapshot_filename)
 
@@ -144,7 +146,7 @@ defmodule LLMDB.PackagedLookup do
         with {:ok, details} <- provider_details(name, provider, provider_json),
              {:ok, snapshot} <- :file.open(snapshot_path, [:read, :raw, :binary]) do
           try do
-            resolve_row(db, snapshot, provider, id, details)
+            resolve_row(db, snapshot, provider, id, details, request?)
           after
             :file.close(snapshot)
           end
@@ -204,7 +206,7 @@ defmodule LLMDB.PackagedLookup do
     end
   end
 
-  defp resolve_row(db, snapshot, provider, id, {prefixes, defaults}) do
+  defp resolve_row(db, snapshot, provider, id, {prefixes, defaults}, request?) do
     name = Atom.to_string(provider)
 
     lookup = fn lookup_id, mode ->
@@ -214,8 +216,14 @@ defmodule LLMDB.PackagedLookup do
     case ModelResolver.resolve_model(id, prefixes, lookup) do
       {:ok, {^provider, routed_id, raw_model}} ->
         case Loader.decode_indexed_model(%{raw_model | "provider" => provider}, defaults) do
-          {:ok, model} -> {:ok, route_model(model, routed_id, prefixes)}
-          {:error, _reason} -> throw({__MODULE__, :invalid_index})
+          {:ok, model} when request? ->
+            {:ok, ModelResolver.route_model(model, routed_id, prefixes)}
+
+          {:ok, model} ->
+            {:ok, model}
+
+          {:error, _reason} ->
+            throw({__MODULE__, :invalid_index})
         end
 
       {:error, :not_found} ->
@@ -277,15 +285,4 @@ defmodule LLMDB.PackagedLookup do
   end
 
   defp json(value), do: Jason.decode(value, strings: :copy)
-
-  defp route_model(model, id, prefixes) do
-    case ModelResolver.strip_prefix(id, prefixes) do
-      {_base, nil} ->
-        model
-
-      {_base, prefix} ->
-        {api_id, _rest} = ModelResolver.strip_prefix(model.provider_model_id || id, prefixes)
-        %{model | provider_model_id: prefix <> api_id}
-    end
-  end
 end

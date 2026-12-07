@@ -38,7 +38,7 @@ defmodule LLMDB do
   - `models/1` - Get all models for a provider
   - `model/1` - Resolve a colon, @, or tuple model spec
   - `model/2` - Get a specific model by provider and ID
-  - `loaded_model_by_id/2` - Get a canonical model and its source revision
+  - `model/3` - Get a canonical model with optional source revision
 
   ## Selection and Policy
 
@@ -215,7 +215,15 @@ defmodule LLMDB do
       {:ok, provider} = LLMDB.provider(:openai)
   """
   @spec provider(provider()) :: {:ok, Provider.t()} | {:error, term()}
-  defdelegate provider(provider), to: Store
+  def provider(provider) when is_atom(provider) do
+    with true <- LLMDB.PackagedLookup.enabled?(),
+         {:error, :requires_catalog} <- LLMDB.PackagedLookup.resolve_provider(provider) do
+      Store.provider(provider)
+    else
+      false -> Store.provider(provider)
+      result -> result
+    end
+  end
 
   # Models
 
@@ -289,52 +297,12 @@ defmodule LLMDB do
   def model(spec) when is_binary(spec), do: read_model(spec)
 
   @doc """
-  Resolves a qualified request model directly from the packaged lookup index.
-
-  Accepts a `"provider:model"` or `"model@provider"` specification or a
-  `{provider, model_id}` tuple. Pass `format: :colon` or `format: :at` to
-  disambiguate a specification that uses both separators. This offline lookup
-  includes effective pricing and preserves the provider's request prefix.
-
-  Returns `{:error, {:not_found, provider, model_id}}` when the verified index
-  has no match in the unfiltered packaged catalog. This result includes the
-  provider and model ID that the index looked up. Returns
-  `{:error, :unknown_provider}` when the provider is absent.
-
-  `{:error, :requires_catalog}` tells a caller to use the normal catalog lookup.
-  This includes missing or invalid indexes, a custom snapshot path or
-  configuration, a catalog already in memory, and resolution cases that need
-  the full catalog (such as bare IDs, ambiguous aliases, or inherited offers).
-  Direct lookup is available with `integrity_policy: :off` and checks the index
-  records and the requested JSON row. The default `:strict` policy and `:warn`
-  require a full snapshot read for the checksum. This function leaves the
-  loaded catalog state alone.
-  """
-  @spec resolve_packaged_model(String.t() | {atom() | String.t(), String.t()}, keyword()) ::
-          {:ok, Model.t()}
-          | {:error, {:not_found, atom(), String.t()} | :unknown_provider | :requires_catalog}
-  def resolve_packaged_model(spec, opts \\ []), do: LLMDB.PackagedLookup.resolve(spec, opts)
-
-  @doc """
-  Resolves a provider record directly from the packaged lookup index.
-
-  Uses the same offline index gates as `resolve_packaged_model/2` and leaves
-  the loaded catalog state alone. Returns `{:error, :not_found}` when the
-  verified packaged index does not contain the provider, or
-  `{:error, :requires_catalog}` when the caller should fall back to `provider/1`.
-  """
-  @spec resolve_packaged_provider(provider_input()) ::
-          {:ok, Provider.t()} | {:error, :not_found | :requires_catalog}
-  def resolve_packaged_provider(provider), do: LLMDB.PackagedLookup.resolve_provider(provider)
-
-  defp read_model(spec) do
-    with {:ok, {catalog, provider, id}} <- Spec.parse_model_query(spec) do
-      Store.model(catalog, provider, id)
-    end
-  end
-
-  @doc """
   Returns a specific model by provider and ID (filtered).
+
+  The two-argument form also accepts a qualified spec and keyword options.
+  Use `format: :colon` or `format: :at` to choose the spec separator.
+  Use `request: true` to apply the provider request prefix and receive
+  `{:error, {:not_found, provider, model_id}}` for a missing model.
 
   ## Parameters
 
@@ -351,7 +319,48 @@ defmodule LLMDB do
       {:ok, model} = LLMDB.model(:openai, "gpt-4o-mini")
   """
   @spec model(provider(), model_id()) :: {:ok, Model.t()} | {:error, term()}
-  defdelegate model(provider, model_id), to: Store
+  @spec model(String.t() | {provider_input(), model_id()}, keyword()) ::
+          {:ok, Model.t()} | {:error, term()}
+  def model(provider, id) when is_atom(provider) and is_binary(id),
+    do: read_model({provider, id})
+
+  def model(spec, opts)
+      when (is_binary(spec) or is_tuple(spec)) and is_list(opts) do
+    read_model(spec, Keyword.validate!(opts, [:format, request: false]))
+  end
+
+  defp read_model(spec, opts \\ []) do
+    request? = Keyword.get(opts, :request, false)
+
+    if LLMDB.PackagedLookup.enabled?() do
+      case LLMDB.PackagedLookup.resolve(spec, opts) do
+        {:error, :requires_catalog} ->
+          read_catalog_model(spec, opts, request?)
+
+        {:error, {:not_found, _, _}} when not request? ->
+          {:error, :not_found}
+
+        {:error, :unknown_provider}
+        when not request? and is_tuple(spec) and is_atom(elem(spec, 0)) ->
+          {:error, :not_found}
+
+        result ->
+          result
+      end
+    else
+      read_catalog_model(spec, opts, request?)
+    end
+  end
+
+  defp read_catalog_model(spec, opts, request?) do
+    with {:ok, {catalog, provider, id}} <- Spec.parse_model_query(spec, opts) do
+      if request? do
+        Catalog.request_model(catalog, provider, id)
+      else
+        Store.model(catalog, provider, id)
+      end
+    end
+  end
 
   @doc """
   Returns the source revision of the loaded catalog, or `nil` before a full load.
@@ -363,44 +372,57 @@ defmodule LLMDB do
   def loaded_catalog_revision, do: catalog_revision(Catalog.snapshot())
 
   @doc """
-  Returns a model from the loaded catalog by its exact provider and canonical ID.
+  Finds a model by exact provider and canonical ID.
 
-  Use `load/0` or `load/1` first. The result includes the source revision of
-  the same catalog read. This lookup applies the loaded filters and overrides.
-  It requires an exact ID, including any slash characters in that ID. It
-  returns `{:error, :not_found}` if the catalog has no source revision.
+  Pass `match: :exact` to look up the ID as supplied, including any slashes.
+  The default `catalog: :loaded` reads the current catalog with its filters
+  and overrides. Use `load/0` or `load/1` before this lookup.
+
+  Pass `with_revision: true` to return the model and source revision from the
+  same catalog read. If that catalog has no source revision, the lookup
+  returns `{:error, :not_found}`.
+
+  Use `catalog: :base` to check for a model before runtime filters apply.
+  This option loads the catalog on first use and is for diagnostics.
   """
-  @spec loaded_model_by_id(provider(), model_id()) ::
-          {:ok, Model.t(), catalog_revision()} | {:error, :not_found}
-  def loaded_model_by_id(provider, id) when is_atom(provider) and is_binary(id) do
-    snapshot = Catalog.snapshot()
+  @spec model(provider(), model_id(), keyword()) ::
+          {:ok, Model.t()} | {:ok, Model.t(), catalog_revision()} | {:error, :not_found}
+  def model(provider, id, opts) when is_atom(provider) and is_binary(id) do
+    opts = Keyword.validate!(opts, [:match, catalog: :loaded, with_revision: false])
 
-    with %{models_by_key: models} <- snapshot,
-         %Model{} = model <- Map.get(models, {provider, id}),
-         %{} = revision <- catalog_revision(snapshot) do
-      {:ok, model, revision}
-    else
-      _ -> {:error, :not_found}
+    unless opts[:match] == :exact do
+      raise ArgumentError, "expected match: :exact"
+    end
+
+    case opts[:catalog] do
+      :loaded ->
+        snapshot = Catalog.snapshot()
+
+        with %{models_by_key: models} <- snapshot,
+             %Model{} = model <- Map.get(models, {provider, id}) do
+          exact_model_result(model, snapshot, opts[:with_revision])
+        else
+          _ -> {:error, :not_found}
+        end
+
+      :base ->
+        snapshot = Catalog.read_snapshot!()
+
+        with %{base_models: models} <- snapshot,
+             %Model{} = model <- Enum.find(models, &(&1.provider == provider and &1.id == id)) do
+          exact_model_result(model, snapshot, opts[:with_revision])
+        else
+          _ -> {:error, :not_found}
+        end
     end
   end
 
-  @doc """
-  Finds an exact model in the base catalog before runtime filters apply.
+  defp exact_model_result(model, _snapshot, false), do: {:ok, model}
 
-  Use this for diagnostics when a normal lookup cannot find a configured
-  model. The result does not grant permission to use that model. This function
-  loads the full catalog on first use if needed.
-  """
-  @spec base_model_by_id(provider(), model_id()) ::
-          {:ok, Model.t()} | {:error, :not_found}
-  def base_model_by_id(provider, id) when is_atom(provider) and is_binary(id) do
-    Catalog.ensure_loaded!()
-
-    with %{base_models: models} <- Catalog.snapshot(),
-         %Model{} = model <- Enum.find(models, &(&1.provider == provider and &1.id == id)) do
-      {:ok, model}
-    else
-      _ -> {:error, :not_found}
+  defp exact_model_result(model, snapshot, true) do
+    case catalog_revision(snapshot) do
+      nil -> {:error, :not_found}
+      revision -> {:ok, model, revision}
     end
   end
 
