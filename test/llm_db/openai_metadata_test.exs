@@ -6,6 +6,24 @@ defmodule LLMDB.OpenAIMetadataTest do
 
   @local_dir "priv/llm_db/local"
 
+  test "Daybreak models expose their context windows and Responses tool support" do
+    cyber = openai_model("gpt-5.6-cyber")
+    preview = openai_model("gpt-5.5-cyber-preview")
+
+    for model <- [cyber, preview] do
+      assert model.provider_model_id == model.id
+      assert model.limits.context == 400_000
+      assert model.limits.output == 128_000
+      assert model.capabilities.tools.enabled
+      assert model.extra.wire.protocol == "openai_responses"
+    end
+
+    assert cyber.limits.input == 272_000
+
+    assert %{status: "deprecated", retires_at: "2027-02-01", replacement: "gpt-5.6-cyber"} =
+             preview.lifecycle
+  end
+
   test "Terra 6.1 records documented limits, modalities, and Responses tool calling" do
     model = openai_model("gpt-6.1-terra")
 
