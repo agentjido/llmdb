@@ -7,8 +7,8 @@ environment. The checkout provides `LLMDB.Engine`, `LLMDB.Source`, and
 `LLMDB.Engine` is the build-time ETL pipeline. It loads only the sources passed
 to it (or returned by `LLMDB.Config.sources!/0`), normalizes and validates their
 data, merges the source layers, enriches the result, and emits a canonical
-snapshot. Consumer runtime loading is separate: `LLMDB.load/1` reads a packaged
-or explicitly configured snapshot, then applies consumer filters and indexes.
+snapshot. The catalog compiler uses the verified snapshot to build the CDB.
+Consumers query that CDB through `LLMDB`.
 
 ## Source Behaviour
 
@@ -176,8 +176,8 @@ snapshot.
 5. **Finalize** — enrich records and nest models beneath providers.
 6. **Ensure viable** — warn when the resulting catalog is empty.
 
-Allow/deny filters, provider preferences, custom runtime overlays, and runtime
-indexes are `LLMDB.load/1` concerns, not Engine stages.
+Consumers pass filters and preferences to `LLMDB.candidates/1` and
+`LLMDB.select/1`. `mix llm_db.model.install` adds complete offers to an app.
 
 ## Supported Maintainer Tasks
 

@@ -15,18 +15,6 @@ defmodule LLMDB do
   See the [Model Spec Formats](guides/model-spec-formats.md) guide for detailed information
   on when to use each format.
 
-  ## Two Phases
-
-  **Phase 1 - Build Time** (Mix tasks):
-  - `mix llm_db.pull` - Pull remote sources into local caches
-  - `mix llm_db.build` - Run ETL and build a canonical snapshot artifact
-  - This is a development/CI operation that builds the complete catalog
-
-  **Phase 2 - Runtime** (Consumer library):
-  - `load/1` - Load packaged snapshot into the catalog with optional filtering
-  - Query functions to select models by capabilities
-  - All queries operate on the filtered catalog
-
   ## Providers
 
   - `providers/0` - Get all providers as list of Provider structs
@@ -44,7 +32,7 @@ defmodule LLMDB do
 
   - `select/1` - Select first model matching capability requirements
   - `candidates/1` - Get all models matching capability requirements
-  - `allowed?/1` - Check if a model is in the filtered catalog
+  - `allowed?/1` - Check if a model is in the offline catalog
   - `capabilities/1` - Get capabilities map for a model
 
   ## Utilities
@@ -81,112 +69,13 @@ defmodule LLMDB do
       true = LLMDB.allowed?({:openai, "gpt-4o-mini"})
   """
 
-  alias LLMDB.{Catalog, InstalledModels, Loader, Model, PackagedLookup, Provider, Query, Spec}
+  alias LLMDB.{Model, PackagedLookup, Provider, Query, Spec}
 
   @type provider :: atom()
   @type provider_input :: provider() | String.t()
   @type model_id :: String.t()
   @type catalog_revision :: %{snapshot_id: String.t(), generated_at: String.t() | nil}
   @type model_spec :: {provider(), model_id()} | String.t() | Model.t()
-
-  # Lifecycle
-
-  @doc """
-  Loads or reloads the LLM model catalog.
-
-  Phase 2 operation: Loads the packaged snapshot into the catalog with
-  optional filtering and customization based on consumer configuration.
-
-  This function is idempotent - calling it multiple times with the same
-  configuration will not reload the catalog unnecessarily.
-
-  ## Options
-
-  Consumer configuration options (override `config :llm_db, ...` settings):
-
-  - `:allow` - `:all`, list of providers `[:openai]`, or map `%{openai: :all | [patterns]}`
-  - `:deny` - List of providers `[:provider]` or map `%{provider: [patterns]}`
-  - `:prefer` - List of provider atoms in preference order
-  - `:custom` - Map with provider IDs as keys, provider configs (with models) as values
-  - `:runtime_overrides` - Map with optional `:filter` and `:prefer` keys.
-    Top-level options take precedence when both forms set the same value.
-
-  ## Returns
-
-  - `{:ok, snapshot}` - Successfully loaded the catalog
-  - `{:error, :no_snapshot}` - No packaged snapshot available
-  - `{:error, term}` - Other loading errors
-
-  ## Examples
-
-      # Load with default configuration from app env
-      {:ok, _snapshot} = LLMDB.load()
-
-      # Load with provider filter
-      {:ok, _snapshot} = LLMDB.load(allow: [:openai, :anthropic])
-
-      # Load with model pattern filters
-      {:ok, _snapshot} = LLMDB.load(
-        allow: %{openai: ["gpt-4*"], anthropic: :all},
-        deny: %{openai: ["gpt-4-0613"]},
-        prefer: [:anthropic, :openai]
-      )
-
-      # Load with custom providers/models
-      {:ok, _snapshot} = LLMDB.load(
-        custom: %{
-          local: [
-            name: "Local Provider",
-            base_url: "http://localhost:8080",
-            models: %{
-              "llama-3" => %{capabilities: %{chat: true}},
-              "mistral-7b" => %{capabilities: %{chat: true, tools: %{enabled: true}}}
-            }
-          ]
-        }
-      )
-  """
-  @spec load(keyword()) :: {:ok, map()} | {:error, term()}
-  def load(opts \\ []) do
-    Catalog.load(fn -> __lazy_load__(opts) end)
-  end
-
-  @doc false
-  @spec __lazy_load__(keyword()) :: {:ok, map()} | {:error, term()}
-  def __lazy_load__(opts) do
-    case Loader.load(opts) do
-      {:ok, snapshot} ->
-        maybe_store_snapshot(snapshot, opts)
-
-      {:error, :no_snapshot} ->
-        case Keyword.get(opts, :installed_models, InstalledModels.configured_app()) do
-          nil -> load_empty(opts)
-          _app -> {:error, :no_snapshot}
-        end
-
-      {:error, _} = error ->
-        error
-    end
-  end
-
-  @doc """
-  Loads an empty catalog with no providers or models.
-
-  Used as a fallback when no packaged snapshot is available,
-  allowing the application to start successfully. The catalog can
-  later be populated via `load/1` once a snapshot is available.
-
-  ## Examples
-
-      LLMDB.load_empty()
-      #=> {:ok, %{providers: [], models: %{}, ...}}
-  """
-  @spec load_empty(keyword()) :: {:ok, map()}
-  def load_empty(opts \\ []) do
-    {:ok, snapshot} = Loader.load_empty(opts)
-    Catalog.put!(snapshot, opts)
-    {:ok, snapshot}
-  end
 
   # Providers
 
@@ -202,7 +91,6 @@ defmodule LLMDB do
   def providers do
     case PackagedLookup.providers() do
       {:ok, providers} -> providers
-      {:error, :requires_catalog} -> Catalog.provider_structs()
       {:error, reason} -> raise LLMDB.LoadError, reason: reason
     end
   end
@@ -225,16 +113,13 @@ defmodule LLMDB do
   """
   @spec provider(provider()) :: {:ok, Provider.t()} | {:error, term()}
   def provider(provider) when is_atom(provider) do
-    case PackagedLookup.resolve_provider(provider) do
-      {:error, :requires_catalog} -> Catalog.provider_struct(provider)
-      result -> result
-    end
+    PackagedLookup.resolve_provider(provider)
   end
 
   # Models
 
   @doc """
-  Returns all models across all providers (filtered).
+  Returns all models across all providers .
 
   ## Examples
 
@@ -245,21 +130,12 @@ defmodule LLMDB do
   def models do
     case PackagedLookup.with_models(fn providers, models -> Enum.flat_map(providers, models) end) do
       {:ok, models} -> models
-      {:error, :requires_catalog} -> catalog_models()
       {:error, reason} -> raise LLMDB.LoadError, reason: reason
     end
   end
 
-  defp catalog_models do
-    catalog = Catalog.read_snapshot!()
-
-    catalog
-    |> Catalog.provider_structs()
-    |> Enum.flat_map(fn p -> Catalog.model_structs(catalog, p.id) end)
-  end
-
   @doc """
-  Returns all models for a specific provider (filtered).
+  Returns all models for a specific provider .
 
   ## Parameters
 
@@ -278,7 +154,6 @@ defmodule LLMDB do
   def models(provider) when is_atom(provider) do
     case PackagedLookup.with_models(fn _providers, models -> models.(provider) end) do
       {:ok, models} -> models
-      {:error, :requires_catalog} -> Catalog.model_structs(provider)
       {:error, reason} -> raise LLMDB.LoadError, reason: reason
     end
   end
@@ -317,7 +192,7 @@ defmodule LLMDB do
   def model(spec) when is_binary(spec), do: read_model(spec)
 
   @doc """
-  Returns a specific model by provider and ID (filtered).
+  Returns a specific model by provider and ID .
 
   The two-argument form also accepts a qualified spec and keyword options.
   Use `format: :colon` or `format: :at` to choose the spec separator.
@@ -353,9 +228,6 @@ defmodule LLMDB do
     request? = Keyword.get(opts, :request, false)
 
     case PackagedLookup.resolve(spec, opts) do
-      {:error, :requires_catalog} ->
-        read_catalog_model(spec, opts, request?)
-
       {:error, {:not_found, _, _}} when not request? ->
         {:error, :not_found}
 
@@ -369,133 +241,24 @@ defmodule LLMDB do
     end
   end
 
-  defp read_catalog_model(spec, opts, request?) do
-    with {:ok, {catalog, provider, id}} <- Spec.parse_model_query(spec, opts) do
-      if request? do
-        Catalog.request_model(catalog, provider, id)
-      else
-        Catalog.model_struct(catalog, provider, id)
-      end
-    end
-  end
+  @doc "Returns the source revision of the offline catalog."
+  @spec loaded_catalog_revision() :: catalog_revision()
+  def loaded_catalog_revision, do: unwrap!(PackagedLookup.revision())
 
   @doc """
-  Returns the source revision of the loaded catalog, or `nil` before a full load.
-
-  Use `load/0` to load the packaged catalog or `load/1` to load a selected
-  snapshot before calling this function.
-  """
-  @spec loaded_catalog_revision() :: catalog_revision() | nil
-  def loaded_catalog_revision, do: catalog_revision(Catalog.snapshot())
-
-  @doc """
-  Finds a model by exact provider and canonical ID.
-
-  Pass `match: :exact` to look up the ID as supplied, including any slashes.
-  The default `catalog: :loaded` reads an explicitly loaded catalog if present.
-  Otherwise it can look up the packaged catalog directly through the CDB index.
-
-  Pass `with_revision: true` to return the model and source revision from the
-  same catalog read. If that catalog has no source revision, the lookup
-  returns `{:error, :not_found}`.
-
-  Use `catalog: :base` to check for a model before runtime filters apply.
-  This option is for diagnostics.
+  Looks up the exact canonical ID. Pass `:with_revision` to include its source revision.
+  Pass `catalog: :base` to search the bundled CDB only.
   """
   @spec model(provider(), model_id(), keyword()) ::
-          {:ok, Model.t()} | {:ok, Model.t(), catalog_revision()} | {:error, :not_found}
+          {:ok, Model.t()} | {:ok, Model.t(), catalog_revision()} | {:error, term()}
   def model(provider, id, opts) when is_atom(provider) and is_binary(id) do
     opts = Keyword.validate!(opts, [:match, catalog: :loaded, with_revision: false])
 
-    unless opts[:match] == :exact do
-      raise ArgumentError, "expected match: :exact"
+    unless opts[:match] == :exact and opts[:catalog] in [:loaded, :base] do
+      raise ArgumentError, "expected match: :exact and catalog: :loaded or :base"
     end
 
-    case opts[:catalog] do
-      scope when scope in [:loaded, :base] ->
-        case PackagedLookup.exact_model(provider, id, opts[:with_revision]) do
-          {:error, :requires_catalog} -> exact_catalog_model(provider, id, opts)
-          result -> result
-        end
-
-      scope ->
-        raise CaseClauseError, term: scope
-    end
-  end
-
-  defp exact_catalog_model(provider, id, opts) do
-    case opts[:catalog] do
-      :loaded ->
-        snapshot = Catalog.snapshot()
-
-        with %{models_by_key: models} <- snapshot,
-             %Model{} = model <- Map.get(models, {provider, id}) do
-          exact_model_result(model, snapshot, opts[:with_revision])
-        else
-          _ -> {:error, :not_found}
-        end
-
-      :base ->
-        snapshot = Catalog.read_snapshot!()
-
-        with %{base_models: models} <- snapshot,
-             %Model{} = model <- Enum.find(models, &(&1.provider == provider and &1.id == id)) do
-          exact_model_result(model, snapshot, opts[:with_revision])
-        else
-          _ -> {:error, :not_found}
-        end
-    end
-  end
-
-  defp exact_model_result(model, _snapshot, false), do: {:ok, model}
-
-  defp exact_model_result(model, snapshot, true) do
-    revisions = Map.get(snapshot, :installed_model_revisions, %{})
-
-    case Map.fetch(revisions, InstalledModels.identity(model)) do
-      {:ok, id} ->
-        {:ok, model, %{snapshot_id: id, generated_at: nil}}
-
-      :error ->
-        case catalog_revision(snapshot) do
-          nil -> {:error, :not_found}
-          revision -> {:ok, model, revision}
-        end
-    end
-  end
-
-  defp catalog_revision(%{meta: %{source_snapshot_id: id} = meta}) when is_binary(id),
-    do: %{snapshot_id: id, generated_at: Map.get(meta, :source_generated_at)}
-
-  defp catalog_revision(_snapshot), do: nil
-
-  @doc """
-  Prepares a model resolver for a catalog without replacing the loaded catalog.
-
-  Pass the catalog source, filters, and overrides accepted by `load/1`.
-  The returned function accepts `"provider:model"` strings. Both canonical
-  IDs and aliases work. If an alias shares a key with a canonical ID, the
-  alias takes precedence. Unknown keys return `{:error, :unknown_model}`.
-  """
-  @spec prepare_model_resolver(keyword()) ::
-          {:ok, (String.t() -> {:ok, Model.t()} | {:error, :unknown_model})} | {:error, term()}
-  def prepare_model_resolver(opts \\ []) do
-    with {:ok, %{models_by_key: models, aliases_by_key: aliases}} <- Loader.load(opts) do
-      exact = Map.new(models, fn {{provider, id}, model} -> {"#{provider}:#{id}", model} end)
-
-      lookup =
-        Enum.reduce(aliases, exact, fn {{provider, alias_id}, id}, by_spec ->
-          Map.put(by_spec, "#{provider}:#{alias_id}", Map.fetch!(models, {provider, id}))
-        end)
-
-      {:ok,
-       fn spec ->
-         case Map.fetch(lookup, spec) do
-           {:ok, model} -> {:ok, model}
-           :error -> {:error, :unknown_model}
-         end
-       end}
-    end
+    PackagedLookup.exact_model(provider, id, opts)
   end
 
   @doc """
@@ -608,7 +371,7 @@ defmodule LLMDB do
 
   ## Returns
 
-  `true` if model is in filtered catalog, `false` otherwise
+  `true` if model is in offline catalog, `false` otherwise
 
   ## Examples
 
@@ -722,27 +485,6 @@ defmodule LLMDB do
   @spec build(String.t() | {provider(), model_id()}, keyword()) :: String.t()
   def build(input, opts \\ []), do: Spec.build_spec(input, opts)
 
-  # Internal catalog access
-
-  @doc false
-  @spec snapshot() :: map()
-  defdelegate snapshot(), to: Catalog
-
-  @doc false
-  @spec epoch() :: non_neg_integer()
-  defdelegate epoch(), to: Catalog
-
-  # Update the catalog only when the snapshot changes.
-  defp maybe_store_snapshot(snapshot, opts) do
-    prev = Catalog.snapshot()
-    prev_digest = get_in(prev, [:meta, :digest])
-    new_digest = get_in(snapshot, [:meta, :digest])
-
-    if prev_digest == new_digest do
-      {:ok, prev}
-    else
-      Catalog.put!(snapshot, opts)
-      {:ok, snapshot}
-    end
-  end
+  defp unwrap!({:ok, result}), do: result
+  defp unwrap!({:error, reason}), do: raise(LLMDB.LoadError, reason: reason)
 end

@@ -360,11 +360,8 @@ defmodule LLMDB.Catalog do
   end
 
   defp lazy_load do
-    # Avoid a compile-time Catalog -> LLMDB edge: the facade already depends on
-    # Catalog, and this callback exists only to enter the normal load pipeline.
-    case :erlang.apply(:"Elixir.LLMDB", :__lazy_load__, [[]]) do
-      {:ok, _catalog} -> :ok
-      {:error, _reason} = error -> error
+    with {:ok, catalog} <- LLMDB.Loader.load() do
+      put!(catalog, [])
     end
   end
 
@@ -392,47 +389,9 @@ defmodule LLMDB.Catalog do
 
   defp index_providers(providers), do: Map.new(providers, &{field(&1, :id), &1})
 
-  @doc false
-  def index_models(models) do
-    Map.new(models, &{{field(&1, :provider), field(&1, :id)}, &1})
-  end
-
-  @doc false
-  def index_aliases(models) do
-    models
-    |> Enum.flat_map(fn model ->
-      provider = field(model, :provider)
-      canonical_id = field(model, :id)
-
-      Enum.map(field(model, :aliases) || [], fn alias_name ->
-        {{provider, alias_name}, canonical_id}
-      end)
-    end)
-    |> Map.new()
-  end
-
-  @doc false
-  def index_provider_lookup_ids(providers) do
-    provider_ids_by_name =
-      Map.new(providers, fn provider ->
-        provider_id = field(provider, :id)
-        {to_string(provider_id), provider_id}
-      end)
-
-    Enum.reduce(providers, %{}, fn provider, acc ->
-      provider_id = field(provider, :id)
-      alias_of = normalize_provider_id(field(provider, :alias_of), provider_ids_by_name)
-      acc = Map.put_new(acc, provider_id, [provider_id])
-
-      if is_atom(alias_of) do
-        Map.update(acc, alias_of, [alias_of, provider_id], fn ids ->
-          Enum.uniq(ids ++ [provider_id])
-        end)
-      else
-        acc
-      end
-    end)
-  end
+  defdelegate index_models(models), to: LLMDB.ModelResolver
+  defdelegate index_aliases(models), to: LLMDB.ModelResolver
+  defdelegate index_provider_lookup_ids(providers), to: LLMDB.ModelResolver
 
   defp index_resolution_keys(models, models_by_key, aliases_by_key) do
     direct =
@@ -544,14 +503,6 @@ defmodule LLMDB.Catalog do
   end
 
   defp normalize_provider(model, _provider, _requested_provider), do: model
-
-  defp normalize_provider_id(provider_id, _provider_ids_by_name) when is_atom(provider_id),
-    do: provider_id
-
-  defp normalize_provider_id(provider_id, provider_ids_by_name) when is_binary(provider_id),
-    do: Map.get(provider_ids_by_name, provider_id)
-
-  defp normalize_provider_id(_provider_id, _provider_ids_by_name), do: nil
 
   defp field(map, key) when is_map(map) do
     Map.get(map, key, Map.get(map, Atom.to_string(key)))

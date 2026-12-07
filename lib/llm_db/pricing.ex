@@ -1,20 +1,6 @@
 defmodule LLMDB.Pricing do
   @moduledoc """
-  Pricing pipeline for converting legacy cost data and applying provider defaults.
-
-  This module handles two key transformations during snapshot loading:
-
-  1. **Legacy cost conversion** - Converts the simple `cost` map (input/output/cache rates)
-     into the flexible `pricing.components` format for backward compatibility.
-
-  2. **Provider defaults** - Merges provider-level pricing defaults (e.g., tool pricing)
-     into each model's pricing, respecting merge strategies.
-
-  ## Pipeline
-
-  The pricing transformations run during `LLMDB.Loader.load/1`:
-
-      Pricing.apply_catalog_pricing(providers, models)
+  Converts legacy cost fields and selects price components for a request.
 
   ## Pricing Structure
 
@@ -31,44 +17,6 @@ defmodule LLMDB.Pricing do
 
   See the [Pricing and Billing guide](pricing-and-billing.md) for full documentation.
   """
-
-  alias LLMDB.Merge
-
-  @doc """
-  Converts legacy cost fields and applies provider-level pricing defaults to models.
-
-  For each model, converts legacy cost entries to pricing components, looks up its provider's `pricing_defaults` and merges them
-  into the model's `pricing` field. The merge behavior depends on the model's
-  `pricing.merge` setting:
-
-  - `"merge_by_id"` (default) - Provider defaults are merged with model components
-    by ID. Model components override matching defaults.
-  - `"replace"` - Model pricing completely replaces provider defaults.
-
-  Models without existing `pricing` inherit the full provider defaults.
-
-  ## Examples
-
-      iex> providers = [%{id: :openai, pricing_defaults: %{
-      ...>   currency: "USD",
-      ...>   components: [%{id: "tool.web_search", kind: "tool", rate: 10.0}]
-      ...> }}]
-      iex> models = [%{id: "gpt-4", provider: :openai, pricing: nil}]
-      iex> [model] = LLMDB.Pricing.apply_catalog_pricing(providers, models)
-      iex> model.pricing.components
-      [%{id: "tool.web_search", kind: "tool", rate: 10.0}]
-  """
-  @spec apply_catalog_pricing([LLMDB.Provider.t()], [LLMDB.Model.t()]) :: [LLMDB.Model.t()]
-  def apply_catalog_pricing(providers, models) when is_list(providers) and is_list(models) do
-    defaults_by_provider =
-      Map.new(providers, fn provider ->
-        {provider.id, Map.get(provider, :pricing_defaults)}
-      end)
-
-    Enum.map(models, fn model ->
-      apply_offer_pricing(model, Map.get(defaults_by_provider, model.provider))
-    end)
-  end
 
   @doc false
   def apply_offer_pricing(model, defaults) do
@@ -134,7 +82,7 @@ defmodule LLMDB.Pricing do
       existing_components = components_list(pricing)
 
       cost_components = cost_components(cost, pricing)
-      merged_components = Merge.merge_list_by_id(cost_components, existing_components)
+      merged_components = merge_list_by_id(cost_components, existing_components)
 
       currency =
         Map.get(pricing, :currency) || Map.get(pricing, "currency") || "USD"
@@ -178,7 +126,7 @@ defmodule LLMDB.Pricing do
 
     default_components = components_list(defaults)
     pricing_components = components_list(pricing)
-    merged_components = Merge.merge_list_by_id(default_components, pricing_components)
+    merged_components = merge_list_by_id(default_components, pricing_components)
 
     pricing
     |> Map.put(:currency, currency)
@@ -357,4 +305,33 @@ defmodule LLMDB.Pricing do
   end
 
   defp maybe_add_token_component(components, _id, _rate), do: components
+
+  defp merge_list_by_id(base_list, override_list)
+       when is_list(base_list) and is_list(override_list) do
+    base_ids =
+      base_list
+      |> Enum.map(&list_item_id(&1))
+      |> MapSet.new()
+
+    overrides =
+      override_list
+      |> Enum.reduce(%{}, fn item, acc ->
+        Map.put(acc, list_item_id(item), item)
+      end)
+
+    merged =
+      Enum.map(base_list, fn item ->
+        Map.get(overrides, list_item_id(item), item)
+      end)
+
+    extras =
+      Enum.filter(override_list, fn item ->
+        id = list_item_id(item)
+        not MapSet.member?(base_ids, id)
+      end)
+
+    merged ++ extras
+  end
+
+  defp list_item_id(item), do: Map.get(item, :id) || Map.get(item, "id")
 end

@@ -1,7 +1,7 @@
 defmodule Mix.Tasks.LlmDb.Model.Install do
   use Mix.Task
 
-  alias LLMDB.{Config, InstalledModels, Loader, ModelMetadata, PackagedLookup, Spec}
+  alias LLMDB.{InstalledModels, ModelMetadata, PackagedLookup, Spec}
 
   @shortdoc "Installs one LLMCatalog offer in the current app"
 
@@ -55,7 +55,7 @@ defmodule Mix.Tasks.LlmDb.Model.Install do
   def run(_args), do: Mix.raise("Usage: mix llm_db.model.install provider:model")
 
   defp check_base({provider, _id} = key, path) do
-    with_base_offers(fn providers, bundled? ->
+    PackagedLookup.with_base_offers(fn providers, bundled? ->
       with {:ok, _models, installed} <-
              InstalledModels.load_directory(Path.dirname(path), providers, bundled?) do
         cond do
@@ -76,17 +76,6 @@ defmodule Mix.Tasks.LlmDb.Model.Install do
         end
       end
     end)
-  end
-
-  defp with_base_offers(fun) do
-    if Loader.snapshot_source([]) == :packaged and Config.get().custom in [%{}, nil] do
-      PackagedLookup.with_base_offers(fun)
-    else
-      with {:ok, catalog} <- Loader.load(installed_models: nil, allow: :all, deny: []) do
-        bundled = MapSet.new(catalog.base_models, &InstalledModels.identity/1)
-        fun.(Map.keys(catalog.providers_by_id), &MapSet.member?(bundled, &1))
-      end
-    end
   end
 
   defp write_new(path, body) do

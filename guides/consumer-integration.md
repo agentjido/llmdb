@@ -367,20 +367,20 @@ filters. This lookup uses local files:
 
 An installed offer must use a provider supported by the base catalog. Requests
 also require a compatible provider adapter and the application's credentials.
-Use `LLMDB.load/0` at application startup to check the files before accepting
-requests. If a dependency update adds the same canonical offer, loading fails
-and names the file to remove. Remove it, commit the deletion, and rebuild to use
-the bundled definition. The task preserves an existing file if an install fails.
-Projects with installed offers use the full catalog loader.
+If a dependency update adds the same canonical offer, the first model lookup
+fails and names the file to remove. Remove it, commit the deletion, and
+rebuild to use the bundled offer. The task preserves any existing file when
+an install fails.
 
 ### Load a complete catalog
 
-For bulk use, download `catalog-full.json` and `catalog-manifest.json` from the
-GitHub release that matches your dependency version. Compare the manifest's
-release version, snapshot ID, byte count, and SHA-256 with the download before
-loading it. Pass the verified file to `LLMDB.load/1` from an application that
-needs to use the complete catalog offline.
+Use the separate `llm_db_archive` dependency for bulk catalog and history reads.
+Download `catalog-full.json` and `catalog-manifest.json` from the matching
+GitHub release. Check the manifest's release version, byte count, SHA-256, and
+snapshot ID before use.
 
 ```elixir
-LLMDB.load(snapshot_source: {:file, "/path/to/catalog-full.json"})
+{:ok, catalog} = "/path/to/catalog-full.json" |> File.read!() |> LLMDB.Archive.decode()
+catalog.models
+catalog.snapshot_id
 ```

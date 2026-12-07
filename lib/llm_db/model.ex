@@ -319,7 +319,7 @@ defmodule LLMDB.Model do
   """
   @spec new_inline(map()) :: {:ok, t()} | {:error, term()}
   def new_inline(attrs) when is_map(attrs) do
-    attrs |> LLMDB.Enrich.enrich_model() |> new()
+    attrs |> enrich_attributes() |> new()
   end
 
   @doc """
@@ -340,7 +340,7 @@ defmodule LLMDB.Model do
 
   defp normalize_json_model(%{"provider" => provider} = attrs)
        when is_binary(provider) and not is_map_key(attrs, :provider) do
-    LLMDB.Loader.normalize_json_model(attrs)
+    LLMDB.ModelJSON.normalize_json_model(attrs)
   end
 
   defp normalize_json_model(attrs), do: attrs
@@ -589,4 +589,43 @@ defmodule LLMDB.Model do
   @spec format_spec(t()) :: String.t()
   @spec format_spec(t(), atom() | nil) :: String.t()
   def format_spec(%__MODULE__{} = model, format \\ nil), do: spec(model, format)
+  @spec derive_family(String.t()) :: String.t() | nil
+  defp derive_family(model_id) when is_binary(model_id) do
+    parts = String.split(model_id, "-")
+
+    case parts do
+      [_single] ->
+        nil
+
+      parts when length(parts) >= 2 ->
+        parts
+        |> Enum.slice(0..-2//1)
+        |> Enum.join("-")
+    end
+  end
+
+  @doc false
+  @spec enrich_attributes(map()) :: map()
+  def enrich_attributes(model) when is_map(model) do
+    model
+    |> maybe_set_family()
+    |> maybe_set_provider_model_id()
+  end
+
+  # Private helpers
+
+  defp maybe_set_family(%{family: _} = model), do: model
+
+  defp maybe_set_family(%{id: id} = model) do
+    case derive_family(id) do
+      nil -> model
+      family -> Map.put(model, :family, family)
+    end
+  end
+
+  defp maybe_set_provider_model_id(%{provider_model_id: _} = model), do: model
+
+  defp maybe_set_provider_model_id(%{id: id} = model) do
+    Map.put(model, :provider_model_id, id)
+  end
 end

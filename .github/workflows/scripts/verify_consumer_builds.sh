@@ -33,8 +33,6 @@ EOF
   cat >"$directory/config/config.exs" <<EOF
 import Config
 
-config :llm_db,
-  integrity_policy: :strict
 EOF
 
   cat >"$directory/lib/consumer_check.ex" <<'EOF'
@@ -53,8 +51,8 @@ defmodule LLMDBConsumer.Check do
     {:ok, ^model, %{snapshot_id: revision}} =
       LLMDB.model(:openai, "gpt-6.2-sol", match: :exact, with_revision: true)
     ^revision = System.fetch_env!("EXPECTED_SNAPSHOT")
-    nil = LLMDB.snapshot()
-    {:ok, _} = LLMDB.load(allow: [:openai])
+    %{snapshot_id: ^revision} = LLMDB.loaded_catalog_revision()
+    false = function_exported?(LLMDB, :load, 1)
     {:ok, ^model} = LLMDB.model("openai:gpt-6.2-sol")
     {:error, :not_found} = LLMDB.model("openai:gpt-3.5-turbo")
     {:error, :not_found} = LLMDB.model("albert:gpt-oss-120b")
@@ -103,17 +101,19 @@ hex_package="$qa_root/hex-package"
 mkdir -p "$hex_outer" "$hex_package"
 (
   cd "$project_root"
+  mix compile --no-prune-code-paths
   mix hex.build --output "$hex_archive"
 )
 tar -xf "$hex_archive" -C "$hex_outer"
 tar -xzf "$hex_outer/contents.tar.gz" -C "$hex_package"
 test ! -e "$hex_package/maintainer"
+test ! -e "$hex_package/archive"
 test "$(find "$hex_package/priv" -type f -print)" = "$hex_package/priv/llm_db/catalog.cdb"
 cmp "$project_root/priv/llm_db/catalog.cdb" "$hex_package/priv/llm_db/catalog.cdb"
 test ! -e "$hex_package/lib/llm_db/engine.ex"
 test ! -e "$hex_package/lib/llm_db/snapshot/builder.ex"
 test "$(find "$hex_package/lib/mix/tasks" -type f -print)" = "$hex_package/lib/mix/tasks/llm_db.model.install.ex"
-if grep -Eq '\{<<"app">>,<<"(igniter|toml)">>\}' "$hex_outer/metadata.config"; then
+if grep -Eq '\{<<"app">>,<<"(dotenvy|igniter|toml)">>\}' "$hex_outer/metadata.config"; then
   echo "Hex archive declares a checkout-only dependency" >&2
   exit 1
 fi
@@ -165,7 +165,9 @@ verify_consumer "$hex_consumer"
     {:ok, %{id: :openai}} = LLMDB.provider(:openai)
     [_ | _] = LLMDB.models(:openai)
     [{:openai, _} | _] = LLMDB.candidates(scope: :openai, require: [chat: true])
-    nil = LLMDB.snapshot()
+    false = Code.ensure_loaded?(LLMDB.Loader)
+    false = Code.ensure_loaded?(LLMDB.History)
+    false = Code.ensure_loaded?(LLMDB.Snapshot)
     false = :code.is_loaded(LLMDB.Snapshot)
 
     path = Application.app_dir(:llm_db, "priv/llm_db/catalog.cdb")
@@ -174,9 +176,9 @@ verify_consumer "$hex_consumer"
     try do
       <<first, remaining::binary>> = original
       File.write!(path, <<Bitwise.bxor(first, 1), remaining::binary>>)
-      :ok = LLMDB.Store.clear!()
+      :ok = LLMDB.PackagedLookup.clear()
       {:error, :catalog_checksum} = LLMDB.model("openai:gpt-6.2-sol")
-      {:error, :catalog_checksum} = LLMDB.load()
+      {:error, :catalog_checksum} = LLMDB.provider(:openai)
     after
       File.write!(path, original)
     end

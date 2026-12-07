@@ -1,7 +1,8 @@
 defmodule LLMDB.XAIConditionalPricingTest do
   use ExUnit.Case, async: true
 
-  alias LLMDB.{Merge, Model, Normalize, Pricing}
+  alias LLMDB.{Merge, Model, Pricing}
+  alias LLMDB.Build.Normalize
   alias LLMDB.Sources.{Local, XAI}
 
   setup_all do

@@ -13,8 +13,7 @@ LLM model metadata catalog with fast, capability-aware lookups. Use simple `"pro
 
 The Hex package contains one checked catalog at `priv/llm_db/catalog.cdb`. It
 stores the final model metadata in compressed Erlang External Term Format.
-Use `LLMDB.load/1` to load a different snapshot or apply catalog filters and
-custom metadata.
+Lookups include the bundled offers and any offers installed in your application.
 
 - **Primary interface**: `model_spec` — a string like `"openai:gpt-4o-mini"` or `"gpt-4o-mini@openai"` (filename-safe)
 - **Indexed offline reads** for models, providers, and model lists
@@ -139,7 +138,7 @@ unclassified_models = LLMDB.candidates(architecture: :unknown)
 LLMDB.providers()
 #=> [%LLMDB.Provider{id: :anthropic, ...}, %LLMDB.Provider{id: :openai, ...}]
 
-# Check availability (allow/deny filters)
+# Check offline availability
 LLMDB.allowed?("openai:gpt-4o-mini") #=> true
 ```
 
@@ -162,13 +161,6 @@ usable architecture metadata have the `:unknown` classification.
 - **`parse!/1,2`** — parse spec string, raising on error → `{provider, id}`
 - **`format/1,2`** — format `{provider, id}` as string → `"provider:model"` or `"model@provider"`
 - **`build/1,2`** — build spec string from input, converting between formats → `String.t()`
-- **`load/1`**, **`load/0`** — load or reload snapshot with optional runtime overrides
-- **`load_empty/1`** — load empty catalog (fallback when no snapshot available)
-- **`epoch/0`**, **`snapshot/0`** — diagnostics
-- **`LLMDB.History.available?/0`** — history files available in runtime
-- **`LLMDB.History.meta/0`** — history metadata (`meta.json`)
-- **`LLMDB.History.timeline/2`** — lineage-aware events for one model
-- **`LLMDB.History.recent/1`** — most recent events globally (capped)
 
 See the full function docs in [hexdocs](https://hexdocs.pm/llm_db).
 
@@ -231,139 +223,25 @@ See the full function docs in [hexdocs](https://hexdocs.pm/llm_db).
 }
 ```
 
-## Configuration
+## Add models
 
-The packaged snapshot loads automatically on the first query. Optional runtime filters, preferences, and custom providers:
-
-```elixir
-# config/runtime.exs
-config :llm_db,
-  filter: %{
-    allow: :all,                     # :all or %{provider => [patterns]}
-    deny: %{openai: ["*-preview"]}   # deny patterns override allow
-  },
-  prefer: [:openai, :anthropic],     # provider preference order
-  custom: %{
-    vllm: [
-      name: "Local vLLM Provider",
-      base_url: "http://localhost:8000/v1",
-      models: %{
-        "llama-3" => %{capabilities: %{chat: true}},
-        "mistral-7b" => %{capabilities: %{chat: true, tools: %{enabled: true}}}
-      }
-    ]
-  }
-```
-
-### Preload Before Requests
-
-Lazy loading keeps normal application startup small. If the first request must
-not pay the catalog preparation cost, preload the catalog in your consumer
-application before you start its supervision tree:
+To install a complete offer from LLMCatalog, configure the application once:
 
 ```elixir
-def start(_type, _args) do
-  with {:ok, _snapshot} <- LLMDB.load() do
-    MyApp.Supervisor.start_link(name: MyApp.Supervisor)
-  end
-end
+config :llm_db, installed_models: :my_app
 ```
 
-This is opt-in. It uses the same configured snapshot, filters, and custom data
-as lazy loading.
-
-**Runtime environment:** Starting or querying LLM DB never reads a host `.env`
-file. Applications own their runtime configuration and may use Dotenvy, direnv,
-or another mechanism before starting dependencies.
-
-The maintainer-only `mix llm_db.pull` task loads the repository-local `.env`
-before contacting upstream providers. These settings apply only to that task:
-
-```elixir
-config :llm_db,
-  load_dotenv: true,       # set false to skip .env during metadata pulls
-  dotenv_override: true   # repo credentials override the maintainer shell
+```sh
+mix llm_db.model.install albert:gpt-oss-120b
 ```
 
-### Filter Examples
+Commit the model JSON under `priv/llm_db/models/` and rebuild the application.
+The next lookup reads it offline. If a later release bundles the same offer,
+remove the installed file and rebuild.
 
-```elixir
-# Allow all, deny preview/beta models
-config :llm_db,
-  filter: %{
-    allow: :all,
-    deny: %{openai: ["*-preview", "*-beta"]}
-  }
-
-# Allow only specific model families
-config :llm_db,
-  filter: %{
-    allow: %{
-      anthropic: ["claude-3-haiku-*", "claude-3.5-sonnet-*"],
-      openrouter: ["anthropic/claude-*"]
-    },
-    deny: %{}
-  }
-
-# Runtime override (widen/narrow filters without rebuild)
-{:ok, _snapshot} = LLMDB.load(
-  allow: %{openai: ["gpt-4o-*"]},
-  deny: %{}
-)
-```
-
-**Important:** Filters match against **canonical model IDs only**, not aliases. Use canonical IDs (typically dated versions like `claude-haiku-4-5-20251001`) in filter patterns. Aliases are resolved during model lookup, after filtering is applied.
-
-### Custom Providers
-
-Add local or private models to the catalog:
-
-```elixir
-# config/runtime.exs
-config :llm_db,
-  custom: %{
-    # Provider ID as key
-    vllm: [
-      name: "Local vLLM Provider",
-      base_url: "http://localhost:8000/v1",
-      env: ["OPENAI_API_KEY"],
-      doc: "https://docs.vllm.ai",
-      models: %{
-        "llama-3-8b" => %{
-          name: "Llama 3 8B",
-          family: "llama-3",
-          capabilities: %{chat: true, tools: %{enabled: true}},
-          limits: %{context: 8192, output: 2048},
-          cost: %{input: 0.0, output: 0.0}
-        },
-        "mistral-7b" => %{
-          capabilities: %{chat: true}
-        }
-      }
-    ],
-    myprovider: [
-      name: "My Custom Provider",
-      models: %{
-        "custom-model" => %{capabilities: %{chat: true}}
-      }
-    ]
-  }
-
-# Use custom models like any other
-{:ok, model} = LLMDB.model("vllm:llama-3-8b")
-{:ok, {provider, id}} = LLMDB.select(require: [chat: true], prefer: [:vllm, :openai])
-```
-
-If you use LLMDB with ReqLLM, use a provider ID that ReqLLM supports (for local OpenAI-compatible servers, use `:vllm`) or register your own ReqLLM provider module for custom IDs like `:local`.
-
-**Filter Rules:**
-- Provider keys: atoms or strings; patterns: `"*"` (glob) and `~r//` (Regex)
-- Deny wins over allow
-- Unknown providers are warned and ignored
-- Empty allow map `%{}` behaves like `:all`
-- `allow: %{provider: []}` blocks provider entirely
-
-See [Runtime Filters guide](guides/runtime-filters.md) for details and troubleshooting.
+For a single request, pass a model from `LLMDB.Model.new_inline/1` to ReqLLM.
+For full catalog and history access, use the separate `llm_db_archive`
+package. See the [consumer integration guide](guides/consumer-integration.md).
 
 ## Updating Model Data
 
@@ -455,10 +333,6 @@ live catalog updates must upgrade.
 This design keeps content-addressed snapshots for audit use. It prevents the
 previous faster-than-linear growth from one new full history release per
 snapshot.
-
-`mix llm_db.history.backfill` and `LLMDB.History.Backfill` remain functional for
-compatibility but are deprecated. They may be removed no earlier than
-`v2027.0.0`, after at least one minor release deprecation window.
 
 For exceptional spec migrations (renames/provider moves that inference cannot match),
 add optional lineage overrides in `priv/llm_db/history/lineage_overrides.json`:

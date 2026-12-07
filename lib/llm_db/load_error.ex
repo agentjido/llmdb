@@ -2,8 +2,7 @@ defmodule LLMDB.LoadError do
   @moduledoc """
   Raised when lazy catalog initialization fails on the first public query.
 
-  Call `LLMDB.load/1` explicitly when the caller needs to handle the same
-  failure as an `{:error, reason}` tuple.
+  Single-record queries return integrity errors as `{:error, reason}` tuples.
   """
 
   defexception [:reason]

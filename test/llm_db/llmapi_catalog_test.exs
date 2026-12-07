@@ -1,7 +1,8 @@
 defmodule LLMDB.LLMAPICatalogTest do
   use ExUnit.Case, async: false
 
-  alias LLMDB.{Packaged, Store}
+  alias LLMDB.{Loader, Packaged}
+  alias LLMDB.Test.Index
   alias LLMDB.Snapshot.Builder
   alias LLMDB.Sources.{LLMAPI, Local, Remote}
 
@@ -23,13 +24,16 @@ defmodule LLMDB.LLMAPICatalogTest do
 
     {:ok, artifact} = Builder.build(sources: sources, output_dir: tmp_dir)
     %{snapshot_path: path} = Builder.write!(artifact)
-    on_exit(fn -> Store.clear!() end)
-    {:ok, _catalog} = LLMDB.load(snapshot_source: {:file, path})
+    on_exit(&Index.clear!/0)
+    {:ok, catalog} = Loader.load(snapshot_source: {:file, path})
+    Index.put!(catalog, [])
     :ok
   end
 
   defp load_catalog(_context) do
-    {:ok, _catalog} = LLMDB.load()
+    on_exit(&Index.clear!/0)
+    {:ok, catalog} = Loader.load()
+    Index.put!(catalog, [])
     :ok
   end
 

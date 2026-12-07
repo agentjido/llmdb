@@ -2,7 +2,8 @@ defmodule LLMDB.GoogleMetadataTest do
   use ExUnit.Case, async: true
 
   alias LLMDB.Maintenance.Pricing, as: PricingValidation
-  alias LLMDB.{ExecutionContract, Model, Normalize, Pricing, Provider, Validate}
+  alias LLMDB.{ExecutionContract, Model, Pricing, Provider, Validate}
+  alias LLMDB.Build.Normalize
   alias LLMDB.Sources.Local
 
   @local_dir "priv/llm_db/local"
@@ -92,7 +93,7 @@ defmodule LLMDB.GoogleMetadataTest do
     {provider, models} = google_provider_and_models()
     model = Map.fetch!(models, "gemini-decision-1")
     model = Pricing.apply_offer_pricing(model, nil)
-    [model] = Pricing.apply_catalog_pricing([provider], [model])
+    [model] = LLMDB.Archive.apply_catalog_pricing([provider], [model])
 
     assert model.cost.input == 0.10
     assert model.cost.output == 0.0
@@ -418,7 +419,7 @@ defmodule LLMDB.GoogleMetadataTest do
     {provider, models} = google_provider_and_models()
     model = Map.fetch!(models, "gemini-4-hydrogen")
     model = Pricing.apply_offer_pricing(model, nil)
-    [model] = Pricing.apply_catalog_pricing([provider], [model])
+    [model] = LLMDB.Archive.apply_catalog_pricing([provider], [model])
 
     for {context, factor} <- [
           {[api: "generate_content", service_tier: "standard"], 1.0},
@@ -454,7 +455,7 @@ defmodule LLMDB.GoogleMetadataTest do
     {provider, models} = google_provider_and_models()
     model = Map.fetch!(models, model_id)
     model = Pricing.apply_offer_pricing(model, nil)
-    [model] = Pricing.apply_catalog_pricing([provider], [model])
+    [model] = LLMDB.Archive.apply_catalog_pricing([provider], [model])
 
     for {period, rates} <- [{"introductory", [2.0, 10.0, 0.1]}, {"standard", [4.0, 20.0, 0.2]}],
         {context, factor} <- [

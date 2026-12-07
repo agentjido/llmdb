@@ -1,7 +1,7 @@
 defmodule LLMDB.MixProject do
   use Mix.Project
 
-  @version "2026.12.0"
+  @version "2027.0.0"
   @source_url "https://github.com/agentjido/llmdb"
   @description "LLM model metadata catalog with fast, capability-aware lookups."
 
@@ -70,10 +70,6 @@ defmodule LLMDB.MixProject do
           "Supported Mix Tasks": [
             ~r/^Mix\.Tasks\.LlmDb\./
           ],
-          "Compatibility Facades": [
-            LLMDB.Dotenv,
-            LLMDB.Store
-          ],
           "Maintainer Internals": [
             LLMDB.Engine,
             LLMDB.Snapshot.Builder,
@@ -90,7 +86,11 @@ defmodule LLMDB.MixProject do
   end
 
   defp elixirc_paths(env) do
-    paths = if env in [:dev, :test], do: ["lib"] ++ Path.wildcard("maintainer"), else: ["lib"]
+    paths =
+      if env in [:dev, :test],
+        do: ["lib"] ++ Enum.filter(["archive/lib", "maintainer"], &File.dir?/1),
+        else: ["lib"]
+
     if env == :test, do: paths ++ ["test/support"], else: paths
   end
 
@@ -107,7 +107,7 @@ defmodule LLMDB.MixProject do
       {:jason, "~> 1.4"},
       {:toml, "~> 0.7", only: [:dev, :test]},
       {:req, "~> 0.7"},
-      {:dotenvy, "~> 1.2"},
+      {:dotenvy, "~> 1.2", only: [:dev, :test]},
       {:plug, "~> 1.20", only: :test},
       {:meck, "~> 1.0", only: :test},
       {:ex_doc, "~> 0.40", only: :dev, runtime: false},
@@ -175,6 +175,7 @@ defmodule Mix.Tasks.Compile.LlmDbCatalog do
         @source,
         "mix.lock"
         | Path.wildcard("lib/**/*.ex") ++
+            Path.wildcard("archive/lib/**/*.ex") ++
             Path.wildcard("maintainer/{*catalog*,shared_etf.exs,historical_providers.json}")
       ]
 
@@ -184,8 +185,7 @@ defmodule Mix.Tasks.Compile.LlmDbCatalog do
       expected = fingerprint <> (digest() || <<>>)
 
       if previous != {:ok, expected} do
-        Code.require_file(@builder)
-        apply(LLMDB.Build.Catalog, :build!, [@source, @catalog])
+        build_catalog!()
         File.mkdir_p!(Path.dirname(manifest))
         File.write!(manifest, fingerprint <> digest())
         Mix.Task.run("compile.app", ["--force"])
@@ -195,6 +195,37 @@ defmodule Mix.Tasks.Compile.LlmDbCatalog do
       end
     else
       {:noop, []}
+    end
+  end
+
+  defp build_catalog! do
+    if "archive/lib" in Mix.Project.config()[:elixirc_paths] do
+      Code.require_file(@builder)
+      apply(LLMDB.Build.Catalog, :build!, [@source, @catalog])
+    else
+      build_dependency_catalog!()
+    end
+  end
+
+  defp build_dependency_catalog! do
+    paths =
+      :code.get_path()
+      |> Enum.reverse()
+      |> Enum.map(&List.to_string/1)
+      |> Enum.reject(&String.ends_with?(&1, "/llm_db_archive/ebin"))
+
+    sources =
+      Enum.map(~w(digest snapshot/sparse snapshot archive), &"archive/lib/llm_db/#{&1}.ex")
+
+    args =
+      Enum.flat_map(paths, &["-pa", &1]) ++
+        Enum.flat_map(sources ++ [@builder], &["-r", &1]) ++
+        ["-e", "LLMDB.Build.Catalog.build!(#{inspect(@source)}, #{inspect(@catalog)})"]
+
+    case System.cmd("elixir", args, stderr_to_stdout: true) do
+      {"", 0} -> :ok
+      {output, 0} -> Mix.shell().info(output)
+      {output, _status} -> Mix.raise("LLMDB catalog build failed\n#{output}")
     end
   end
 end

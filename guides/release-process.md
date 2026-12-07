@@ -10,7 +10,8 @@ application metadata. Hex consumers compile against the packaged CDB.
 {:ok, model} = LLMDB.model("openai:gpt-4o-mini")
 ```
 
-Call `LLMDB.load/1` for a filtered catalog or an explicit snapshot file.
+Pass query options to `LLMDB.candidates/1` or `LLMDB.select/1` to filter results.
+Use `LLMDB.Archive` from `llm_db_archive` to read a full release snapshot.
 
 ## Updating Model Data
 
@@ -33,7 +34,7 @@ $ mix llm_db.build --install-source
 
 1. `_build/llm_db/snapshot/snapshot.json` - Canonical snapshot artifact
 2. `_build/llm_db/snapshot/snapshot-meta.json` - Snapshot metadata
-3. `priv/llm_db/snapshot.json` - Installed packaged snapshot when `--install-source` is used
+3. `priv/llm_db/snapshot.json` - Installed source snapshot when `--install-source` is used
 
 ### 3. Publish Snapshot Catalog Assets
 
@@ -128,11 +129,8 @@ source catalog. Applications use indexed lookup by default.
 }
 ```
 
-**Runtime-only indexes** (rebuilt during `LLMDB.load/1`):
-- `providers_by_id`
-- `models_by_key`
-- `models_by_provider`
-- `aliases_by_key`
+The CDB compiler builds indexes for provider IDs, exact model IDs, aliases, and
+models grouped by provider. The runtime reads these indexes from the CDB.
 
 ## Release Triggers
 

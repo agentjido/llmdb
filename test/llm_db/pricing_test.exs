@@ -123,7 +123,7 @@ defmodule LLMDB.PricingTest do
 
     model = %LLMDB.Model{id: "m1", provider: :test, pricing: nil}
 
-    [updated] = Pricing.apply_catalog_pricing([provider], [model])
+    [updated] = LLMDB.Archive.apply_catalog_pricing([provider], [model])
     assert updated.pricing.currency == "USD"
     assert [%{id: "token.input"}] = updated.pricing.components
   end
@@ -151,7 +151,7 @@ defmodule LLMDB.PricingTest do
       }
     }
 
-    [updated] = Pricing.apply_catalog_pricing([provider], [model])
+    [updated] = LLMDB.Archive.apply_catalog_pricing([provider], [model])
 
     rates =
       updated.pricing.components
@@ -184,7 +184,7 @@ defmodule LLMDB.PricingTest do
       }
     }
 
-    [updated] = Pricing.apply_catalog_pricing([provider], [model])
+    [updated] = LLMDB.Archive.apply_catalog_pricing([provider], [model])
 
     assert [%{id: "token.output"}] = updated.pricing.components
   end

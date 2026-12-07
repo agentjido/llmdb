@@ -2,7 +2,9 @@ defmodule LLMDB.AzureDecisionsCatalogTest do
   use ExUnit.Case, async: false
 
   setup do
-    {:ok, _snapshot} = LLMDB.load()
+    assert {:error, :not_found} = LLMDB.model("azure:microsoft-decision-1")
+    {:ok, catalog} = LLMDB.Loader.load()
+    LLMDB.Test.Index.put!(catalog, [])
     :ok
   end
 
@@ -29,7 +31,7 @@ defmodule LLMDB.AzureDecisionsCatalogTest do
            } = model.execution
   end
 
-  test "preserves the context limit and free output pricing in the packaged catalog" do
+  test "preserves the context limit and free output pricing in the full catalog" do
     assert {:ok, model} = LLMDB.model("azure:microsoft-decision-1")
     assert model.limits.context == 32_768
     assert model.cost.input == 0.042

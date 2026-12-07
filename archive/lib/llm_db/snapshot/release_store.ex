@@ -15,7 +15,7 @@ defmodule LLMDB.Snapshot.ReleaseStore do
   calls are documentation-deprecated through the current major release.
   """
 
-  alias LLMDB.{Maintenance.ReleasePublisher, Snapshot}
+  alias LLMDB.Snapshot
 
   @default_repo "agentjido/llmdb"
   @default_index_tag "catalog-index"
@@ -343,20 +343,6 @@ defmodule LLMDB.Snapshot.ReleaseStore do
       error -> error
     end
   end
-
-  @spec publish_snapshot_index([String.t()], keyword() | map()) ::
-          {:ok, String.t()} | {:error, term()}
-  defdelegate publish_snapshot_index(asset_paths, overrides \\ %{}), to: ReleasePublisher
-
-  @spec ensure_snapshot_release(String.t(), String.t(), String.t(), keyword() | map()) ::
-          {:ok, String.t()} | {:error, term()}
-  defdelegate ensure_snapshot_release(snapshot_path, meta_path, snapshot_id, overrides \\ %{}),
-    to: ReleasePublisher
-
-  @spec publish_history_release([String.t()], String.t(), keyword() | map()) ::
-          {:ok, String.t()} | {:error, term()}
-  defdelegate publish_history_release(asset_paths, snapshot_id, overrides \\ %{}),
-    to: ReleasePublisher
 
   defp maybe_read_cached_snapshot(path, expected_snapshot_id) do
     case Snapshot.read(path) do

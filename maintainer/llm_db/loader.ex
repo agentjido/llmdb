@@ -13,11 +13,8 @@ defmodule LLMDB.Loader do
     Catalog,
     Digest,
     Config,
-    InstalledModels,
     Merge,
     Model,
-    PackagedLookup,
-    Pricing,
     Provider,
     Runtime,
     Snapshot
@@ -30,149 +27,6 @@ defmodule LLMDB.Loader do
   require Logger
 
   @shared_model_fields ~w(limits cost pricing modalities capabilities lifecycle execution extra tags)a
-
-  @known_snapshot_keys [
-    :alias_of,
-    :aliases,
-    :applies_to,
-    :applies_when,
-    :audio,
-    :auth,
-    :base_url,
-    :batch,
-    :cache_read,
-    :cache_write,
-    :caching,
-    :capabilities,
-    :catalog_only,
-    :charge_scope,
-    :chat,
-    :citations,
-    :code_execution,
-    :components,
-    :config_schema,
-    :context,
-    :context_management,
-    :cost,
-    :currency,
-    :default,
-    :default_dimensions,
-    :default_headers,
-    :default_query,
-    :default_type,
-    :deprecated,
-    :deprecated_at,
-    :derives_from,
-    :disable_supported,
-    :doc,
-    :doc_url,
-    :effort,
-    :embed,
-    :embeddings,
-    :enabled,
-    :encrypted_supported,
-    :env,
-    :evaluate,
-    :exclude_models,
-    :excluded_cost_components,
-    :excludes_when,
-    :execution,
-    :extra,
-    :family,
-    :features,
-    :forced_choice,
-    :header_name,
-    :headers,
-    :id,
-    :image,
-    :input,
-    :input_audio,
-    :input_video,
-    :json,
-    :knowledge,
-    :kind,
-    :last_updated,
-    :lifecycle,
-    :limits,
-    :max,
-    :max_dimensions,
-    :merge,
-    :meter,
-    :min,
-    :min_dimensions,
-    :modalities,
-    :mode,
-    :model,
-    :multiplier,
-    :name,
-    :native,
-    :notes,
-    :object,
-    :output,
-    :output_audio,
-    :output_video,
-    :parallel,
-    :path,
-    :per,
-    :pricing,
-    :pricing_defaults,
-    :provider,
-    :provider_model_id,
-    :query_name,
-    :rate,
-    :rate_group,
-    :rate_group_policy,
-    :raw_output_supported,
-    :realtime,
-    :reasoning,
-    :release_date,
-    :replacement,
-    :request,
-    :required,
-    :rerank,
-    :retired,
-    :retires_at,
-    :role,
-    :runtime,
-    :schema,
-    :size_class,
-    :source,
-    :speech,
-    :status,
-    :storage,
-    :streaming,
-    :strict,
-    :summary_supported,
-    :supported,
-    :tags,
-    :text,
-    :thinking,
-    :token_budget,
-    :tool,
-    :tool_calls,
-    :tools,
-    :training,
-    :transcription,
-    :transport,
-    :type,
-    :types,
-    :unit,
-    :value,
-    :values,
-    :video,
-    :wire_protocol
-  ]
-
-  @known_snapshot_keys_by_name Map.new(@known_snapshot_keys, &{Atom.to_string(&1), &1})
-  @known_snapshot_key_set MapSet.new(@known_snapshot_keys)
-  @opaque_snapshot_keys MapSet.new([
-                          :applies_when,
-                          :default,
-                          :default_headers,
-                          :default_query,
-                          :excludes_when,
-                          :extra
-                        ])
 
   @doc """
   Loads the packaged snapshot and applies runtime configuration.
@@ -210,16 +64,8 @@ defmodule LLMDB.Loader do
   """
   @spec load(keyword()) :: {:ok, map()} | {:error, term()}
   def load(opts \\ []) do
-    case snapshot_source(opts) do
-      :packaged ->
-        with {:ok, items, originals} <- PackagedLookup.load() do
-          load_items(items, opts, originals)
-        end
-
-      source ->
-        with {:ok, document} <- load_snapshot_document(source) do
-          load_document(document, opts)
-        end
+    with {:ok, document} <- load_snapshot_document(snapshot_source(opts)) do
+      load_document(document, opts)
     end
   end
 
@@ -227,20 +73,15 @@ defmodule LLMDB.Loader do
   @spec load_document(map(), keyword()) :: {:ok, map()} | {:error, term()}
   def load_document(document, opts) do
     with {:ok, items} <- snapshot_items(document) do
-      load_items(items, opts, nil)
+      load_items(items, opts)
     end
   end
 
-  defp load_items({providers, models, generated_at, source_snapshot_id}, opts, originals) do
+  defp load_items({providers, models, generated_at, source_snapshot_id}, opts) do
     runtime = Runtime.compile(opts ++ [provider_ids: Enum.map(providers, & &1.id)])
 
-    with app <- Keyword.get(opts, :installed_models, InstalledModels.configured_app()),
-         {:ok, installed, installed_revisions} <-
-           InstalledModels.load(app, providers, models, runtime.custom.models),
-         {providers2, models2} <- merge_and_price(providers, models, runtime.custom, originals),
+    with {providers2, priced_models} <- merge_and_price(providers, models, runtime.custom),
          :ok <- warn_unknown_providers(runtime.unknown, providers2),
-         priced_models <-
-           models2 ++ Enum.map(installed, &Pricing.apply_offer_pricing(&1, nil)),
          shared_models <-
            share_model_fields(priced_models, String.to_integer(System.otp_release())),
          filtered_models <- Config.apply_filters(shared_models, runtime.filters),
@@ -252,37 +93,10 @@ defmodule LLMDB.Loader do
              shared_models,
              runtime,
              generated_at,
-             source_snapshot_id,
-             installed_revisions
+             source_snapshot_id
            ) do
       {:ok, snapshot}
     end
-  end
-
-  @doc """
-  Builds an empty snapshot with no providers or models.
-
-  Used as a fallback when no packaged snapshot is available.
-
-  ## Examples
-
-      {:ok, snapshot} = Loader.load_empty()
-  """
-  @spec load_empty(keyword()) :: {:ok, map()}
-  def load_empty(opts \\ []) do
-    runtime = Runtime.compile(opts)
-
-    snapshot =
-      Catalog.empty(
-        filters: runtime.filters,
-        prefer: runtime.prefer,
-        source_generated_at: nil,
-        source_snapshot_id: nil,
-        loaded_at: DateTime.utc_now() |> DateTime.to_iso8601(),
-        digest: compute_digest([], [], runtime)
-      )
-
-    {:ok, snapshot}
   end
 
   @doc """
@@ -389,109 +203,7 @@ defmodule LLMDB.Loader do
   defp canonical_digest_term(term), do: term
 
   # Private helpers
-  def snapshot_items(
-        %{version: 2, providers: nested_providers, generated_at: generated_at} = snapshot
-      ) do
-    {providers, models} = flatten_nested_providers(nested_providers)
-    deserialize_snapshot_items(providers, models, generated_at, snapshot_snapshot_id(snapshot))
-  end
-
-  def snapshot_items(
-        %{"version" => 2, "providers" => nested_providers, "generated_at" => generated_at} =
-          snapshot
-      ) do
-    {providers, models} = flatten_nested_providers(nested_providers)
-    deserialize_snapshot_items(providers, models, generated_at, snapshot_snapshot_id(snapshot))
-  end
-
-  def snapshot_items(
-        %{providers: providers, models: models, generated_at: generated_at} = snapshot
-      )
-      when is_list(providers) and is_list(models) do
-    deserialize_snapshot_items(providers, models, generated_at, snapshot_snapshot_id(snapshot))
-  end
-
-  def snapshot_items(
-        %{"providers" => providers, "models" => models, "generated_at" => generated_at} =
-          snapshot
-      )
-      when is_list(providers) and is_list(models) do
-    deserialize_snapshot_items(providers, models, generated_at, snapshot_snapshot_id(snapshot))
-  end
-
-  def snapshot_items(%{providers: providers, models: models} = snapshot)
-      when is_list(providers) and is_list(models) do
-    deserialize_snapshot_items(providers, models, nil, snapshot_snapshot_id(snapshot))
-  end
-
-  def snapshot_items(%{"providers" => providers, "models" => models} = snapshot)
-      when is_list(providers) and is_list(models) do
-    deserialize_snapshot_items(providers, models, nil, snapshot_snapshot_id(snapshot))
-  end
-
-  def snapshot_items(_snapshot), do: {:error, :invalid_snapshot_format}
-
-  defp deserialize_snapshot_items(providers, models, generated_at, snapshot_id) do
-    with {:ok, providers} <- deserialize_json_atoms(providers, :provider),
-         {:ok, models} <- deserialize_json_atoms(models, :model) do
-      {:ok, {providers, models, generated_at, snapshot_id}}
-    end
-  end
-
-  defp flatten_nested_providers(nested_providers) when is_map(nested_providers) do
-    {providers, all_models} =
-      Enum.reduce(nested_providers, {[], []}, fn {_provider_id, provider_data},
-                                                 {acc_providers, acc_models} ->
-        # Extract provider without models key
-        provider = map_delete(provider_data, :models)
-
-        # Get provider ID as string for models
-        provider_id_str =
-          case get_value(provider_data, :id) do
-            a when is_atom(a) -> Atom.to_string(a)
-            s when is_binary(s) -> s
-          end
-
-        # Extract models and ensure they have provider field
-        models =
-          case get_value(provider_data, :models) do
-            models when is_map(models) ->
-              Enum.map(models, fn {_model_id, model_data} ->
-                map_put_new(model_data, :provider, provider_id_str)
-              end)
-
-            _ ->
-              []
-          end
-
-        {[provider | acc_providers], models ++ acc_models}
-      end)
-
-    {Enum.reverse(providers), Enum.reverse(all_models)}
-  end
-
-  defp deserialize_json_atoms(items, :provider) do
-    deserialize_items(items, &normalize_provider_item/1, &Provider.new/1, :provider)
-  end
-
-  defp deserialize_json_atoms(items, :model) do
-    deserialize_items(items, &normalize_model_item/1, &Model.new/1, :model)
-  end
-
-  defp deserialize_items(items, normalize, validate, type) do
-    Enum.reduce_while(items, {:ok, []}, fn item, {:ok, acc} ->
-      with {:ok, normalized} <- normalize.(item),
-           {:ok, value} <- validate.(normalized) do
-        {:cont, {:ok, [value | acc]}}
-      else
-        {:error, reason} -> {:halt, {:error, {:invalid_snapshot_item, type, reason}}}
-      end
-    end)
-    |> case do
-      {:ok, values} -> {:ok, Enum.reverse(values)}
-      error -> error
-    end
-  end
+  defdelegate snapshot_items(document), to: LLMDB.Archive
 
   defp deserialize_modality_list(list) when is_list(list) do
     Enum.reduce_while(list, {:ok, []}, fn
@@ -510,24 +222,9 @@ defmodule LLMDB.Loader do
     end
   end
 
-  defp merge_and_price(providers, models, %{providers: [], models: []}, originals)
-       when is_function(originals, 0),
-       do: {providers, models}
-
-  defp merge_and_price(providers, models, custom, originals) do
-    models =
-      if originals do
-        pricing = originals.()
-
-        Enum.map(models, fn model ->
-          %{model | pricing: Map.get(pricing, {model.provider, model.id}, model.pricing)}
-        end)
-      else
-        models
-      end
-
+  defp merge_and_price(providers, models, custom) do
     {providers, models} = merge_custom({providers, models}, custom)
-    {providers, Pricing.apply_catalog_pricing(providers, models)}
+    {providers, LLMDB.Archive.apply_catalog_pricing(providers, models)}
   end
 
   defp merge_custom({providers, models}, %{providers: [], models: []}) do
@@ -649,15 +346,9 @@ defmodule LLMDB.Loader do
          base_models,
          runtime,
          generated_at,
-         source_snapshot_id,
-         installed_revisions
+         source_snapshot_id
        ) do
     source_metadata = %{source_generated_at: generated_at, source_snapshot_id: source_snapshot_id}
-
-    source_metadata =
-      if map_size(installed_revisions) == 0,
-        do: source_metadata,
-        else: Map.put(source_metadata, :installed_model_revisions, installed_revisions)
 
     Catalog.build(providers, filtered_models, base_models,
       filters: runtime.filters,
@@ -667,7 +358,6 @@ defmodule LLMDB.Loader do
       loaded_at: DateTime.utc_now() |> DateTime.to_iso8601(),
       digest: compute_digest(providers, base_models, runtime, source_metadata)
     )
-    |> Map.put(:installed_model_revisions, installed_revisions)
   end
 
   defp summarize_filter(:all), do: ":all"
@@ -693,6 +383,9 @@ defmodule LLMDB.Loader do
       source -> source
     end
   end
+
+  defp load_snapshot_document(:packaged),
+    do: load_snapshot_document({:file, Snapshot.packaged_path()})
 
   defp load_snapshot_document({:file, path}) when is_binary(path) do
     Snapshot.read(path, integrity_policy: integrity_policy())
@@ -737,10 +430,6 @@ defmodule LLMDB.Loader do
     {ref, overrides}
   end
 
-  defp snapshot_snapshot_id(snapshot) when is_map(snapshot) do
-    snapshot["snapshot_id"] || snapshot[:snapshot_id]
-  end
-
   defp provider_atom(provider) when is_atom(provider), do: {:ok, provider}
 
   defp provider_atom(provider) when is_binary(provider) do
@@ -768,66 +457,12 @@ defmodule LLMDB.Loader do
         with {:ok, normalized_id} <- provider_atom(get_value(provider, :id)) do
           {:ok,
            provider
-           |> atomize_known_keys()
+           |> LLMDB.ModelJSON.atomize_known_keys()
            |> Map.put(:id, normalized_id)}
         end
 
       _other ->
         {:error, :invalid_provider}
-    end
-  end
-
-  @doc false
-  def normalize_metadata_model(%{"provider" => provider} = model) when is_binary(provider) do
-    with {:ok, provider} <- ProviderRegistry.fetch(provider) do
-      model |> Map.put("provider", provider) |> normalize_model_item()
-    end
-  end
-
-  @doc false
-  def normalize_json_model(%{"provider" => provider} = model) when is_binary(provider) do
-    normalized_provider =
-      case ProviderRegistry.fetch_snapshot(provider) do
-        {:ok, atom} -> atom
-        :error -> provider
-      end
-
-    model
-    |> normalize_json_modalities()
-    |> atomize_known_keys()
-    |> Map.put(:provider, normalized_provider)
-  end
-
-  defp normalize_json_modalities(model) do
-    case get_value(model, :modalities) do
-      modalities when is_map(modalities) ->
-        normalized =
-          modalities
-          |> maybe_normalize_json_modality(:input)
-          |> maybe_normalize_json_modality(:output)
-
-        put_value(model, :modalities, normalized)
-
-      _other ->
-        model
-    end
-  end
-
-  defp maybe_normalize_json_modality(modalities, key) do
-    case get_value(modalities, key) do
-      list when is_list(list) ->
-        normalized =
-          Enum.map(list, fn item ->
-            case ValidModalities.fetch(item) do
-              {:ok, atom} -> atom
-              :error -> item
-            end
-          end)
-
-        put_value(modalities, key, normalized)
-
-      _other ->
-        modalities
     end
   end
 
@@ -838,7 +473,7 @@ defmodule LLMDB.Loader do
          {:ok, normalized_model} <- normalize_model_modalities(model) do
       {:ok,
        normalized_model
-       |> atomize_known_keys()
+       |> LLMDB.ModelJSON.atomize_known_keys()
        |> Map.put(:provider, normalized_provider)}
     end
   end
@@ -882,49 +517,5 @@ defmodule LLMDB.Loader do
       Map.has_key?(map, Atom.to_string(key)) -> Map.put(map, Atom.to_string(key), value)
       true -> Map.put(map, key, value)
     end
-  end
-
-  defp map_put_new(%_{} = struct, key, value), do: Map.put_new(struct, key, value)
-
-  defp map_put_new(map, key, value) when is_map(map) do
-    cond do
-      Map.has_key?(map, key) -> map
-      Map.has_key?(map, Atom.to_string(key)) -> map
-      true -> Map.put(map, key, value)
-    end
-  end
-
-  defp map_delete(%_{} = struct, key), do: Map.delete(struct, key)
-
-  defp map_delete(map, key) when is_map(map) do
-    map
-    |> Map.delete(key)
-    |> Map.delete(Atom.to_string(key))
-  end
-
-  defp atomize_known_keys(%_{} = struct), do: struct
-
-  defp atomize_known_keys(map) when is_map(map) do
-    Map.new(map, fn {key, value} ->
-      normalized_key = normalize_known_key(key)
-
-      normalized_value =
-        cond do
-          MapSet.member?(@opaque_snapshot_keys, normalized_key) -> value
-          MapSet.member?(@known_snapshot_key_set, normalized_key) -> atomize_known_keys(value)
-          true -> value
-        end
-
-      {normalized_key, normalized_value}
-    end)
-  end
-
-  defp atomize_known_keys(list) when is_list(list), do: Enum.map(list, &atomize_known_keys/1)
-  defp atomize_known_keys(value), do: value
-
-  defp normalize_known_key(key) when is_atom(key), do: key
-
-  defp normalize_known_key(key) when is_binary(key) do
-    Map.get(@known_snapshot_keys_by_name, key, key)
   end
 end

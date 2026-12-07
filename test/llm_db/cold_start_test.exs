@@ -10,7 +10,7 @@ defmodule LLMDB.ColdStartTest do
     assert ebin_paths != [], "test build has no ebin paths"
 
     script = """
-    if not is_nil(LLMDB.snapshot()) do
+    if :code.is_loaded(LLMDB.Archive) do
       raise "fresh VM loaded the catalog before first lookup"
     end
 
@@ -20,10 +20,16 @@ defmodule LLMDB.ColdStartTest do
       raise "first lookup returned the wrong provider"
     end
 
-    if not is_nil(LLMDB.snapshot()) do
+    if :code.is_loaded(LLMDB.Archive) do
       raise "first lookup loaded the full catalog"
     end
 
+    providers = LLMDB.providers()
+    [_ | _] = providers
+    Enum.each(providers, fn provider ->
+      Enum.each(LLMDB.models(provider.id), fn %LLMDB.Model{} -> :ok end)
+    end)
+    false = :code.is_loaded(LLMDB.ModelJSON)
     IO.puts("cold-string-lookup-ok")
     """
 

@@ -1,7 +1,7 @@
 defmodule LLMDB.Engine.NormalizeTest do
   use ExUnit.Case, async: true
 
-  alias LLMDB.Normalize
+  alias LLMDB.Build.Normalize
 
   doctest Normalize
 

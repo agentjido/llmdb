@@ -4,7 +4,7 @@ defmodule LLMDB.Build.Catalog do
   @moduledoc false
 
   import Bitwise
-  alias LLMDB.{Catalog, CDB, Loader, ModelResolver, Pricing, Snapshot}
+  alias LLMDB.{Archive, CDB, ModelResolver, Snapshot}
   alias LLMDB.Build.SharedETF
   alias LLMDB.Generated.ProviderRegistry.Source
 
@@ -15,17 +15,14 @@ defmodule LLMDB.Build.Catalog do
 
   def build!(snapshot, output) do
     {:ok, document} = Snapshot.read(snapshot, integrity_policy: :strict)
-    {:ok, {providers, originals, generated_at, revision}} = Loader.snapshot_items(document)
+    {:ok, {providers, originals, generated_at, revision}} = Archive.snapshot_items(document)
     {_current, historical, ^revision} = Source.load_catalog!(snapshot, @history, nil)
-    names = Enum.map(providers, &Atom.to_string(&1.id))
-    previous = Enum.map(historical, &elem(&1, 0))
-
     %{"offline" => offline} = @offline_policy |> File.read!() |> Jason.decode!()
 
-    priced = Enum.zip(originals, Pricing.apply_catalog_pricing(providers, originals))
+    priced = Archive.apply_catalog_pricing(providers, originals)
 
     bundled =
-      Enum.filter(priced, fn {_original, model} ->
+      Enum.filter(priced, fn model ->
         case get_in(offline, [Atom.to_string(model.provider), model.id]) do
           true -> true
           false -> false
@@ -33,19 +30,39 @@ defmodule LLMDB.Build.Catalog do
         end
       end)
 
+    write!(
+      providers,
+      {originals, priced},
+      bundled,
+      revision,
+      generated_at,
+      Enum.map(historical, &elem(&1, 0)),
+      output
+    )
+  end
+
+  @doc false
+  def write!(providers, {originals, priced}, bundled, revision, generated_at, previous, output) do
+    names = Enum.map(providers, &Atom.to_string(&1.id))
     rows = records(providers, bundled)
 
     # Keep the reference numbers used to train the preset DEFLATE dictionary.
-    shared = providers |> records(priced) |> values() |> SharedETF.dictionary(4_096)
+    source_prices =
+      for {original, final} <- Enum.zip(originals, priced),
+          original.pricing !== final.pricing,
+          into: %{},
+          do: {{original.provider, original.id}, original.pricing}
+
+    shared = SharedETF.dictionary(values(records(providers, priced)) ++ [source_prices], 4_096)
     table = SharedETF.table(shared, values(rows))
     indices = Map.new(shared)
     dictionary = File.read!(@deflate)
 
     routed_providers =
-      Enum.map(providers, &%{&1 | alias_of: Catalog.provider_alias_of(&1.id, &1.alias_of)})
+      Enum.map(providers, &%{&1 | alias_of: ModelResolver.provider_alias_of(&1.id, &1.alias_of)})
 
     routes =
-      {Catalog.index_provider_lookup_ids(routed_providers),
+      {ModelResolver.index_provider_lookup_ids(routed_providers),
        ModelResolver.prefix_rules(routed_providers)}
 
     keys = [
@@ -60,21 +77,15 @@ defmodule LLMDB.Build.Catalog do
     atomic_write!(output, cdb(keys ++ encode_rows(rows, indices, dictionary)))
   end
 
-  defp records(providers, priced) do
-    models = Enum.map(priced, &elem(&1, 1))
+  defp records(providers, models) do
     provider_lists = Enum.group_by(models, & &1.provider, & &1.id)
-
-    prices =
-      for {old, final} <- priced, old.pricing !== final.pricing, into: %{} do
-        {{old.provider, old.id}, old.pricing}
-      end
 
     for(
       model <- models,
       do: {CDB.key("m", Atom.to_string(model.provider), model.id), compact(model)}
     ) ++
       for(
-        {{provider, name}, id} <- Enum.sort(Catalog.index_aliases(models)),
+        {{provider, name}, id} <- Enum.sort(ModelResolver.index_aliases(models)),
         do: {CDB.key("a", Atom.to_string(provider), name), id}
       ) ++
       Enum.flat_map(providers, fn provider ->
@@ -84,7 +95,7 @@ defmodule LLMDB.Build.Catalog do
           {CDB.key("p", name), compact(provider)},
           {CDB.key("l", name), Map.get(provider_lists, provider.id, [])}
         ]
-      end) ++ [{"original-pricing", prices}]
+      end)
   end
 
   defp values(rows), do: Enum.map(rows, &elem(&1, 1))

@@ -22,7 +22,7 @@ defmodule LLMDB.ConfigTest do
       Application.put_all_env(llm_db: original_config)
 
       # Reload to reset state
-      LLMDB.load()
+      LLMDB.Loader.load()
     end)
 
     :ok

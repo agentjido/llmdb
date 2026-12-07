@@ -76,13 +76,13 @@ defmodule LLMDB.ModelMetadataTest do
   end
 
   test "parses a known string spec without reading or updating the local catalog" do
-    LLMDB.Store.clear!()
-    assert LLMDB.snapshot() == nil
+    LLMDB.PackagedLookup.clear()
+    refute :persistent_term.get({LLMDB.PackagedLookup, :catalog}, nil)
     id = "openai/gpt-3.5-turbo-0613"
     plug = fn conn -> send_resp(conn, 200, envelope(%{id: id, provider: "openrouter"})) end
 
     assert {:ok, %LLMDB.Model{id: ^id}} = LLMDB.fetch_model("openrouter:" <> id, plug: plug)
-    assert LLMDB.snapshot() == nil
+    refute :persistent_term.get({LLMDB.PackagedLookup, :catalog}, nil)
   end
 
   test "uses the standard HTTP adapter and keeps the complete request within the deadline" do

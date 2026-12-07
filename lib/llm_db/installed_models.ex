@@ -20,7 +20,7 @@ defmodule LLMDB.InstalledModels do
 
   def load_directory(directory, provider_ids, bundled?) do
     with {:ok, files} <- definition_files(directory),
-         do: read_files(files, MapSet.new(provider_ids), bundled?, %{})
+         do: read_files(files, MapSet.new(provider_ids), bundled?)
   end
 
   def decode(content) do
@@ -40,21 +40,6 @@ defmodule LLMDB.InstalledModels do
       {:error, %Jason.DecodeError{}} -> {:error, :invalid_definition_json}
       {:error, _reason} = error -> error
       _invalid -> {:error, :invalid_model_definition}
-    end
-  end
-
-  def load(nil, _providers, _bundled, _custom), do: {:ok, [], %{}}
-
-  def load(app, providers, bundled, custom) do
-    with {:ok, directory} <- application_directory(app),
-         {:ok, [_ | _] = files} <- definition_files(directory) do
-      providers = MapSet.new(providers, & &1.id)
-      bundled = MapSet.new(bundled, &identity/1)
-      custom = Map.new(custom, &{identity(&1), true})
-      read_files(files, providers, &MapSet.member?(bundled, &1), custom)
-    else
-      {:ok, []} -> {:ok, [], %{}}
-      {:error, _reason} = error -> error
     end
   end
 
@@ -88,13 +73,13 @@ defmodule LLMDB.InstalledModels do
     end
   end
 
-  defp read_files(files, providers, bundled, custom) do
+  defp read_files(files, providers, bundled) do
     result =
       Enum.reduce_while(files, {:ok, [], %{}}, fn path, {:ok, models, seen} ->
         with {:ok, content} <- File.read(path),
              {:ok, model, snapshot_id} <- decode(content),
              key = identity(model),
-             :ok <- check_identity(key, providers, bundled, custom, seen) do
+             :ok <- check_identity(key, providers, bundled, seen) do
           {:cont, {:ok, [model | models], Map.put(seen, key, {path, snapshot_id})}}
         else
           {:error, reason} -> {:halt, {:error, {:installed_model_file, path, reason}}}
@@ -111,10 +96,9 @@ defmodule LLMDB.InstalledModels do
     end
   end
 
-  defp check_identity({provider, _id} = key, providers, bundled?, custom, seen) do
+  defp check_identity({provider, _id} = key, providers, bundled?, seen) do
     cond do
       bundled?.(key) -> {:error, {:bundled_offer, key}}
-      Map.has_key?(custom, key) -> {:error, {:custom_offer, key}}
       previous = Map.get(seen, key) -> {:error, {:duplicate_offer, key, elem(previous, 0)}}
       MapSet.member?(providers, provider) -> :ok
       true -> {:error, {:unsupported_offer_provider, provider}}
@@ -125,10 +109,6 @@ defmodule LLMDB.InstalledModels do
     source = Path.join(@directory, Path.basename(path))
 
     "#{provider}:#{id} is already in the base catalog. Remove #{source} from the application source and rebuild."
-  end
-
-  def error_message(path, {:custom_offer, {provider, id}}) do
-    "#{provider}:#{id} is also in the custom configuration. Remove #{path} or the custom entry and retry."
   end
 
   def error_message(path, {:duplicate_offer, {provider, id}, other_path}) do

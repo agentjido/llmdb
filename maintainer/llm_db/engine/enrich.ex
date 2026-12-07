@@ -1,7 +1,7 @@
 defmodule LLMDB.Maintenance.Enrich do
   @moduledoc false
 
-  alias LLMDB.Enrich
+  alias LLMDB.Model
   alias LLMDB.Sources.Llmfit
 
   @doc """
@@ -23,7 +23,7 @@ defmodule LLMDB.Maintenance.Enrich do
   @spec enrich_models([map()]) :: [map()]
   def enrich_models(models) when is_list(models) do
     models
-    |> Enum.map(&Enrich.enrich_model/1)
+    |> Enum.map(&Model.enrich_attributes/1)
     |> inherit_canonical_costs()
     |> enrich_llmfit_metadata()
     |> LLMDB.Enrich.AzureWireProtocol.enrich_models()

@@ -31,8 +31,7 @@ defmodule LLMDB.Spec do
   uses its metadata, but the returned model ID retains the "us." prefix for API routing purposes.
   """
 
-  alias LLMDB.{Catalog, Normalize}
-  alias LLMDB.Model
+  alias LLMDB.{Model, Normalize, PackagedLookup}
 
   @doc """
   Parses and validates a provider identifier.
@@ -137,34 +136,6 @@ defmodule LLMDB.Spec do
   @doc false
   def parse_registered_spec(input) do
     parse_spec_with(input, [], &parse_registered_provider/1)
-  end
-
-  @doc false
-  def parse_model_query(input, opts \\ []), do: parse_model_query(input, opts, Catalog.snapshot())
-
-  defp parse_model_query(input, opts, catalog) do
-    case parse_spec_with(input, opts, &pin_provider(&1, catalog)) do
-      {:ok, {{provider, catalog}, model_id}} ->
-        {:ok, {catalog, provider, model_id}}
-
-      {:ok, {provider, model_id}} ->
-        {:ok, {catalog || Catalog.read_snapshot!(), provider, model_id}}
-
-      {:error, _reason} = error ->
-        error
-    end
-  end
-
-  defp pin_provider(input, catalog) do
-    with {:ok, provider} <- Normalize.normalize_provider_id(input) do
-      catalog = catalog || Catalog.read_snapshot!()
-
-      if Catalog.provider_exists?(catalog, provider) do
-        {:ok, {provider, catalog}}
-      else
-        {:error, :unknown_provider}
-      end
-    end
   end
 
   defp parse_registered_provider(input) do
@@ -463,78 +434,67 @@ defmodule LLMDB.Spec do
   def resolve(input, opts \\ [])
 
   def resolve(spec, opts) when is_binary(spec) do
-    cond do
-      String.contains?(spec, ":") -> resolve_qualified_spec(spec)
-      String.contains?(spec, "@") -> resolve_at_or_bare(spec, opts, Catalog.read_snapshot!())
-      true -> resolve_bare_with_scope(spec, opts)
-    end
-  end
+    case {String.contains?(spec, ":"), String.contains?(spec, "@"), opts[:scope]} do
+      {true, _, _} ->
+        qualified(spec)
 
-  def resolve({provider, model_id}, _opts) when is_atom(provider) and is_binary(model_id) do
-    resolve_model(provider, model_id)
+      {false, _, provider} when is_atom(provider) and not is_nil(provider) ->
+        case qualified({provider, spec}) do
+          {:error, :not_found} -> scoped_fallback(spec)
+          result -> result
+        end
+
+      {false, _, _} ->
+        qualified_or_bare(spec)
+    end
   end
 
   def resolve({provider, model_id}, _opts)
-      when is_binary(provider) and is_binary(model_id) do
-    resolve_qualified_spec({provider, model_id})
-  end
+      when is_binary(model_id) and
+             (is_atom(provider) or is_binary(provider)),
+      do: qualified({provider, model_id})
 
   def resolve(_, _), do: {:error, :invalid_format}
 
-  # Private helpers
+  defp qualified(spec) do
+    case PackagedLookup.resolve(spec, resolution: true) do
+      {:error, {:not_found, _, _}} ->
+        {:error, :not_found}
 
-  defp resolve_qualified_spec(spec, catalog \\ Catalog.snapshot()) do
-    with {:ok, {catalog, provider, model_id}} <- parse_model_query(spec, [], catalog) do
-      Catalog.resolve_model(catalog, provider, model_id)
+      {:error, :unknown_provider} when is_tuple(spec) and is_atom(elem(spec, 0)) ->
+        {:error, :not_found}
+
+      result ->
+        result
     end
   end
 
-  # `@` is both the filename-safe qualified separator and a valid character in
-  # model IDs. Prefer an explicit scope, then the qualified form, while falling
-  # back to an exact legacy bare lookup when the qualified target is absent.
-  defp resolve_at_or_bare(spec, opts, catalog) do
-    case Keyword.get(opts, :scope) do
-      nil ->
-        qualified_result = resolve_qualified_spec(spec, catalog)
-
-        case qualified_result do
-          {:ok, _resolved} ->
-            qualified_result
-
-          {:error, _reason} ->
-            case Catalog.resolve_bare(catalog, spec) do
-              {:error, :not_found} -> qualified_result
-              bare_result -> bare_result
-            end
-        end
-
-      scope ->
-        case Catalog.resolve_model(catalog, scope, spec) do
-          {:error, :not_found} -> resolve_qualified_spec(spec, catalog)
-          scoped_result -> scoped_result
-        end
-    end
+  defp scoped_fallback(spec) do
+    if String.contains?(spec, "@"), do: qualified(spec), else: {:error, :not_found}
   end
 
-  defp resolve_bare_with_scope(spec, opts) do
-    case Keyword.get(opts, :scope) do
-      nil -> resolve_bare_model(spec)
-      scope -> resolve_model(scope, spec)
+  defp qualified_or_bare(spec) do
+    if String.contains?(spec, "@") do
+      case qualified(spec) do
+        {:error, _reason} = error ->
+          case PackagedLookup.resolve_bare(spec) do
+            {:error, :not_found} -> error
+            result -> result
+          end
+
+        result ->
+          result
+      end
+    else
+      PackagedLookup.resolve_bare(spec)
     end
   end
 
   defp verify_provider_exists(provider_atom) do
-    exists? =
-      case LLMDB.PackagedLookup.provider_exists?(provider_atom) do
-        {:error, :requires_catalog} -> Catalog.provider_exists?(provider_atom)
-        {:error, reason} -> raise LLMDB.LoadError, reason: reason
-        result -> result
-      end
-
-    if exists? do
-      {:ok, provider_atom}
-    else
-      {:error, :unknown_provider}
+    case PackagedLookup.resolve_provider(provider_atom) do
+      {:ok, _provider} -> {:ok, provider_atom}
+      {:error, :not_found} -> {:error, :unknown_provider}
+      {:error, reason} -> raise LLMDB.LoadError, reason: reason
     end
   end
 
@@ -547,13 +507,5 @@ defmodule LLMDB.Spec do
   has no prefix rules or none matches, returns `{model_id, nil}` unchanged.
   """
   @spec strip_prefix(atom(), String.t()) :: {String.t(), String.t() | nil}
-  defdelegate strip_prefix(provider, model_id), to: Catalog
-
-  defp resolve_model(provider, model_id) do
-    Catalog.resolve_model(provider, model_id)
-  end
-
-  defp resolve_bare_model(model_id) do
-    Catalog.resolve_bare(model_id)
-  end
+  defdelegate strip_prefix(provider, model_id), to: PackagedLookup
 end

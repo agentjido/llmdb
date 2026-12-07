@@ -1,7 +1,7 @@
 defmodule LLMDB.ModelStructAPITest do
   use ExUnit.Case, async: false
 
-  alias LLMDB.Store
+  alias LLMDB.Test.Index, as: Store
 
   setup do
     Store.clear!()

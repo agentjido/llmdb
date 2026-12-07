@@ -42,7 +42,8 @@ defmodule LLMDB.Engine do
 
   require Logger
 
-  alias LLMDB.{Config, Merge, Normalize, Source, Validate}
+  alias LLMDB.{Config, Merge, Source, Validate}
+  alias LLMDB.Build.Normalize
   alias LLMDB.Engine.LifecyclePolicy
   alias LLMDB.Enrich.{Flex, RuntimeContract}
   alias LLMDB.Maintenance.Enrich

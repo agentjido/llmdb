@@ -4,10 +4,10 @@ defmodule LLMDB.Query do
 
   Provides capability and architecture filters with provider preferences and
   optional hardware-related sorting.
-  Queries read the packaged catalog or the explicitly loaded catalog.
+  Queries read the offline catalog.
   """
 
-  alias LLMDB.{Catalog, Config, Model, PackagedLookup}
+  alias LLMDB.{Model, PackagedLookup}
 
   @type provider :: atom()
   @type model_id :: String.t()
@@ -199,16 +199,9 @@ defmodule LLMDB.Query do
       fun.(providers, models, filters, sort_by, sort_order)
     end
 
-    prefer = Config.get().prefer || []
-
-    case PackagedLookup.with_models(&query.(&1, &2, prefer)) do
+    case PackagedLookup.with_models(&query.(&1, &2, [])) do
       {:ok, result} ->
         result
-
-      {:error, :requires_catalog} ->
-        catalog = Catalog.read_snapshot!()
-        providers = Enum.map(Catalog.providers(catalog), &Map.get(&1, :id, Map.get(&1, "id")))
-        query.(providers, &Catalog.models(catalog, &1), Catalog.prefer(catalog))
 
       {:error, reason} ->
         raise LLMDB.LoadError, reason: reason

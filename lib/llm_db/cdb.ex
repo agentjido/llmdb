@@ -86,7 +86,7 @@ defmodule LLMDB.CDB do
 
   def prepare(db) do
     Enum.each(
-      [LLMDB.Model, LLMDB.Provider, LLMDB.Loader, LLMDB.Normalize],
+      [LLMDB.Model, LLMDB.Provider, LLMDB.Generated.ValidModalities],
       &Code.ensure_loaded!/1
     )
 

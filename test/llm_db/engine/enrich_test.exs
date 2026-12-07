@@ -1,11 +1,10 @@
 defmodule LLMDB.Engine.EnrichTest do
   use ExUnit.Case, async: true
 
-  alias LLMDB.Enrich
+  alias LLMDB.Model
   alias LLMDB.Maintenance.Enrich, as: BuildEnrich
   alias LLMDB.Test.Fixtures
 
-  doctest LLMDB.Enrich
   doctest LLMDB.Maintenance.Enrich
 
   test "reviewed unpublished limits cannot retain values from another source" do
@@ -38,69 +37,69 @@ defmodule LLMDB.Engine.EnrichTest do
 
   describe "derive_family/1" do
     test "derives family from gpt-* models" do
-      assert Enrich.derive_family("gpt-4o-mini") == "gpt-4o"
-      assert Enrich.derive_family("gpt-4o") == "gpt"
-      assert Enrich.derive_family("gpt-4-turbo") == "gpt-4"
-      assert Enrich.derive_family("gpt-3.5-turbo") == "gpt-3.5"
+      assert family("gpt-4o-mini") == "gpt-4o"
+      assert family("gpt-4o") == "gpt"
+      assert family("gpt-4-turbo") == "gpt-4"
+      assert family("gpt-3.5-turbo") == "gpt-3.5"
     end
 
     test "derives family from claude-* models" do
-      assert Enrich.derive_family("claude-3-opus") == "claude-3"
-      assert Enrich.derive_family("claude-3-sonnet") == "claude-3"
-      assert Enrich.derive_family("claude-3-haiku") == "claude-3"
-      assert Enrich.derive_family("claude-3.5-sonnet") == "claude-3.5"
+      assert family("claude-3-opus") == "claude-3"
+      assert family("claude-3-sonnet") == "claude-3"
+      assert family("claude-3-haiku") == "claude-3"
+      assert family("claude-3.5-sonnet") == "claude-3.5"
     end
 
     test "derives family from gemini-* models" do
-      assert Enrich.derive_family("gemini-1.5-pro") == "gemini-1.5"
-      assert Enrich.derive_family("gemini-1.5-flash") == "gemini-1.5"
-      assert Enrich.derive_family("gemini-pro") == "gemini"
+      assert family("gemini-1.5-pro") == "gemini-1.5"
+      assert family("gemini-1.5-flash") == "gemini-1.5"
+      assert family("gemini-pro") == "gemini"
     end
 
     test "derives family from llama-* models" do
-      assert Enrich.derive_family("llama-3.1-70b") == "llama-3.1"
-      assert Enrich.derive_family("llama-3-8b") == "llama-3"
-      assert Enrich.derive_family("llama-2-13b-chat") == "llama-2-13b"
+      assert family("llama-3.1-70b") == "llama-3.1"
+      assert family("llama-3-8b") == "llama-3"
+      assert family("llama-2-13b-chat") == "llama-2-13b"
     end
 
     test "derives family from mistral-* models" do
-      assert Enrich.derive_family("mistral-large-latest") == "mistral-large"
-      assert Enrich.derive_family("mistral-small") == "mistral"
+      assert family("mistral-large-latest") == "mistral-large"
+      assert family("mistral-small") == "mistral"
     end
 
     test "handles single segment names" do
-      assert Enrich.derive_family("gpt4") == nil
-      assert Enrich.derive_family("claude") == nil
-      assert Enrich.derive_family("model") == nil
+      assert family("gpt4") == nil
+      assert family("claude") == nil
+      assert family("model") == nil
     end
 
     test "handles two segment names" do
-      assert Enrich.derive_family("two-parts") == "two"
-      assert Enrich.derive_family("model-name") == "model"
+      assert family("two-parts") == "two"
+      assert family("model-name") == "model"
     end
 
     test "handles complex multi-segment names" do
-      assert Enrich.derive_family("provider-family-version-variant-size") ==
+      assert family("provider-family-version-variant-size") ==
                "provider-family-version-variant"
 
-      assert Enrich.derive_family("a-b-c-d-e") == "a-b-c-d"
+      assert family("a-b-c-d-e") == "a-b-c-d"
     end
 
     test "handles version numbers with dots" do
-      assert Enrich.derive_family("model-1.5-pro") == "model-1.5"
-      assert Enrich.derive_family("model-v2.1-turbo") == "model-v2.1"
+      assert family("model-1.5-pro") == "model-1.5"
+      assert family("model-v2.1-turbo") == "model-v2.1"
     end
 
     test "handles date-based suffixes" do
-      assert Enrich.derive_family("gpt-4o-2024-08-06") == "gpt-4o-2024-08"
-      assert Enrich.derive_family("model-20241101") == "model"
+      assert family("gpt-4o-2024-08-06") == "gpt-4o-2024-08"
+      assert family("model-20241101") == "model"
     end
   end
 
   describe "enrich_model/1" do
     test "adds family from ID when not present" do
       input = Fixtures.model_with_derivable_family()
-      result = Enrich.enrich_model(input)
+      result = Model.enrich_attributes(input)
 
       assert result.id == input.id
       assert result.provider == input.provider
@@ -109,14 +108,14 @@ defmodule LLMDB.Engine.EnrichTest do
 
     test "preserves existing family" do
       input = Fixtures.model_with_existing_family()
-      result = Enrich.enrich_model(input)
+      result = Model.enrich_attributes(input)
 
       assert result.family == "custom-family"
     end
 
     test "does not add family when cannot be derived" do
       input = Fixtures.model_single_segment()
-      result = Enrich.enrich_model(input)
+      result = Model.enrich_attributes(input)
 
       assert result.id == input.id
       assert result.provider == input.provider
@@ -125,21 +124,21 @@ defmodule LLMDB.Engine.EnrichTest do
 
     test "adds provider_model_id from ID when not present" do
       input = Fixtures.model_with_derivable_family()
-      result = Enrich.enrich_model(input)
+      result = Model.enrich_attributes(input)
 
       assert result.provider_model_id == input.id
     end
 
     test "preserves existing provider_model_id" do
       input = Fixtures.model_with_derivable_family(%{provider_model_id: "custom-provider-id"})
-      result = Enrich.enrich_model(input)
+      result = Model.enrich_attributes(input)
 
       assert result.provider_model_id == "custom-provider-id"
     end
 
     test "enriches both fields when both missing" do
       input = Fixtures.model_with_derivable_family(%{id: "test-v3-advanced"})
-      result = Enrich.enrich_model(input)
+      result = Model.enrich_attributes(input)
 
       assert result.id == "test-v3-advanced"
       assert result.provider == input.provider
@@ -149,7 +148,7 @@ defmodule LLMDB.Engine.EnrichTest do
 
     test "preserves all existing fields" do
       input = Fixtures.model_complete()
-      result = Enrich.enrich_model(input)
+      result = Model.enrich_attributes(input)
 
       assert result.id == input.id
       assert result.provider == input.provider
@@ -168,7 +167,7 @@ defmodule LLMDB.Engine.EnrichTest do
 
     test "handles models with single segment IDs" do
       input = Fixtures.model_single_segment(%{provider_model_id: "custom-id"})
-      result = Enrich.enrich_model(input)
+      result = Model.enrich_attributes(input)
 
       assert result.id == input.id
       assert result.provider == input.provider
@@ -516,7 +515,7 @@ defmodule LLMDB.Engine.EnrichTest do
 
       raw_model = Fixtures.model_with_derivable_family(%{id: "test-model-v2-mini"})
 
-      enriched = Enrich.enrich_model(raw_model)
+      enriched = Model.enrich_attributes(raw_model)
       assert {:ok, validated} = Validate.validate_model(enriched)
 
       assert validated.id == "test-model-v2-mini"
@@ -562,7 +561,7 @@ defmodule LLMDB.Engine.EnrichTest do
         }
       }
 
-      enriched = Enrich.enrich_model(raw_model)
+      enriched = Model.enrich_attributes(raw_model)
       assert {:ok, validated} = Validate.validate_model(enriched)
 
       assert validated.family == "test-model-v2"
@@ -576,53 +575,53 @@ defmodule LLMDB.Engine.EnrichTest do
 
   describe "real-world model naming patterns" do
     test "handles OpenAI model names" do
-      assert Enrich.derive_family("gpt-4o") == "gpt"
-      assert Enrich.derive_family("gpt-4o-mini") == "gpt-4o"
-      assert Enrich.derive_family("gpt-4-turbo") == "gpt-4"
-      assert Enrich.derive_family("gpt-4-turbo-preview") == "gpt-4-turbo"
-      assert Enrich.derive_family("gpt-3.5-turbo") == "gpt-3.5"
-      assert Enrich.derive_family("gpt-3.5-turbo-0125") == "gpt-3.5-turbo"
+      assert family("gpt-4o") == "gpt"
+      assert family("gpt-4o-mini") == "gpt-4o"
+      assert family("gpt-4-turbo") == "gpt-4"
+      assert family("gpt-4-turbo-preview") == "gpt-4-turbo"
+      assert family("gpt-3.5-turbo") == "gpt-3.5"
+      assert family("gpt-3.5-turbo-0125") == "gpt-3.5-turbo"
     end
 
     test "handles Anthropic model names" do
-      assert Enrich.derive_family("claude-3-opus-20240229") == "claude-3-opus"
-      assert Enrich.derive_family("claude-3-sonnet-20240229") == "claude-3-sonnet"
-      assert Enrich.derive_family("claude-3-haiku-20240307") == "claude-3-haiku"
-      assert Enrich.derive_family("claude-3.5-sonnet-20241022") == "claude-3.5-sonnet"
+      assert family("claude-3-opus-20240229") == "claude-3-opus"
+      assert family("claude-3-sonnet-20240229") == "claude-3-sonnet"
+      assert family("claude-3-haiku-20240307") == "claude-3-haiku"
+      assert family("claude-3.5-sonnet-20241022") == "claude-3.5-sonnet"
     end
 
     test "handles Google model names" do
-      assert Enrich.derive_family("gemini-1.5-pro") == "gemini-1.5"
-      assert Enrich.derive_family("gemini-1.5-pro-002") == "gemini-1.5-pro"
-      assert Enrich.derive_family("gemini-1.5-flash") == "gemini-1.5"
-      assert Enrich.derive_family("gemini-pro") == "gemini"
-      assert Enrich.derive_family("gemini-pro-vision") == "gemini-pro"
+      assert family("gemini-1.5-pro") == "gemini-1.5"
+      assert family("gemini-1.5-pro-002") == "gemini-1.5-pro"
+      assert family("gemini-1.5-flash") == "gemini-1.5"
+      assert family("gemini-pro") == "gemini"
+      assert family("gemini-pro-vision") == "gemini-pro"
     end
 
     test "handles Meta Llama model names" do
-      assert Enrich.derive_family("llama-3.1-405b-instruct") == "llama-3.1-405b"
-      assert Enrich.derive_family("llama-3.1-70b-instruct") == "llama-3.1-70b"
-      assert Enrich.derive_family("llama-3.1-8b-instruct") == "llama-3.1-8b"
-      assert Enrich.derive_family("llama-3-70b-instruct") == "llama-3-70b"
+      assert family("llama-3.1-405b-instruct") == "llama-3.1-405b"
+      assert family("llama-3.1-70b-instruct") == "llama-3.1-70b"
+      assert family("llama-3.1-8b-instruct") == "llama-3.1-8b"
+      assert family("llama-3-70b-instruct") == "llama-3-70b"
     end
 
     test "handles Mistral model names" do
-      assert Enrich.derive_family("mistral-large-latest") == "mistral-large"
-      assert Enrich.derive_family("mistral-large-2411") == "mistral-large"
-      assert Enrich.derive_family("mistral-small-latest") == "mistral-small"
-      assert Enrich.derive_family("mistral-tiny") == "mistral"
+      assert family("mistral-large-latest") == "mistral-large"
+      assert family("mistral-large-2411") == "mistral-large"
+      assert family("mistral-small-latest") == "mistral-small"
+      assert family("mistral-tiny") == "mistral"
     end
 
     test "handles Cohere model names" do
-      assert Enrich.derive_family("command-r-plus") == "command-r"
-      assert Enrich.derive_family("command-r") == "command"
-      assert Enrich.derive_family("command-light") == "command"
+      assert family("command-r-plus") == "command-r"
+      assert family("command-r") == "command"
+      assert family("command-light") == "command"
     end
 
     test "handles embedding model names" do
-      assert Enrich.derive_family("text-embedding-3-small") == "text-embedding-3"
-      assert Enrich.derive_family("text-embedding-3-large") == "text-embedding-3"
-      assert Enrich.derive_family("text-embedding-ada-002") == "text-embedding-ada"
+      assert family("text-embedding-3-small") == "text-embedding-3"
+      assert family("text-embedding-3-large") == "text-embedding-3"
+      assert family("text-embedding-ada-002") == "text-embedding-ada"
     end
   end
 
@@ -725,4 +724,6 @@ defmodule LLMDB.Engine.EnrichTest do
       assert BuildEnrich.inherit_hosted_claude_reasoning(models) == models
     end
   end
+
+  defp family(id), do: Map.get(LLMDB.Model.enrich_attributes(%{id: id}), :family)
 end

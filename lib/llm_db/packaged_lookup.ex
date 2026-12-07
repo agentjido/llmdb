@@ -1,7 +1,7 @@
 defmodule LLMDB.PackagedLookup do
   @moduledoc false
 
-  alias LLMDB.{Catalog, CDB, Config, InstalledModels, ModelResolver, Normalize, Pricing, Spec}
+  alias LLMDB.{CDB, InstalledModels, ModelResolver, Normalize, Pricing, Spec}
   alias LLMDB.Generated.ProviderRegistry, as: Registry
 
   @cache {__MODULE__, :catalog}
@@ -11,18 +11,7 @@ defmodule LLMDB.PackagedLookup do
   def clear do
     :persistent_term.erase(@cache)
     :persistent_term.erase(@installed_cache)
-  end
-
-  def load do
-    with_base(fn db ->
-      providers = Enum.map(db.providers, &read_provider(db, &1))
-      models = Enum.flat_map(db.providers, &read_models(db, &1))
-
-      {:ok, {providers, models, db.generated_at, db.revision},
-       fn ->
-         CDB.value(db, "original-pricing")
-       end}
-    end)
+    :ok
   end
 
   def with_base_offers(fun) do
@@ -31,8 +20,8 @@ defmodule LLMDB.PackagedLookup do
 
   def resolve(spec, opts) do
     indexed(fn db ->
-      with {:ok, {provider, id}} <- Spec.parse_spec(spec, opts, &resolve_provider_atom/1),
-           {:ok, ^provider} <- resolve_provider_atom(provider) do
+      with {:ok, {provider, id}} <- Spec.parse_spec(spec, opts, &resolve_provider_atom(db, &1)),
+           {:ok, ^provider} <- resolve_provider_atom(db, provider) do
         resolve_model(db, provider, id, opts)
       end
     end)
@@ -40,7 +29,7 @@ defmodule LLMDB.PackagedLookup do
 
   def resolve_provider(input) do
     indexed(fn db ->
-      case resolve_provider_atom(input) do
+      case resolve_provider_atom(db, input) do
         {:ok, provider} -> {:ok, routed_provider(db, provider)}
         _error -> {:error, :not_found}
       end
@@ -57,12 +46,14 @@ defmodule LLMDB.PackagedLookup do
     end)
   end
 
-  def provider_exists?(provider) do
-    indexed(fn _db -> match?({:ok, ^provider}, resolve_provider_atom(provider)) end)
-  end
+  def revision, do: with_base(&{:ok, %{snapshot_id: &1.revision, generated_at: &1.generated_at}})
 
-  def exact_model(provider, id, with_revision?) do
-    indexed(fn db ->
+  def exact_model(provider, id, opts) do
+    read = if opts[:catalog] == :base, do: &with_base/1, else: &indexed/1
+
+    with_revision? = opts[:with_revision]
+
+    read.(fn db ->
       case lookup_model(db, provider, id, :canonical) do
         nil -> {:error, :not_found}
         model when with_revision? -> {:ok, model, revision(db, provider, id)}
@@ -71,29 +62,32 @@ defmodule LLMDB.PackagedLookup do
     end)
   end
 
-  defp indexed(fun) do
-    with :ok <- check_gates() do
-      with_base(fn db -> fun.(Map.put(db, :installed, installed(db))) end)
-    end
+  def resolve_bare(id) do
+    indexed(fn db ->
+      direct =
+        Enum.flat_map(db.providers, fn provider ->
+          case lookup_model(db, provider, id, :alias) do
+            nil -> []
+            model -> [{provider, model.id, model}]
+          end
+        end)
+
+      ModelResolver.resolve_bare(id, direct, elem(db.routing, 1), &routed_lookup(db, &1, &2, &3))
+    end)
   end
+
+  def strip_prefix(provider, id) do
+    with_base(fn db ->
+      ModelResolver.strip_prefix(id, Map.get(elem(db.routing, 1), provider, []))
+    end)
+  end
+
+  defp indexed(fun), do: with_base(fn db -> fun.(Map.put(db, :installed, installed(db))) end)
 
   defp with_base(fun) do
     with {:ok, db} <- base(), do: fun.(db)
   catch
     {CDB, reason} -> {:error, {:invalid_cdb, reason}}
-  end
-
-  defp check_gates do
-    with :indexed <- Application.get_env(:llm_db, :catalog_lookup, :indexed),
-         nil <- Catalog.snapshot(),
-         nil <- Application.get_env(:llm_db, :snapshot_path),
-         false <- Application.get_env(:llm_db, :skip_packaged_load, false),
-         %{allow: :all, deny: deny, custom: custom, snapshot_source: :packaged} <- Config.get(),
-         true <- deny in [%{}, []] and custom == %{} do
-      :ok
-    else
-      _other -> {:error, :requires_catalog}
-    end
   end
 
   defp base do
@@ -114,7 +108,14 @@ defmodule LLMDB.PackagedLookup do
              true <- db.revision == Registry.revision() do
           {names, _, generated_at} = db |> CDB.get("providers") |> :erlang.binary_to_term([:safe])
           providers = Enum.map(names, &String.to_existing_atom/1)
-          db = Map.merge(CDB.prepare(db), %{providers: providers, generated_at: generated_at})
+
+          db =
+            Map.merge(CDB.prepare(db), %{
+              providers: providers,
+              provider_ids: MapSet.new(providers),
+              generated_at: generated_at
+            })
+
           :persistent_term.put(@cache, db)
           {:ok, db}
         else
@@ -156,8 +157,8 @@ defmodule LLMDB.PackagedLookup do
             models = Enum.map(models, &Pricing.apply_offer_pricing(&1, nil))
 
             indexed = %{
-              by_key: Catalog.index_models(models),
-              aliases: Catalog.index_aliases(models),
+              by_key: ModelResolver.index_models(models),
+              aliases: ModelResolver.index_aliases(models),
               by_provider: Enum.group_by(models, & &1.provider),
               revisions: revisions
             }
@@ -174,17 +175,15 @@ defmodule LLMDB.PackagedLookup do
   defp bundled?(db, {provider, id}),
     do: not is_nil(CDB.get(db, CDB.key("m", Atom.to_string(provider), id)))
 
-  defp resolve_provider_atom(provider) when is_atom(provider),
-    do: resolve_provider_atom(Atom.to_string(provider))
+  defp resolve_provider_atom(db, provider) when is_atom(provider) do
+    if MapSet.member?(db.provider_ids, provider),
+      do: {:ok, provider},
+      else: {:error, :unknown_provider}
+  end
 
-  defp resolve_provider_atom(input) do
-    with {:ok, key} <- Normalize.normalize_provider_key(input),
-         {:ok, provider} <- Registry.fetch(key) do
-      {:ok, provider}
-    else
-      :error -> {:error, :unknown_provider}
-      error -> error
-    end
+  defp resolve_provider_atom(db, input) do
+    with {:ok, key} <- Normalize.normalize_provider_id(input),
+         do: resolve_provider_atom(db, key)
   end
 
   defp read_provider(db, provider),
@@ -192,33 +191,38 @@ defmodule LLMDB.PackagedLookup do
 
   defp routed_provider(db, id) do
     provider = read_provider(db, id)
-    %{provider | alias_of: Catalog.provider_alias_of(id, provider.alias_of)}
+    %{provider | alias_of: ModelResolver.provider_alias_of(id, provider.alias_of)}
   end
 
   defp resolve_model(db, provider, id, opts) do
-    {providers, prefixes} = db.routing
-    prefixes = Map.get(prefixes, provider, [])
-
-    lookup = fn lookup_id, mode ->
-      Enum.find_value(Map.fetch!(providers, provider), fn actual ->
-        case lookup_model(db, actual, lookup_id, mode) do
-          nil -> nil
-          model -> {actual, model.id, model}
-        end
-      end)
-    end
+    prefixes = Map.get(elem(db.routing, 1), provider, [])
+    lookup = &routed_lookup(db, provider, &1, &2)
 
     case ModelResolver.resolve_model(id, prefixes, lookup) do
       {:ok, {_actual, routed_id, model}} ->
         model = %{model | provider: provider}
 
-        if Keyword.get(opts, :request, false),
-          do: {:ok, ModelResolver.route_model(model, routed_id, prefixes)},
-          else: {:ok, model}
+        cond do
+          opts[:resolution] -> {:ok, {provider, routed_id, model}}
+          opts[:request] -> {:ok, ModelResolver.route_model(model, routed_id, prefixes)}
+          true -> {:ok, model}
+        end
 
       {:error, :not_found} ->
         {:error, {:not_found, provider, id}}
     end
+  end
+
+  defp routed_lookup(db, provider, id, mode) do
+    db.routing
+    |> elem(0)
+    |> Map.get(provider, [])
+    |> Enum.find_value(fn actual ->
+      case lookup_model(db, actual, id, mode) do
+        nil -> nil
+        model -> {actual, model.id, model}
+      end
+    end)
   end
 
   defp listed_models(db, provider) do
@@ -226,7 +230,8 @@ defmodule LLMDB.PackagedLookup do
     |> elem(0)
     |> Map.get(provider, [])
     |> Enum.flat_map(fn actual ->
-      read_models(db, actual) ++ (get_in(db.installed || %{}, [:by_provider, actual]) || [])
+      read_models(db, actual) ++
+        (get_in(Map.get(db, :installed) || %{}, [:by_provider, actual]) || [])
     end)
     |> Enum.uniq_by(& &1.id)
   end
@@ -239,7 +244,7 @@ defmodule LLMDB.PackagedLookup do
   end
 
   defp lookup_model(db, provider, id, :alias) do
-    installed = db.installed || %{}
+    installed = Map.get(db, :installed) || %{}
     name = Atom.to_string(provider)
 
     case get_in(installed, [:aliases, {provider, id}]) do
@@ -256,11 +261,11 @@ defmodule LLMDB.PackagedLookup do
 
   defp lookup_model(db, provider, id, :canonical) do
     CDB.value(db, CDB.key("m", Atom.to_string(provider), id)) ||
-      get_in(db.installed || %{}, [:by_key, {provider, id}])
+      get_in(Map.get(db, :installed) || %{}, [:by_key, {provider, id}])
   end
 
   defp revision(db, provider, id) do
-    case get_in(db.installed || %{}, [:revisions, {provider, id}]) do
+    case get_in(Map.get(db, :installed) || %{}, [:revisions, {provider, id}]) do
       nil -> %{snapshot_id: db.revision, generated_at: db.generated_at}
       id -> %{snapshot_id: id, generated_at: nil}
     end

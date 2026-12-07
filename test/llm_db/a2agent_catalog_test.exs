@@ -11,7 +11,6 @@ defmodule LLMDB.A2AgentCatalogTest do
   )
 
   setup do
-    {:ok, _snapshot} = LLMDB.load()
     :ok
   end
 
