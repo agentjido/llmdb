@@ -1,12 +1,26 @@
-defmodule LLMDB.Maintenance.Commands.HistoryMigrateGit do
-  @moduledoc false
+defmodule Mix.Tasks.LlmDb.History.MigrateGit do
+  use Mix.Task
+
+  @shortdoc "One-time reachable Git migration into snapshot-store history artifacts"
+
+  @moduledoc """
+  Performs the one-time migration from legacy Git-tracked metadata commits into
+  content-addressed snapshots plus snapshot-based history artifacts.
+
+  By default this writes local artifacts only. With `--publish`, it also seeds
+  GitHub Releases with all discovered immutable snapshots and uploads a rebuilt
+  compact catalog index and latest history bundle as immutable generations.
+  """
 
   @dialyzer {:nowarn_function, publish_history_bundle!: 4}
 
   alias LLMDB.Maintenance.History.BundleWriter
   alias LLMDB.{History.Migrator, Snapshot, Snapshot.ReleaseStore, MixTask}
 
+  @impl Mix.Task
   def run(args) do
+    LLMDB.MixTask.ensure_checkout_project!("llm_db.history.migrate_git")
+
     opts =
       MixTask.release_options!(args,
         from: :string,

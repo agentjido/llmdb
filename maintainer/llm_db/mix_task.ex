@@ -3,16 +3,6 @@ defmodule LLMDB.MixTask do
 
   @release_options [repo: :string, index_tag: :string, cache_dir: :string]
 
-  def run_checkout!(task, module, args) do
-    ensure_checkout_project!(task)
-
-    unless Code.ensure_loaded?(module) do
-      Mix.raise("mix #{task} requires an LLMDB source checkout.")
-    end
-
-    apply(module, :run, [args])
-  end
-
   def ensure_checkout_project!(task) do
     if Mix.Project.config()[:app] != :llm_db do
       Mix.raise("mix #{task} can only be run inside the llm_db project itself.\n")

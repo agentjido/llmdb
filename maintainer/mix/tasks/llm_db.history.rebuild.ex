@@ -1,12 +1,26 @@
-defmodule LLMDB.Maintenance.Commands.HistoryRebuild do
-  @moduledoc false
+defmodule Mix.Tasks.LlmDb.History.Rebuild do
+  use Mix.Task
+
+  @shortdoc "Rebuild snapshot-based history artifacts from the published snapshot store"
+
+  @moduledoc """
+  Rebuilds local history artifacts from the published snapshot observation chain,
+  then bundles the result and optionally publishes `history.tar.gz` plus
+  `history-meta.json` to one immutable `history-latest-<generation>` release.
+
+  By default, the task installs the latest published checkpoint and processes
+  only new snapshots. Use `--full` for an audit or repair rebuild.
+  """
 
   @dialyzer {:nowarn_function, run: 1}
 
   alias LLMDB.Maintenance.History.BundleWriter
   alias LLMDB.{History.Bundle, History.Rebuilder, Snapshot.ReleaseStore, MixTask}
 
+  @impl Mix.Task
   def run(args) do
+    LLMDB.MixTask.ensure_checkout_project!("llm_db.history.rebuild")
+
     opts =
       MixTask.release_options!(args,
         history_dir: :string,

@@ -84,7 +84,7 @@ mix llm_db.build --schema-version 2
 
 The default output is `_build/llm_db/snapshot-v2/snapshot.json`. Use
 `--output-dir` to select another local directory. The task rejects
-`--schema-version 2 --install`, and `mix llm_db.snapshot.publish` continues to
+`--schema-version 2 --install-source`, and `mix llm_db.snapshot.publish` continues to
 publish v1. This prevents an older consumer from receiving a representation it
 cannot decode.
 

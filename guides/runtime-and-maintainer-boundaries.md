@@ -63,17 +63,24 @@ It retains the earlier calls for compatibility with its published dependency ran
 
 ## Supported tooling entry points
 
-The supported command surface consists of the Mix task names and options.
+Hex includes `mix llm_db.model.install provider:model`
+(`Mix.Tasks.LlmDb.Model.Install`). It writes one exact LLMCatalog offer to the
+application's `priv/llm_db/models/` directory.
+
+Use `LLMDB.models/1` to list models and `LLMDB.model/1` to look up a model.
+To use the complete catalog, [load a verified release file](consumer-integration.md#load-a-complete-catalog).
+
+Run the tasks below from the source checkout in the `dev` or `test` Mix
+environment. The tasks live in `maintainer/mix/tasks/`.
 
 | Task | Ownership | Options |
 | --- | --- | --- |
-| `mix llm_db.models` | Read-only catalog inspection | Optional positional model spec |
-| `mix llm_db.snapshot.fetch` | Fetch or install a published snapshot | `--ref`, `--install`, `--output-dir`, release-store options |
-| `mix llm_db.model.install` | Install one exact LLMCatalog offer in the current application's `priv/` | `provider:model` |
+| `mix llm_db.snapshot.fetch` | Fetch a published snapshot into a local output directory | `--ref`, `--output-dir`, release-store options |
 | `mix llm_db.pull` | Maintainer-only upstream synchronization and dotenv loading | `--source`, `--report` |
-| `mix llm_db.build`, `mix llm_db.snapshot.build` | Maintainer-only canonical snapshot build | `--check`, `--install`, `--install-source`, `--verify`, `--report`, `--output-dir`, `--schema-version` |
+| `mix llm_db.build` | Maintainer-only canonical snapshot build | `--check`, `--install-source`, `--verify`, `--report`, `--output-dir`, `--schema-version` |
 | `mix llm_db.snapshot.publish` | Maintainer-only snapshot publication | `--output-dir`, `--report`, release-store options |
 | `mix llm_db.snapshot.sqlite` | Build a [read-only SQL artifact](sqlite-catalog.md) | `--snapshot`, `--history-dir`, `--output` |
+| `mix llm_db.npm.export` | Export provider shards for `@agentjido/llmdb` | `--output` |
 | `mix llm_db.history.backfill` | Deprecated legacy Git-history backfill | `--force`, `--from`, `--to`, `--output-dir` |
 | `mix llm_db.history.migrate_git` | One-time migration to snapshot-store history | `--from`, `--to`, `--output-dir`, `--snapshots-dir`, `--snapshot-index-path`, `--latest-path`, `--bundle-output-dir`, `--publish`, release-store options |
 | `mix llm_db.history.rebuild` | Rebuild history from published snapshots | `--history-dir`, `--output-dir`, `--publish`, `--full`, release-store options |
@@ -83,23 +90,8 @@ The supported command surface consists of the Mix task names and options.
 
 The release-store options are `--repo`, `--index-tag`, and `--cache-dir`.
 
-The catalog build, source pull, snapshot publish, SQLite build, npm export,
-version bump, and history check, sync, rebuild, and migration commands require
-an LLMDB source checkout. Their implementations live in `maintainer/commands`.
-Hex includes their Mix task entry points and help. `LLMDB.MixTask` checks the
-project and parses shared command options.
-
-The corresponding task modules are `Mix.Tasks.LlmDb.Build`,
-`Mix.Tasks.LlmDb.History.Backfill`, `Mix.Tasks.LlmDb.History.Check`,
-`Mix.Tasks.LlmDb.History.MigrateGit`, `Mix.Tasks.LlmDb.History.Rebuild`,
-`Mix.Tasks.LlmDb.History.Sync`, `Mix.Tasks.LlmDb.Install`,
-`Mix.Tasks.LlmDb.Model.Install`, `Mix.Tasks.LlmDb.Models`, `Mix.Tasks.LlmDb.Pull`,
-`Mix.Tasks.LlmDb.Snapshot.Build`, `Mix.Tasks.LlmDb.Snapshot.Fetch`,
-`Mix.Tasks.LlmDb.Snapshot.Publish`, `Mix.Tasks.LlmDb.Snapshot.Sqlite`, and
-`Mix.Tasks.LlmDb.Version`.
-
-`mix llm_db.npm.export --output DIR` invokes `Mix.Tasks.LlmDb.Npm.Export` to
-generate provider shards for `@agentjido/llmdb`.
+Use `mix llm_db.build` in place of `mix llm_db.snapshot.build` and
+`mix llm_db.build --install`. The default build writes local artifacts.
 
 ## Maintainer implementation
 
@@ -115,8 +107,7 @@ generate provider shards for `@agentjido/llmdb`.
 
 ## Compatibility facades and direct tooling internals
 
-Existing task names and options work from a source checkout. The table gives
-the replacement for callers of an internal module.
+The table gives the replacement for callers of an internal module.
 
 | Current direct call | Supported replacement | Status |
 | --- | --- | --- |
@@ -154,8 +145,8 @@ The checkout and Hex archive use these dependencies:
 ## Compatibility checks
 
 The Hex build excludes `maintainer/`. Consumer checks compile the unpacked
-archive, resolve the bundled catalog offline, and check the diagnostics for
-checkout-only commands.
+archive, resolve the bundled catalog offline, and verify that
+`llm_db.model.install` is its only `llm_db.*` task.
 
 The legacy `mix llm_db.history.backfill` and `LLMDB.History.Backfill` remain
 available with their deprecation warnings. New history starts with

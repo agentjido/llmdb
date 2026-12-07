@@ -1,10 +1,33 @@
-defmodule LLMDB.Maintenance.Commands.HistorySync do
-  @moduledoc false
+defmodule Mix.Tasks.LlmDb.History.Sync do
+  use Mix.Task
+
+  @shortdoc "Installs the published history bundle into priv/llm_db/history"
+
+  @moduledoc """
+  Downloads the published history bundle from the snapshot store and extracts it
+  into the local history directory.
+
+  ## Usage
+
+      mix llm_db.history.sync
+      mix llm_db.history.sync --output-dir priv/llm_db/history
+      mix llm_db.history.sync --repo agentjido/llmdb
+
+  ## Options
+
+  - `--output-dir` - Directory for generated history files (default: `priv/llm_db/history`)
+  - `--repo` - GitHub repository slug (default: `agentjido/llmdb`)
+  - `--index-tag` - Shared snapshot-store compatibility option
+  - `--cache-dir` - Local snapshot cache directory
+  """
 
   alias LLMDB.MixTask
   alias LLMDB.{History.Bundle, Snapshot.ReleaseStore}
 
+  @impl Mix.Task
   def run(args) do
+    LLMDB.MixTask.ensure_checkout_project!("llm_db.history.sync")
+
     opts = MixTask.release_options!(args, output_dir: :string)
 
     output_dir = Bundle.history_dir(opts[:output_dir])

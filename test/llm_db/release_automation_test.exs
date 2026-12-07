@@ -109,7 +109,7 @@ defmodule LLMDB.ReleaseAutomationTest do
   end
 
   test "snapshot publication records the exact source commit" do
-    task = File.read!("maintainer/commands/snapshot_publish.ex")
+    task = File.read!("maintainer/mix/tasks/llm_db.snapshot.publish.ex")
 
     assert task =~ ~S|put_in(artifact, [:metadata, "source_commit"], source_commit!())|
     assert task =~ ~S|System.cmd("git", ["status", "--porcelain"|

@@ -14,7 +14,7 @@
 - **Verify catalog inputs**: `mix catalog.verify` (does not modify the tracked snapshot)
 - **Pull upstream metadata**: `mix llm_db.pull`
 - **Publish snapshot to GitHub Releases**: `mix llm_db.snapshot.publish`
-- **Fetch published snapshot locally**: `mix llm_db.snapshot.fetch --ref latest --install`
+- **Fetch published snapshot locally**: `mix llm_db.snapshot.fetch --ref latest`
 - **Migrate reachable Git history (one-time)**: `mix llm_db.history.migrate_git`
 - **Rebuild/publish history bundle**: `mix llm_db.history.rebuild --publish`
 - **Sync published history bundle**: `mix llm_db.history.sync`

@@ -1,5 +1,18 @@
-defmodule LLMDB.Maintenance.Commands.SnapshotPublish do
-  @moduledoc false
+defmodule Mix.Tasks.LlmDb.Snapshot.Publish do
+  use Mix.Task
+
+  @shortdoc "Publish a canonical snapshot to GitHub Releases"
+
+  @moduledoc """
+  Builds and publishes a canonical snapshot to GitHub Releases.
+
+  This creates or repairs the immutable snapshot release for the current
+  `snapshot_id`. It also publishes `latest.json` and `snapshot-index.json` to
+  one immutable `catalog-index-<generation>` release.
+
+  Use `--report PATH` to set the location of the publication report. The
+  default is `publication-report.json` in the snapshot build directory.
+  """
 
   alias LLMDB.MixTask
   alias LLMDB.{Snapshot, Snapshot.Builder, Snapshot.ReleaseStore}
@@ -7,7 +20,10 @@ defmodule LLMDB.Maintenance.Commands.SnapshotPublish do
 
   @source_paths ~w(config lib maintainer mix.exs mix.lock priv/llm_db/local priv/llm_db/remote priv/llm_db/upstream priv/llm_db/snapshot.json)
 
+  @impl Mix.Task
   def run(args) do
+    LLMDB.MixTask.ensure_checkout_project!("llm_db.snapshot.publish")
+
     opts = MixTask.release_options!(args, output_dir: :string, report: :string)
 
     Mix.Task.run("app.start")

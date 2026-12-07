@@ -112,7 +112,7 @@ test "$(find "$hex_package/priv" -type f -print)" = "$hex_package/priv/llm_db/ca
 cmp "$project_root/priv/llm_db/catalog.cdb" "$hex_package/priv/llm_db/catalog.cdb"
 test ! -e "$hex_package/lib/llm_db/engine.ex"
 test ! -e "$hex_package/lib/llm_db/snapshot/builder.ex"
-test ! -e "$hex_package/lib/mix/tasks/llm_db.install.ex"
+test "$(find "$hex_package/lib/mix/tasks" -type f -print)" = "$hex_package/lib/mix/tasks/llm_db.model.install.ex"
 if grep -Eq '\{<<"app">>,<<"(igniter|toml)">>\}' "$hex_outer/metadata.config"; then
   echo "Hex archive declares a checkout-only dependency" >&2
   exit 1
@@ -143,13 +143,16 @@ verify_consumer "$hex_consumer"
     false = Code.ensure_loaded?(LLMDB.Engine)
     false = Code.ensure_loaded?(LLMDB.Snapshot.Builder)
     false = Code.ensure_loaded?(LLMDB.Maintenance.Pricing)
+    false = Code.ensure_loaded?(LLMDB.MixTask)
     %{components: [], unresolved: []} = LLMDB.Pricing.components_for(%{})
     false = function_exported?(LLMDB.Pricing, :select_components, 2)
+
+    Mix.Task.load_all()
+    ["llm_db.model.install"] =
+      Mix.Task.all_modules()
+      |> Enum.map(&Mix.Task.task_name/1)
+      |> Enum.filter(&String.starts_with?(&1, "llm_db."))
   '
-  for task in llm_db.build llm_db.pull llm_db.snapshot.sqlite llm_db.npm.export; do
-    error=$(MIX_ENV=prod mix "$task" 2>&1) && exit 1
-    [[ "$error" == *"mix $task can only be run inside the llm_db project itself."* ]]
-  done
 )
 
 

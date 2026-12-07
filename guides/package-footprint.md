@@ -41,15 +41,14 @@ catalog and `mix hex.build` to measure the full archive.
 
 The package deliberately includes:
 
-- `lib` and `mix.exs` for runtime code, consumer Mix tasks, and the
-  entry points for checkout-only commands;
+- `lib` and `mix.exs` for runtime code and `mix llm_db.model.install`;
 - `priv/llm_db/catalog.cdb` for offline catalog use;
 - `config` for package defaults;
 - `guides`, `README.md`, and `CHANGELOG.md` for HexDocs and release history;
 - `LICENSE` for licensing.
 
-The source checkout includes maintainer configuration, provider adapters, and
-catalog, history, SQLite, and npm build commands in `maintainer/`. Hex retains
-the task names and directs callers to the source checkout. Hex also excludes the contributor instructions
-(`AGENTS.md`, `usage-rules.md`) and the repository formatter configuration
+Run catalog, history, SQLite, npm, and release tasks from the source checkout.
+Their code is in `maintainer/`, with the maintainer configuration and provider
+adapters. Hex excludes that directory, the contributor instructions
+(`AGENTS.md`, `usage-rules.md`), and the repository formatter configuration
 (`.formatter.exs`).

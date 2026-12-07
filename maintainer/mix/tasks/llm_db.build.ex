@@ -1,15 +1,52 @@
-defmodule LLMDB.Maintenance.Commands.Build do
-  @moduledoc false
+defmodule Mix.Tasks.LlmDb.Build do
+  use Mix.Task
+
+  @shortdoc "Build a canonical snapshot artifact from configured sources"
+
+  @moduledoc """
+  Builds a canonical `snapshot.json` from configured sources.
+
+  The snapshot is always written to a local build output directory.
+  The serialized integration and release workflows use
+  `--install-source` to also update the tracked source snapshot.
+
+  ## Usage
+
+      mix llm_db.build
+      mix llm_db.build --install-source
+      mix llm_db.build --check
+      mix llm_db.build --verify
+      mix llm_db.build --output-dir tmp/llm_db/build
+      mix llm_db.build --schema-version 2
+
+  ## Options
+
+    * `--check` - Verify the generated snapshot artifacts already match the
+      expected output.
+    * `--install-source` - Also install the built snapshot into the tracked
+      source snapshot. This option is for serialized integration and release
+      automation.
+    * `--verify` - Write a local build artifact, read it with strict integrity,
+      rebuild from the same inputs, and require the same semantic snapshot ID.
+    * `--report` - Write a publication report to this path. Require valid source
+      layers and compare the candidate to the verified packaged snapshot.
+    * `--output-dir` - Directory for local snapshot build artifacts.
+    * `--schema-version` - Snapshot wire schema to build (`1` by default; `2`
+      opts into a side-by-side sparse artifact). Sparse v2 cannot be installed as
+      the packaged default in this minor release.
+  """
 
   @dialyzer {:nowarn_function, run: 1}
 
   alias LLMDB.{MixTask, Snapshot.Builder}
 
+  @impl Mix.Task
   def run(args) do
+    LLMDB.MixTask.ensure_checkout_project!("llm_db.build")
+
     opts =
       MixTask.options!(args,
         check: :boolean,
-        install: :boolean,
         install_source: :boolean,
         verify: :boolean,
         report: :string,
@@ -50,8 +87,8 @@ defmodule LLMDB.Maintenance.Commands.Build do
       if Builder.up_to_date?(artifact, install_opts(opts)) do
         Mix.shell().info("✓ Snapshot artifacts are up to date.")
       else
-        expected_paths =
-          expected_paths(artifact, opts)
+        expected_paths = expected_paths(artifact, opts)
+        install_suffix = if opts[:install_source], do: " --install-source", else: ""
 
         Mix.raise("""
         Snapshot artifacts are out of date.
@@ -60,7 +97,7 @@ defmodule LLMDB.Maintenance.Commands.Build do
         #{Enum.map_join(expected_paths, "\n", &"  - #{&1}")}
 
         To fix this:
-          mix llm_db.build#{install_suffix(opts)}
+          mix llm_db.build#{install_suffix}
         """)
       end
     else
@@ -84,10 +121,6 @@ defmodule LLMDB.Maintenance.Commands.Build do
     Mix.shell().info("✓ Snapshot written to #{artifact.snapshot_path}")
     Mix.shell().info("✓ Metadata written to #{artifact.metadata_path}")
 
-    if opts[:install] do
-      Mix.shell().info("✓ Local snapshot kept under #{artifact.output_dir}")
-    end
-
     if opts[:install_source] do
       Mix.shell().info("✓ Source snapshot installed to #{LLMDB.Snapshot.source_packaged_path()}")
     end
@@ -105,14 +138,6 @@ defmodule LLMDB.Maintenance.Commands.Build do
 
   defp install_opts(opts) do
     [install_source: opts[:install_source] == true]
-  end
-
-  defp install_suffix(opts) do
-    cond do
-      opts[:install_source] -> " --install-source"
-      opts[:install] -> " --install"
-      true -> ""
-    end
   end
 
   defp expected_paths(artifact, opts) do
@@ -140,13 +165,8 @@ defmodule LLMDB.Maintenance.Commands.Build do
   end
 
   defp validate_mode!(opts) do
-    if opts[:install] == true and opts[:install_source] == true do
-      Mix.raise("--install cannot be combined with --install-source")
-    end
-
-    if opts[:verify] == true and
-         (opts[:check] == true or opts[:install] == true or opts[:install_source] == true) do
-      Mix.raise("--verify cannot be combined with --check, --install, or --install-source")
+    if opts[:verify] == true and (opts[:check] == true or opts[:install_source] == true) do
+      Mix.raise("--verify cannot be combined with --check or --install-source")
     end
   end
 
