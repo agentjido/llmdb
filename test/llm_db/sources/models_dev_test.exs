@@ -183,6 +183,33 @@ defmodule LLMDB.Sources.ModelsDevTest do
     end
   end
 
+  describe "transform/1" do
+    test "marks models with the embedding type as embedding-capable" do
+      data = %{
+        "mistral" => %{
+          "id" => "mistral",
+          "models" => %{
+            "mistral-embed" => %{
+              "id" => "mistral-embed",
+              "type" => "embedding",
+              "modalities" => %{"input" => ["text"], "output" => ["text"]}
+            },
+            "mistral-small-latest" => %{
+              "id" => "mistral-small-latest",
+              "modalities" => %{"input" => ["text"], "output" => ["text"]}
+            }
+          }
+        }
+      }
+
+      models = data |> ModelsDev.transform() |> get_in(["mistral", :models])
+      models = Map.new(models, &{&1.id, &1})
+
+      assert get_in(models, ["mistral-embed", :capabilities, :embeddings]) == true
+      refute get_in(models, ["mistral-small-latest", :capabilities, :embeddings])
+    end
+  end
+
   describe "integration" do
     test "pull then load workflow" do
       test_url = "https://integration.example.com/api.json"

@@ -208,10 +208,11 @@ defmodule LLMDB.Sources.ModelsDev do
     Map.put(model, :modalities, modalities_atomized)
   end
 
-  # Map models.dev boolean flags to canonical capabilities structure
+  # Map models.dev fields to canonical capabilities structure
   defp map_capabilities(model, source_model) do
     capabilities =
       %{}
+      |> put_if_true(:embeddings, true, source_model["type"] == "embedding")
       |> put_if_true(:reasoning, %{enabled: true}, source_model["reasoning"])
       |> put_if_true(:tools, %{enabled: true}, source_model["tool_call"])
       |> put_if_true(:streaming, %{tool_calls: true}, source_model["tool_call"])
