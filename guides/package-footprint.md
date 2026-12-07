@@ -5,12 +5,14 @@ The checked-in JSON remains the source for the CDB builder, NPM export, and
 public catalog. The serialized integration workflow owns that source file.
 See [Snapshot Ownership and Integration](snapshot-ownership.md).
 
-The CDB builder reads `maintainer/offline-catalog.json`. Under `offline`, set
-an exact provider and model ID to `false` to omit that offer and its aliases
-from the Hex catalog. Unmarked offers stay in the CDB. The initial policy marks
-the offers reviewed as deprecated or retired on December 7, 2026, including
-`openai:gpt-3.5-turbo`. The full snapshot and the LLMCatalog download keep
-these offers.
+The CDB builder excludes offers with `catalog_only: true` and their aliases.
+To exclude an additional offer, set its exact provider and model ID to `false`
+under `offline` in `maintainer/offline-catalog.json`.
+
+The full snapshot, NPM export, and LLMCatalog keep these offers. Use
+`mix llm_db.model.install albert:gpt-oss-120b` to add an excluded offer to your
+app. The installed model keeps its `catalog_only` flag, which identifies
+metadata without a supported execution contract.
 
 ## Opt-in sparse v2 comparison
 

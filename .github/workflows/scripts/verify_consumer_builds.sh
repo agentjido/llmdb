@@ -43,8 +43,9 @@ defmodule LLMDBConsumer.Check do
     {:ok, model} = LLMDB.model("openai:gpt-6.2-sol")
     true = model.provider == :openai
     {:error, :not_found} = LLMDB.model("openai:gpt-3.5-turbo")
-    {:ok, albert} = LLMDB.model("albert:gpt-oss-120b")
-    true = albert.provider == :albert
+    {:ok, %{id: :albert}} = LLMDB.provider(:albert)
+    {:error, :not_found} = LLMDB.model("albert:gpt-oss-120b")
+    {:error, :not_found} = LLMDB.model("albert:openweight-large")
     {:ok, ^model, %{snapshot_id: revision}} =
       LLMDB.model(:openai, "gpt-6.2-sol", match: :exact, with_revision: true)
     ^revision = System.fetch_env!("EXPECTED_SNAPSHOT")
@@ -52,6 +53,7 @@ defmodule LLMDBConsumer.Check do
     {:ok, _} = LLMDB.load(allow: [:openai])
     {:ok, ^model} = LLMDB.model("openai:gpt-6.2-sol")
     {:error, :not_found} = LLMDB.model("openai:gpt-3.5-turbo")
+    {:error, :not_found} = LLMDB.model("albert:gpt-oss-120b")
     :ok
   end
 end

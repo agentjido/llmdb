@@ -93,17 +93,27 @@ defmodule LLMDB.InstalledModelsTest do
       restore_env(:snapshot_path, path)
     end)
 
-    id = "llmdb-test-offline-cdb-offer"
-    attrs = @model |> Map.put("id", id) |> Map.put("aliases", ["llmdb-test-offer-alias"])
-    File.write!(context.offer_file, definition(attrs))
+    id = "gpt-oss-120b"
+    File.rm!(context.offer_file)
+    assert {:error, :not_found} = LLMDB.model(:albert, id)
 
-    assert {:ok, %{id: ^id} = installed} = LLMDB.model(:amazon_bedrock, id)
-    assert {:ok, ^installed} = LLMDB.model("amazon_bedrock:llmdb-test-offer-alias")
+    attrs = %{
+      "provider" => "albert",
+      "id" => id,
+      "aliases" => ["openweight-large"],
+      "catalog_only" => true
+    }
+
+    File.write!(context.offer_file, definition(attrs))
+    Store.clear!()
+
+    assert {:ok, %{id: ^id, catalog_only: true} = installed} = LLMDB.model(:albert, id)
+    assert {:ok, ^installed} = LLMDB.model("albert:openweight-large")
 
     assert {:ok, ^installed, %{snapshot_id: @revision, generated_at: nil}} =
-             LLMDB.model(:amazon_bedrock, id, match: :exact, with_revision: true)
+             LLMDB.model(:albert, id, match: :exact, with_revision: true)
 
-    assert installed in LLMDB.models(:amazon_bedrock)
+    assert installed in LLMDB.models(:albert)
     assert LLMDB.snapshot() == nil
 
     File.write!(context.offer_file, definition(%{"provider" => "openai", "id" => "gpt-6.2-sol"}))

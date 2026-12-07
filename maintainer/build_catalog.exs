@@ -26,7 +26,7 @@ defmodule LLMDB.Build.Catalog do
 
     bundled =
       Enum.reject(priced, fn {_original, model} ->
-        get_in(offline, [Atom.to_string(model.provider), model.id]) == false
+        model.catalog_only or get_in(offline, [Atom.to_string(model.provider), model.id]) == false
       end)
 
     rows = records(providers, bundled)
