@@ -1,6 +1,8 @@
 defmodule LLMDB.Sources.Remote do
   @moduledoc false
 
+  alias LLMDB.Sources.Cache
+
   @type pull_result :: :noop | {:ok, String.t()} | {:error, term()}
 
   @spec pull(String.t(), keyword()) :: pull_result()
@@ -16,15 +18,7 @@ defmodule LLMDB.Sources.Remote do
   end
 
   @spec load(String.t(), keyword()) :: {:ok, term()} | {:error, term()}
-  def load(url, opts) when is_binary(url) and is_list(opts) do
-    {cache_path, _manifest_path} = paths(url, opts)
-
-    case File.read(cache_path) do
-      {:ok, content} -> decode(content)
-      {:error, :enoent} -> {:error, :no_cache}
-      {:error, reason} -> {:error, reason}
-    end
-  end
+  defdelegate load(url, opts), to: Cache
 
   @spec store(String.t(), term(), keyword()) :: {:ok, String.t()} | {:error, term()}
   def store(url, body, opts) when is_binary(url) and is_list(opts) do
@@ -35,10 +29,7 @@ defmodule LLMDB.Sources.Remote do
   end
 
   @spec cache_path(String.t(), keyword()) :: String.t()
-  def cache_path(url, opts) when is_binary(url) and is_list(opts) do
-    {path, _manifest_path} = paths(url, opts)
-    path
-  end
+  defdelegate cache_path(url, opts), to: Cache, as: :path
 
   @spec request_json(String.t(), keyword()) :: {:ok, term()} | {:error, term()}
   def request_json(url, req_opts) when is_binary(url) and is_list(req_opts) do
@@ -53,15 +44,8 @@ defmodule LLMDB.Sources.Remote do
   end
 
   defp paths(url, opts) do
-    cache_dir = Keyword.fetch!(opts, :cache_dir)
-    cache_key = Keyword.fetch!(opts, :cache_key)
-    hash = url |> sha256() |> binary_part(0, 8)
-    basename = "#{cache_key}-#{hash}"
-
-    {
-      Path.join(cache_dir, "#{basename}.json"),
-      Path.join(cache_dir, "#{basename}.manifest.json")
-    }
+    path = Cache.path(url, opts)
+    {path, Path.rootname(path) <> ".manifest.json"}
   end
 
   defp request_options(manifest_path, opts) do
@@ -110,22 +94,18 @@ defmodule LLMDB.Sources.Remote do
     end
   end
 
-  defp decode_body(body) when is_binary(body), do: decode(body)
+  defp decode_body(body) when is_binary(body), do: Cache.decode(body)
   defp decode_body(body), do: {:ok, body}
-
-  defp decode(content) do
-    case Jason.decode(content) do
-      {:ok, decoded} -> {:ok, decoded}
-      {:error, reason} -> {:error, {:json_error, reason}}
-    end
-  end
 
   defp fallback_to_cache({:error, {:http_status, _status}} = error, _cache_path), do: error
 
   defp fallback_to_cache({:error, _reason} = error, cache_path) do
     case File.read(cache_path) do
-      {:ok, content} -> if match?({:ok, _}, decode(content)), do: {:ok, cache_path}, else: error
-      {:error, _reason} -> error
+      {:ok, content} ->
+        if match?({:ok, _}, Cache.decode(content)), do: {:ok, cache_path}, else: error
+
+      {:error, _reason} ->
+        error
     end
   end
 

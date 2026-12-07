@@ -1,6 +1,7 @@
 defmodule LLMDB.AnthropicPricingCoverageTest do
   use ExUnit.Case, async: true
 
+  alias LLMDB.Maintenance.Pricing, as: PricingValidation
   alias LLMDB.{Loader, Model, Pricing}
 
   @rates %{
@@ -50,13 +51,13 @@ defmodule LLMDB.AnthropicPricingCoverageTest do
       assert get_in(model.extra, ["pricing", "sources_checked_at"]) ==
                Map.get(@sources_checked_at, id, "2026-10-09")
 
-      assert :ok == Pricing.validate_components(model.pricing.components)
-      [reapplied] = Pricing.apply_cost_components([model])
+      assert :ok == PricingValidation.validate_components(model.pricing.components)
+      reapplied = Pricing.apply_offer_pricing(model, nil)
 
       assert Enum.sort_by(reapplied.pricing.components, & &1.id) ==
                Enum.sort_by(model.pricing.components, & &1.id)
 
-      assert Pricing.apply_cost_components([reapplied]) == [reapplied]
+      assert Pricing.apply_offer_pricing(reapplied, nil) == reapplied
     end
   end
 

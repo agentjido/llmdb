@@ -13,9 +13,7 @@ defmodule LLMDB.Engine do
 
   Direct orchestration through `run/1` is documentation-deprecated. Maintainers
   should use `mix llm_db.build`; custom source implementations should target
-  the supported `LLMDB.Source` behaviour. This module remains callable during
-  the compatibility window and can move or be removed no earlier than the next
-  major release.
+  the supported `LLMDB.Source` behaviour in the source checkout.
 
   ## Pipeline Stages
 
@@ -44,9 +42,10 @@ defmodule LLMDB.Engine do
 
   require Logger
 
-  alias LLMDB.{Config, Enrich, Merge, Normalize, Source, Validate}
+  alias LLMDB.{Config, Merge, Normalize, Source, Validate}
   alias LLMDB.Engine.LifecyclePolicy
   alias LLMDB.Enrich.{Flex, RuntimeContract}
+  alias LLMDB.Maintenance.Enrich
 
   # List fields that should be unioned when merging models from multiple sources
   @list_union_keys [:aliases, :tags, :input, :output]
@@ -59,7 +58,7 @@ defmodule LLMDB.Engine do
 
   ## Options
 
-  - `:sources` - List of `{module, opts}` source tuples (optional, defaults to Config.sources!())
+  - `:sources` - List of `{module, opts}` source tuples (optional, defaults to Source.configured())
 
   Note: `:allow`, `:deny`, `:prefer`, and `:filters` options are ignored.
   Filtering is a load-time concern applied via `LLMDB.load/1` and runtime config.
@@ -113,7 +112,7 @@ defmodule LLMDB.Engine do
     # Get sources list (from opts or config)
     sources_list =
       case Keyword.get(opts, :sources) do
-        nil -> Config.sources!()
+        nil -> Source.configured()
         sources when is_list(sources) -> sources
       end
       |> prioritize_source_precedence()
@@ -160,7 +159,7 @@ defmodule LLMDB.Engine do
   defp load_source(module, opts, true) do
     result =
       case module do
-        LLMDB.Sources.Local -> LLMDB.Sources.Local.load_strict(opts)
+        LLMDB.Sources.Local -> apply(module, :load_strict, [opts])
         _other -> module.load(opts)
       end
 
@@ -458,37 +457,7 @@ defmodule LLMDB.Engine do
   Filtered list of models
   """
   @spec apply_filters([map()], map()) :: [map()]
-  def apply_filters(models, %{allow: allow, deny: deny}) do
-    models
-    |> Enum.filter(fn model ->
-      provider = model.provider
-      model_id = model.id
-
-      # Deny wins - check first
-      deny_patterns = Map.get(deny, provider, [])
-
-      if deny_patterns == :all or matches_patterns?(model_id, deny_patterns) do
-        false
-      else
-        # Then check allow
-        case allow do
-          :all ->
-            true
-
-          :none ->
-            false
-
-          allow_map when is_map(allow_map) ->
-            case Map.fetch(allow_map, provider) do
-              {:ok, :all} -> true
-              {:ok, []} -> false
-              {:ok, allow_patterns} -> matches_patterns?(model_id, allow_patterns)
-              :error -> map_size(allow_map) == 0
-            end
-        end
-      end
-    end)
-  end
+  defdelegate apply_filters(models, filters), to: Config
 
   @doc """
   Builds the nested v2 provider structure for snapshot serialization.
@@ -545,15 +514,6 @@ defmodule LLMDB.Engine do
   # Deep merge with special list handling
   defp deep_merge_with_list_rules(left, right) when is_map(left) and is_map(right) do
     Merge.deep_merge(left, right, Merge.resolver(union_list_keys: @list_union_keys))
-  end
-
-  defp matches_patterns?(_model_id, []), do: false
-
-  defp matches_patterns?(model_id, patterns) when is_binary(model_id) do
-    Enum.any?(patterns, fn
-      %Regex{} = pattern -> Regex.match?(pattern, model_id)
-      pattern when is_binary(pattern) -> model_id == pattern
-    end)
   end
 
   defp flatten_nested_data(data) when is_map(data) do

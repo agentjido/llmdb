@@ -1,10 +1,15 @@
 defmodule LLMDB.Maintenance.SourcePull do
   @moduledoc false
 
+  @pull_modules %{
+    LLMDB.Enrich.AzureWireProtocol => LLMDB.Enrich.AzureWireProtocol.Pull,
+    LLMDB.Sources.Llmfit => LLMDB.Sources.Llmfit.Pull
+  }
+
   # Pull from all sources and return list of {module, result} tuples
   def pull(sources) do
     Enum.map(sources, fn {module, opts} ->
-      {module, pull_source(module, opts)}
+      {module, pull_source(Map.get(@pull_modules, module, module), opts)}
     end)
   end
 

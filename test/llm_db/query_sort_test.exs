@@ -74,10 +74,6 @@ defmodule LLMDB.QuerySortTest do
       models
     end
 
-    :meck.expect(Catalog, :models, fn provider ->
-      :meck.passthrough([provider]) |> replace.(provider)
-    end)
-
     :meck.expect(Catalog, :models, fn catalog, provider ->
       :meck.passthrough([catalog, provider]) |> replace.(provider)
     end)

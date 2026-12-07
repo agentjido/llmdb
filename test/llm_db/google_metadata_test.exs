@@ -1,6 +1,7 @@
 defmodule LLMDB.GoogleMetadataTest do
   use ExUnit.Case, async: true
 
+  alias LLMDB.Maintenance.Pricing, as: PricingValidation
   alias LLMDB.{ExecutionContract, Model, Normalize, Pricing, Provider, Validate}
   alias LLMDB.Sources.Local
 
@@ -92,14 +93,14 @@ defmodule LLMDB.GoogleMetadataTest do
   test "Gemini Decision 1 charges only input tokens after provider pricing enrichment" do
     {provider, models} = google_provider_and_models()
     model = Map.fetch!(models, "gemini-decision-1")
-    [model] = Pricing.apply_cost_components([model])
-    [model] = Pricing.apply_provider_defaults([provider], [model])
+    model = Pricing.apply_offer_pricing(model, nil)
+    [model] = Pricing.apply_catalog_pricing([provider], [model])
 
     assert model.cost.input == 0.10
     assert model.cost.output == 0.0
 
     assert {:ok, %{components: components, unresolved: [], errors: []}} =
-             Pricing.select_components(model)
+             PricingValidation.select_components(model)
 
     assert Enum.sort(Enum.map(components, & &1.id)) == ["token.input", "token.output"]
     assert pricing_component(model, "token.input").per == 1_000_000
@@ -250,7 +251,7 @@ defmodule LLMDB.GoogleMetadataTest do
     refute model.extra.explicit_caching
     refute model.extra.live_api
 
-    [priced_model] = Pricing.apply_cost_components([model])
+    priced_model = Pricing.apply_offer_pricing(model, nil)
 
     for {context, expected_modifier} <- [
           {[api: "generate_content", service_tier: "standard"], nil},
@@ -259,7 +260,7 @@ defmodule LLMDB.GoogleMetadataTest do
           {[api: "generate_content", service_tier: "priority"], "pricing.priority"}
         ] do
       assert {:ok, %{components: components, unresolved: [], errors: []}} =
-               Pricing.select_components(
+               PricingValidation.select_components(
                  priced_model,
                  Keyword.put(context, :pricing_period, "introductory")
                )
@@ -410,8 +411,8 @@ defmodule LLMDB.GoogleMetadataTest do
   test "Hydrogen selects standard, Batch, Flex, and Priority pricing" do
     {provider, models} = google_provider_and_models()
     model = Map.fetch!(models, "gemini-4-hydrogen")
-    [model] = Pricing.apply_cost_components([model])
-    [model] = Pricing.apply_provider_defaults([provider], [model])
+    model = Pricing.apply_offer_pricing(model, nil)
+    [model] = Pricing.apply_catalog_pricing([provider], [model])
 
     for {context, factor} <- [
           {[api: "generate_content", service_tier: "standard"], 1.0},
@@ -419,7 +420,7 @@ defmodule LLMDB.GoogleMetadataTest do
           {[api: "generate_content", service_tier: "flex"], 0.5},
           {[api: "generate_content", service_tier: "priority"], 1.8}
         ] do
-      assert {:ok, selection} = Pricing.select_components(model, context)
+      assert {:ok, selection} = PricingValidation.select_components(model, context)
 
       tokens = Enum.filter(selection.components, &(&1.kind == "token"))
       assert length(tokens) == 3
@@ -446,8 +447,8 @@ defmodule LLMDB.GoogleMetadataTest do
   defp assert_gemini_4_price_periods(model_id) do
     {provider, models} = google_provider_and_models()
     model = Map.fetch!(models, model_id)
-    [model] = Pricing.apply_cost_components([model])
-    [model] = Pricing.apply_provider_defaults([provider], [model])
+    model = Pricing.apply_offer_pricing(model, nil)
+    [model] = Pricing.apply_catalog_pricing([provider], [model])
 
     for {period, rates} <- [{"introductory", [2.0, 10.0, 0.1]}, {"standard", [4.0, 20.0, 0.2]}],
         {context, factor} <- [
@@ -457,7 +458,10 @@ defmodule LLMDB.GoogleMetadataTest do
           {[api: "generate_content", service_tier: "priority"], 1.8}
         ] do
       assert {:ok, selection} =
-               Pricing.select_components(model, Keyword.put(context, :pricing_period, period))
+               PricingValidation.select_components(
+                 model,
+                 Keyword.put(context, :pricing_period, period)
+               )
 
       tokens = Enum.filter(selection.components, &(&1.kind == "token"))
       assert length(tokens) == 3
@@ -488,12 +492,15 @@ defmodule LLMDB.GoogleMetadataTest do
     assert model.extra.pricing.maps_allowance_scope == "shared_across_gemini_3_and_newer"
 
     assert {:error, %{unresolved: unresolved}} =
-             Pricing.select_components(model, api: "generate_content", service_tier: "standard")
+             PricingValidation.select_components(model,
+               api: "generate_content",
+               service_tier: "standard"
+             )
 
     assert length(unresolved) == 6
 
     assert {:error, %{errors: errors}} =
-             Pricing.select_components(model,
+             PricingValidation.select_components(model,
                api: "generate_content",
                service_tier: "standard",
                pricing_period: "unknown"

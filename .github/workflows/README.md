@@ -19,7 +19,7 @@ Runs on every push and pull request to ensure code quality.
 - Test job: compile and run the test suite across the supported Elixir/OTP matrix
 - Build check job: verify the packaged snapshot is up to date and check history drift
 - Consumer-build job: compile fresh Git, path, and unpacked Hex consumers. Check
-  embedded and file mode, strict JSON lookup, and opt-in indexed lookup.
+  embedded and file mode, strict JSON lookup, and default CDB lookup.
 
 **Matrix Testing:**
 - Node.js versions: 22.14, 24

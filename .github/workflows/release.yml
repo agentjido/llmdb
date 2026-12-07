@@ -162,7 +162,7 @@ jobs:
           RELEASE_VERSION: ${{ steps.version.outputs.version }}
         run: |
           set -euo pipefail
-          node .github/workflows/scripts/build-lookup-index.mjs priv/llm_db/snapshot.json priv/llm_db/catalog-lookup.cdb
+          mix compile --warnings-as-errors
           mix hex.build --output "$RUNNER_TEMP/llm_db-$RELEASE_VERSION.tar"
           npm publish --workspace @agentjido/llmdb --access public --dry-run
           mkdir -p "$RUNNER_TEMP/full-catalog"
@@ -325,6 +325,8 @@ jobs:
 
   publish_hex:
     needs: publish_context
+    outputs:
+      catalog_sha256: ${{ steps.catalog.outputs.sha256 }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -365,8 +367,13 @@ jobs:
           fi
           mix llm_db.build --check --install-source
 
-      - name: Build the qualified lookup index
-        run: node .github/workflows/scripts/build-lookup-index.mjs priv/llm_db/snapshot.json priv/llm_db/catalog-lookup.cdb
+      - name: Build the packaged CDB
+        id: catalog
+        run: |
+          set -euo pipefail
+          mix compile --warnings-as-errors
+          catalog_sha256=$(sha256sum priv/llm_db/catalog.cdb | cut -d ' ' -f 1)
+          echo "sha256=$catalog_sha256" >> "$GITHUB_OUTPUT"
 
       - name: Publish package and documentation to Hex.pm
         env:
@@ -510,6 +517,7 @@ jobs:
   verify_release:
     needs:
       - publish_context
+      - publish_hex
       - github_release
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -573,6 +581,7 @@ jobs:
 
       - name: Verify published Hex catalog bytes
         env:
+          CATALOG_SHA256: ${{ needs.publish_hex.outputs.catalog_sha256 }}
           RELEASE_VERSION: ${{ needs.publish_context.outputs.version }}
         run: |
           set -euo pipefail
@@ -581,9 +590,9 @@ jobs:
           curl -fsSL --retry 5 --retry-all-errors \
             "https://repo.hex.pm/tarballs/llm_db-$RELEASE_VERSION.tar" -o "$QA_DIRECTORY/llm_db.tar"
           tar -xOf "$QA_DIRECTORY/llm_db.tar" contents.tar.gz > "$QA_DIRECTORY/contents.tar.gz"
-          node .github/workflows/scripts/build-lookup-index.mjs priv/llm_db/snapshot.json "$QA_DIRECTORY/catalog-lookup.cdb"
-          tar -xzOf "$QA_DIRECTORY/contents.tar.gz" priv/llm_db/snapshot.json | cmp priv/llm_db/snapshot.json -
-          tar -xzOf "$QA_DIRECTORY/contents.tar.gz" priv/llm_db/catalog-lookup.cdb | cmp "$QA_DIRECTORY/catalog-lookup.cdb" -
+          [[ "$(tar -tzf "$QA_DIRECTORY/contents.tar.gz" | awk '/^priv\/llm_db\//')" == "priv/llm_db/catalog.cdb" ]]
+          tar -xzOf "$QA_DIRECTORY/contents.tar.gz" priv/llm_db/catalog.cdb > "$QA_DIRECTORY/catalog.cdb"
+          echo "$CATALOG_SHA256  $QA_DIRECTORY/catalog.cdb" | sha256sum -c -
 
       - name: Verify HexDocs
         env:

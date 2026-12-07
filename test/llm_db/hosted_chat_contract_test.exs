@@ -82,7 +82,7 @@ defmodule LLMDB.HostedChatContractTest do
         |> Enum.filter(&(&1.id == id))
         |> Enum.map(&Map.put(&1, :cost, %{input: input, cache_read: cache, output: output}))
         |> Enum.map(&Model.new!/1)
-        |> Pricing.apply_cost_components()
+        |> Enum.map(&Pricing.apply_offer_pricing(&1, nil))
 
       assert %{components: [], unresolved: unknown} = Pricing.components_for(model)
       assert length(unknown) == 6

@@ -6,44 +6,7 @@ defmodule LLMDB.Config do
   and compiled filter patterns.
   """
 
-  @doc """
-  Returns the list of sources to load, in precedence order.
-
-  These are build-time inputs to `LLMDB.Engine`. The engine processes only the
-  configured sources, in precedence order; it does not automatically merge the
-  packaged runtime snapshot into the source list.
-
-  ## Configuration
-
-      config :llm_db,
-        sources: [
-          {LLMDB.Sources.ModelsDev, %{}},
-          {LLMDB.Sources.Local, %{dir: "priv/llm_db"}}
-        ]
-
-  ## Default Behavior
-
-  If not configured, returns an empty list `[]`, meaning no build-time sources
-  are configured. Runtime `LLMDB.load/1` independently defaults to the packaged,
-  version-pinned snapshot.
-
-  ## Returns
-
-  List of `{module, opts}` tuples in precedence order (first = lowest precedence).
-  """
-  @spec sources!() :: [{module(), map()}]
-  def sources! do
-    config = Application.get_all_env(:llm_db)
-
-    case Keyword.get(config, :sources) do
-      nil ->
-        # Default: no build-time Engine sources.
-        []
-
-      sources when is_list(sources) ->
-        sources
-    end
-  end
+  alias LLMDB.Merge
 
   @doc """
   Returns normalized configuration map from Application environment.
@@ -83,7 +46,6 @@ defmodule LLMDB.Config do
   ## Returns
 
   A map with keys:
-  - `:compile_embed` - Whether to compile-time embed snapshot (default: false)
   - `:snapshot_source` - Snapshot source descriptor (default: `:packaged`)
   - `:allow` - Allow patterns (`:all` or `%{provider => [patterns]}`)
   - `:deny` - Deny patterns (`%{provider => [patterns]}`)
@@ -100,7 +62,6 @@ defmodule LLMDB.Config do
     deny = Keyword.get(config, :deny, Map.get(filter, :deny, %{}))
 
     %{
-      compile_embed: Keyword.get(config, :compile_embed, false),
       snapshot_source: Keyword.get(config, :snapshot_source, :packaged),
       allow: allow,
       deny: deny,
@@ -156,6 +117,39 @@ defmodule LLMDB.Config do
     }
   end
 
+  @doc false
+  @spec apply_filters([map()], map()) :: [map()]
+  def apply_filters(models, %{allow: allow, deny: deny}) do
+    Enum.filter(models, fn model ->
+      provider = model.provider
+      model_id = model.id
+
+      # Deny wins - check first
+      deny_patterns = Map.get(deny, provider, [])
+
+      if deny_patterns == :all or Merge.matches_exclude?(model_id, deny_patterns) do
+        false
+      else
+        # Then check allow
+        case allow do
+          :all ->
+            true
+
+          :none ->
+            false
+
+          allow_map when is_map(allow_map) ->
+            case Map.fetch(allow_map, provider) do
+              {:ok, :all} -> true
+              {:ok, []} -> false
+              {:ok, allow_patterns} -> Merge.matches_exclude?(model_id, allow_patterns)
+              :error -> map_size(allow_map) == 0
+            end
+        end
+      end
+    end)
+  end
+
   # Private helpers
 
   defp compile_patterns(:all, _known_providers), do: {:all, []}
@@ -191,7 +185,7 @@ defmodule LLMDB.Config do
         regex
 
       pattern when is_binary(pattern) ->
-        LLMDB.Merge.compile_pattern(pattern)
+        Merge.compile_pattern(pattern)
 
       other ->
         raise ArgumentError,

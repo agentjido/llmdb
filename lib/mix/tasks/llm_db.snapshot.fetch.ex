@@ -1,7 +1,7 @@
 defmodule Mix.Tasks.LlmDb.Snapshot.Fetch do
   use Mix.Task
 
-  alias LLMDB.{Snapshot, Snapshot.ReleaseStore}
+  alias LLMDB.{MixTask, Snapshot, Snapshot.ReleaseStore}
 
   @shortdoc "Fetch a published snapshot from GitHub Releases"
 
@@ -17,21 +17,7 @@ defmodule Mix.Tasks.LlmDb.Snapshot.Fetch do
 
   @impl Mix.Task
   def run(args) do
-    {opts, _, invalid} =
-      OptionParser.parse(args,
-        strict: [
-          ref: :string,
-          install: :boolean,
-          output_dir: :string,
-          repo: :string,
-          index_tag: :string,
-          cache_dir: :string
-        ]
-      )
-
-    if invalid != [] do
-      Mix.raise("Invalid options: #{inspect(invalid)}")
-    end
+    opts = MixTask.release_options!(args, ref: :string, install: :boolean, output_dir: :string)
 
     ref =
       case opts[:ref] do
@@ -40,11 +26,7 @@ defmodule Mix.Tasks.LlmDb.Snapshot.Fetch do
         snapshot_id -> snapshot_id
       end
 
-    store_overrides =
-      []
-      |> maybe_put(:repo, opts[:repo])
-      |> maybe_put(:index_tag, opts[:index_tag])
-      |> maybe_put(:cache_dir, opts[:cache_dir])
+    store_overrides = MixTask.release_overrides(opts)
 
     case ReleaseStore.fetch_snapshot(ref, store_overrides) do
       {:ok, %{snapshot: snapshot, snapshot_id: snapshot_id}} ->
@@ -90,7 +72,4 @@ defmodule Mix.Tasks.LlmDb.Snapshot.Fetch do
       Path.expand(path)
     end
   end
-
-  defp maybe_put(opts, _key, nil), do: opts
-  defp maybe_put(opts, key, value), do: Keyword.put(opts, key, value)
 end

@@ -5,6 +5,24 @@ defmodule LLMDB.ModelMetadataTest do
 
   @spec_id {:openrouter, "openai/gpt-3.5-turbo-0613"}
 
+  test "fetches only the requested canonical definition" do
+    definition = File.read!(Path.expand("../fixtures/model-definition.json", __DIR__))
+
+    plug = fn conn ->
+      assert conn.request_path == "/api/v1/models/openrouter/example/new-model"
+      assert conn.query_string == "format=definition"
+      send_resp(conn, 200, definition)
+    end
+
+    assert {:ok, %LLMDB.Model{provider_model_id: "example/new-model-2026-12"}, _, ^definition} =
+             LLMDB.ModelMetadata.fetch_definition("openrouter:example/new-model", plug: plug)
+
+    assert {:error, :unexpected_offer_identity} =
+             LLMDB.ModelMetadata.fetch_definition(@spec_id,
+               plug: &send_resp(&1, 200, definition)
+             )
+  end
+
   test "validates display metadata and drops remote execution fields" do
     plug = fn conn ->
       assert conn.request_path == "/api/v1/models/openrouter/openai/gpt-3.5-turbo-0613"

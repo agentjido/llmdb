@@ -2,9 +2,11 @@ defmodule LLMDB.Engine.EnrichTest do
   use ExUnit.Case, async: true
 
   alias LLMDB.Enrich
+  alias LLMDB.Maintenance.Enrich, as: BuildEnrich
   alias LLMDB.Test.Fixtures
 
   doctest LLMDB.Enrich
+  doctest LLMDB.Maintenance.Enrich
 
   test "reviewed unpublished limits cannot retain values from another source" do
     model = %{
@@ -15,7 +17,7 @@ defmodule LLMDB.Engine.EnrichTest do
       cost: %{input: 4.0}
     }
 
-    [enriched] = Enrich.enrich_models([model])
+    [enriched] = BuildEnrich.enrich_models([model])
     assert enriched.limits == %{context: 1_048_576, input: 1_048_576}
     assert enriched.cost == model.cost
   end
@@ -177,12 +179,12 @@ defmodule LLMDB.Engine.EnrichTest do
 
   describe "enrich_models/1" do
     test "enriches empty list" do
-      assert Enrich.enrich_models([]) == []
+      assert BuildEnrich.enrich_models([]) == []
     end
 
     test "enriches single model" do
       models = [Fixtures.model_with_derivable_family(%{id: "test-v1"})]
-      result = Enrich.enrich_models(models)
+      result = BuildEnrich.enrich_models(models)
 
       assert length(result) == 1
       assert hd(result).id == "test-v1"
@@ -192,7 +194,7 @@ defmodule LLMDB.Engine.EnrichTest do
 
     test "enriches multiple models" do
       models = Fixtures.models_for_enrichment()
-      result = Enrich.enrich_models(models)
+      result = BuildEnrich.enrich_models(models)
 
       assert length(result) == 3
       assert Enum.at(result, 0).family == "test-model-v1"
@@ -207,14 +209,14 @@ defmodule LLMDB.Engine.EnrichTest do
         %{id: "third-model", provider: :test_provider_gamma}
       ]
 
-      result = Enrich.enrich_models(models)
+      result = BuildEnrich.enrich_models(models)
 
       assert Enum.map(result, & &1.id) == ["first-model", "second-model", "third-model"]
     end
 
     test "enriches models with mixed completeness" do
       models = Fixtures.models_mixed_enrichment()
-      result = Enrich.enrich_models(models)
+      result = BuildEnrich.enrich_models(models)
 
       assert Enum.at(result, 0).family == "test-model"
       assert Enum.at(result, 0).provider_model_id == "test-model-v1"
@@ -228,7 +230,7 @@ defmodule LLMDB.Engine.EnrichTest do
 
     test "handles models where family cannot be derived" do
       models = Fixtures.models_no_derivable_family()
-      result = Enrich.enrich_models(models)
+      result = BuildEnrich.enrich_models(models)
 
       assert length(result) == 2
       refute Map.has_key?(Enum.at(result, 0), :family)
@@ -245,7 +247,7 @@ defmodule LLMDB.Engine.EnrichTest do
         %{id: "gpt-4o-mini-2024-07-18", provider: :openai}
       ]
 
-      [_canonical, dated] = Enrich.inherit_canonical_costs(models)
+      [_canonical, dated] = BuildEnrich.inherit_canonical_costs(models)
       assert dated.cost == %{input: 0.15, output: 0.6}
     end
 
@@ -255,7 +257,7 @@ defmodule LLMDB.Engine.EnrichTest do
         %{id: "gpt-4o-2024-08-06", provider: :openai, cost: %{input: 1.25, output: 5}}
       ]
 
-      [_canonical, dated] = Enrich.inherit_canonical_costs(models)
+      [_canonical, dated] = BuildEnrich.inherit_canonical_costs(models)
       assert dated.cost == %{input: 1.25, output: 5}
     end
 
@@ -265,7 +267,7 @@ defmodule LLMDB.Engine.EnrichTest do
         %{id: "model-v1-2024-07-18", provider: :anthropic}
       ]
 
-      [_canonical, dated] = Enrich.inherit_canonical_costs(models)
+      [_canonical, dated] = BuildEnrich.inherit_canonical_costs(models)
       refute Map.has_key?(dated, :cost)
     end
 
@@ -274,7 +276,7 @@ defmodule LLMDB.Engine.EnrichTest do
         %{id: "orphan-model-2024-07-18", provider: :openai}
       ]
 
-      [dated] = Enrich.inherit_canonical_costs(models)
+      [dated] = BuildEnrich.inherit_canonical_costs(models)
       refute Map.has_key?(dated, :cost)
     end
 
@@ -284,7 +286,7 @@ defmodule LLMDB.Engine.EnrichTest do
         %{id: "gpt-4o-mini-2024-07-18", provider: :openai}
       ]
 
-      [_canonical, dated] = Enrich.inherit_canonical_costs(models)
+      [_canonical, dated] = BuildEnrich.inherit_canonical_costs(models)
       refute Map.has_key?(dated, :cost)
     end
 
@@ -297,7 +299,7 @@ defmodule LLMDB.Engine.EnrichTest do
         %{id: "gpt-4o-mini-2025-01-15", provider: :openai}
       ]
 
-      [_canonical, dated1, dated2] = Enrich.inherit_canonical_costs(models)
+      [_canonical, dated1, dated2] = BuildEnrich.inherit_canonical_costs(models)
       assert dated1.cost == cost
       assert dated2.cost == cost
     end
@@ -310,7 +312,7 @@ defmodule LLMDB.Engine.EnrichTest do
         %{id: "gpt-4o-mini-realtime-preview-2024-12-17", provider: :openai}
       ]
 
-      [_canonical, dated] = Enrich.inherit_canonical_costs(models)
+      [_canonical, dated] = BuildEnrich.inherit_canonical_costs(models)
       assert dated.cost == cost
     end
 
@@ -320,12 +322,12 @@ defmodule LLMDB.Engine.EnrichTest do
         %{id: "gpt-3.5-turbo-0125", provider: :openai}
       ]
 
-      [_canonical, model] = Enrich.inherit_canonical_costs(models)
+      [_canonical, model] = BuildEnrich.inherit_canonical_costs(models)
       refute Map.has_key?(model, :cost)
     end
 
     test "empty list returns empty list" do
-      assert Enrich.inherit_canonical_costs([]) == []
+      assert BuildEnrich.inherit_canonical_costs([]) == []
     end
 
     test "integrates with enrich_models pipeline" do
@@ -334,7 +336,7 @@ defmodule LLMDB.Engine.EnrichTest do
         %{id: "test-model-v1-2024-07-18", provider: :test_provider_alpha}
       ]
 
-      [canonical, dated] = Enrich.enrich_models(models)
+      [canonical, dated] = BuildEnrich.enrich_models(models)
       assert canonical.provider_model_id == "test-model-v1"
       assert dated.cost == %{input: 1.0, output: 2.0}
       assert dated.provider_model_id == "test-model-v1-2024-07-18"
@@ -394,7 +396,7 @@ defmodule LLMDB.Engine.EnrichTest do
         }
       ]
 
-      [model] = Enrich.enrich_models(models)
+      [model] = BuildEnrich.enrich_models(models)
       assert model.release_date == "2024-09-01"
       assert model.limits.context == 32_768
       assert model.extra.llmfit.parameters_raw == 7_600_000_000
@@ -425,7 +427,7 @@ defmodule LLMDB.Engine.EnrichTest do
         }
       ]
 
-      [model] = Enrich.enrich_models(models)
+      [model] = BuildEnrich.enrich_models(models)
       assert model.release_date == "2025-01-01"
       assert model.limits.context == 131_072
       assert model.extra.llmfit.parameters_raw == 7_600_000_000
@@ -450,7 +452,7 @@ defmodule LLMDB.Engine.EnrichTest do
         }
       ]
 
-      [model] = Enrich.enrich_models(models)
+      [model] = BuildEnrich.enrich_models(models)
       assert model.extra.llmfit.model_id == "deepseek-ai/DeepSeek-V3"
       assert model.limits.context == 131_072
     end
@@ -476,7 +478,7 @@ defmodule LLMDB.Engine.EnrichTest do
         }
       ]
 
-      [model] = Enrich.enrich_models(models)
+      [model] = BuildEnrich.enrich_models(models)
       assert model.extra.llmfit.model_id == "BAAI/bge-en-icl"
       assert model.limits.context == 32_768
     end
@@ -502,7 +504,7 @@ defmodule LLMDB.Engine.EnrichTest do
         }
       ]
 
-      [model] = Enrich.enrich_models(models)
+      [model] = BuildEnrich.enrich_models(models)
       refute get_in(model, [:extra, :llmfit])
       refute get_in(model, [:limits, :context])
     end
@@ -534,7 +536,7 @@ defmodule LLMDB.Engine.EnrichTest do
         %{id: "invalid", provider: "string-not-atom"}
       ]
 
-      enriched = Enrich.enrich_models(raw_models)
+      enriched = BuildEnrich.enrich_models(raw_models)
       assert {:ok, valid, 1} = Validate.validate_models(enriched)
 
       assert length(valid) == 2
@@ -665,7 +667,9 @@ defmodule LLMDB.Engine.EnrichTest do
             hosted(:google_vertex_anthropic, "claude-sonnet-5-5@default"),
             hosted(:azure, "claude-sonnet-5-5", %{wire_protocol: "anthropic_messages"})
           ] do
-        [_native, enriched] = Enrich.inherit_hosted_claude_reasoning([native_sonnet(), model])
+        [_native, enriched] =
+          BuildEnrich.inherit_hosted_claude_reasoning([native_sonnet(), model])
+
         reasoning = enriched.capabilities.reasoning
 
         assert reasoning.enabled
@@ -688,7 +692,7 @@ defmodule LLMDB.Engine.EnrichTest do
           %{supported: true, values: ["low", "medium", "high"]}
         )
 
-      [_native, enriched] = Enrich.inherit_hosted_claude_reasoning([native_sonnet(), model])
+      [_native, enriched] = BuildEnrich.inherit_hosted_claude_reasoning([native_sonnet(), model])
 
       assert enriched.capabilities.reasoning.effort.values == ["low", "medium", "high"]
       assert enriched.capabilities.reasoning.thinking.types == ["adaptive", "between_tools"]
@@ -699,7 +703,7 @@ defmodule LLMDB.Engine.EnrichTest do
       azure_openai = hosted(:azure, "claude-sonnet-5-5", %{wire_protocol: "openai_responses"})
 
       assert [_native, ^model, ^azure_openai] =
-               Enrich.inherit_hosted_claude_reasoning([native_sonnet(), model, azure_openai])
+               BuildEnrich.inherit_hosted_claude_reasoning([native_sonnet(), model, azure_openai])
     end
 
     test "entries with reasoning disabled, no canonical link or a non-Anthropic link are not changed" do
@@ -718,7 +722,7 @@ defmodule LLMDB.Engine.EnrichTest do
         hosted(:amazon_bedrock, "deepseek.v4", %{canonical_model_id: "deepseek/deepseek-v4"})
 
       models = [native_sonnet(), disabled, unlinked, other_link]
-      assert Enrich.inherit_hosted_claude_reasoning(models) == models
+      assert BuildEnrich.inherit_hosted_claude_reasoning(models) == models
     end
   end
 end

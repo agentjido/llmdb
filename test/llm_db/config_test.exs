@@ -6,7 +6,6 @@ defmodule LLMDB.ConfigTest do
     original_config = Application.get_all_env(:llm_db)
 
     # Clear config BEFORE each test to avoid pollution from other test files
-    Application.delete_env(:llm_db, :compile_embed)
     Application.delete_env(:llm_db, :allow)
     Application.delete_env(:llm_db, :deny)
     Application.delete_env(:llm_db, :prefer)
@@ -31,26 +30,22 @@ defmodule LLMDB.ConfigTest do
 
   describe "get/0" do
     test "returns defaults when no config set" do
-      Application.delete_env(:llm_db, :compile_embed)
       Application.delete_env(:llm_db, :allow)
       Application.delete_env(:llm_db, :deny)
       Application.delete_env(:llm_db, :prefer)
 
       config = LLMDB.Config.get()
 
-      assert config.compile_embed == false
       assert config.allow == :all
       assert config.deny == %{}
       assert config.prefer == []
     end
 
     test "returns configured values" do
-      Application.put_env(:llm_db, :compile_embed, true)
       Application.put_env(:llm_db, :prefer, [:openai, :anthropic])
 
       config = LLMDB.Config.get()
 
-      assert config.compile_embed == true
       assert config.prefer == [:openai, :anthropic]
     end
   end
@@ -213,8 +208,6 @@ defmodule LLMDB.ConfigTest do
 
   describe "integration tests" do
     test "full config workflow" do
-      Application.put_env(:llm_db, :compile_embed, true)
-
       Application.put_env(:llm_db, :filter, %{
         allow: %{openai: ["gpt-4*"]},
         deny: %{openai: ["gpt-4-32k"]}
@@ -225,7 +218,6 @@ defmodule LLMDB.ConfigTest do
       config = LLMDB.Config.get()
       {filters, _unknown_info} = LLMDB.Config.compile_filters(config.allow, config.deny)
 
-      assert config.compile_embed == true
       assert config.prefer == [:openai, :anthropic]
 
       assert is_map(filters.allow)

@@ -92,8 +92,8 @@ precedence and returns `{:error, :unknown_model}` for a missing spec.
 
 ## Supported Artifacts and Extensions
 
-- `LLMDB.Source` is the supported build-time source behaviour. Its canonical
-  output shape and optional `pull/1` callback are extension contracts.
+- `LLMDB.Source` is the supported build-time source behaviour. It runs from
+  the source checkout. Its canonical output shape and optional `pull/1` callback are extension contracts.
 - `LLMDB.Snapshot` defines the supported snapshot artifact and reader. Existing
   schema versions remain readable when a new version is introduced.
 - Published full JSON, sparse JSON, and the versioned history JSON and NDJSON

@@ -524,7 +524,14 @@ defmodule LLMDB.Spec do
   end
 
   defp verify_provider_exists(provider_atom) do
-    if Catalog.provider_exists?(provider_atom) do
+    exists? =
+      case LLMDB.PackagedLookup.provider_exists?(provider_atom) do
+        {:error, :requires_catalog} -> Catalog.provider_exists?(provider_atom)
+        {:error, reason} -> raise LLMDB.LoadError, reason: reason
+        result -> result
+      end
+
+    if exists? do
       {:ok, provider_atom}
     else
       {:error, :unknown_provider}

@@ -16,7 +16,7 @@ defmodule LLMDB.DeepSeekConditionalPricingTest do
       |> Normalize.normalize_models()
       |> Enum.filter(&(&1.id in @ids))
       |> Enum.map(&Model.new!/1)
-      |> Pricing.apply_cost_components()
+      |> Enum.map(&Pricing.apply_offer_pricing(&1, nil))
       |> Map.new(&{&1.id, &1})
 
     %{models: models}
@@ -112,7 +112,7 @@ defmodule LLMDB.DeepSeekConditionalPricingTest do
       assert model.cost.reasoning == output
       assert model.pricing.currency == "USD"
       assert length(model.pricing.components) == 6
-      assert Pricing.apply_cost_components([model]) == [model]
+      assert Pricing.apply_offer_pricing(model, nil) == model
     end
   end
 
@@ -154,7 +154,7 @@ defmodule LLMDB.DeepSeekConditionalPricingTest do
       assert json_components(model.pricing.components) ==
                json_components(expected.pricing.components)
 
-      assert Pricing.apply_cost_components([model]) == [model]
+      assert Pricing.apply_offer_pricing(model, nil) == model
 
       assert %{components: [], unresolved: unresolved} = Pricing.components_for(model)
       assert length(unresolved) == 6

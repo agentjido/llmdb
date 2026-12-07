@@ -340,23 +340,38 @@ LLMDB.model({:openrouter, "openai/gpt-3.5-turbo-0613"})
 LLMDB.fetch_model({:openrouter, "openai/gpt-3.5-turbo-0613"}, timeout: 5_000)
 ```
 
-### Use a downloaded model definition
+### Install one offer
 
-Save a portable `model.json` definition in your application (website download
-and official schema publication are tracked in LLMCatalog #144; this format is
-separate from the display-only `/api/v1/models/{provider}/{model_id}` metadata
-response, which omits execution fields). Read its `model` map with
-`LLMDB.Model.new!/1`. The provider must be known to your installed package.
+Update your catalog data while keeping your application's dependency lockfile.
+Set the application name once in `config/config.exs`:
 
 ```elixir
-%{"schema_version" => 1, "model" => attrs} =
-  "models/model.json" |> File.read!() |> Jason.decode!()
-
-model = LLMDB.Model.new!(attrs)
+config :llm_db, installed_models: :my_app
 ```
 
-Pass the model to your existing ReqLLM call. Test and commit the file with your
-application. To update the definition, download it again and review the Git diff.
+From the application directory, install an exact offer that your base catalog
+does not yet include:
+
+```sh
+mix llm_db.model.install amazon_bedrock:us.amazon.ergo-1.0
+```
+
+The task fetches the same definition available from **Download model JSON**
+on LLMCatalog. Commit the file it reports under `priv/llm_db/models/`. The app
+reads installed offers from its release directory and applies its usual model
+filters. This lookup uses local files:
+
+```elixir
+{:ok, model} = LLMDB.model("amazon_bedrock:us.amazon.ergo-1.0")
+```
+
+An installed offer must use a provider supported by the base catalog. Requests
+also require a compatible provider adapter and the application's credentials.
+Use `LLMDB.load/0` at application startup to check the files before accepting
+requests. If a dependency update adds the same canonical offer, loading fails
+and names the file to remove. Remove it, commit the deletion, and rebuild to use
+the bundled definition. The task preserves an existing file if an install fails.
+Projects with installed offers use the full catalog loader.
 
 ### Load a complete catalog
 

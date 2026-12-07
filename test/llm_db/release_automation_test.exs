@@ -5,7 +5,7 @@ defmodule LLMDB.ReleaseAutomationTest do
   @integration_workflow_path ".github/workflows/integrate-snapshot.yml"
   @metadata_workflow_path ".github/workflows/build-metadata.yml"
   @ci_workflow_path ".github/workflows/ci.yml"
-  @config_path "config/config.exs"
+  @config_path "maintainer/config.exs"
   @changelog_path "CHANGELOG.md"
 
   test "publishing starts in a new run at the exact release tag" do
@@ -49,30 +49,27 @@ defmodule LLMDB.ReleaseAutomationTest do
     assert workflow =~ ~s(node: ["22.14", "24"])
   end
 
-  test "Hex preparation, publication, and verification use the matching lookup index" do
+  test "Hex preparation, publication, and verification use the same standalone CDB" do
     [prepare, publish_hex, verification] =
       @workflow_path
       |> File.read!()
       |> String.split(["\n  publish_hex:\n", "\n  verify_release:\n"])
 
-    build_index =
-      "node .github/workflows/scripts/build-lookup-index.mjs priv/llm_db/snapshot.json priv/llm_db/catalog-lookup.cdb"
-
-    {prepare_index, _} = :binary.match(prepare, build_index)
+    compile = "mix compile --warnings-as-errors"
+    {prepare_compile, _} = :binary.match(prepare, compile)
     {prepare_package, _} = :binary.match(prepare, "mix hex.build")
-    assert prepare_index < prepare_package
+    assert prepare_compile < prepare_package
 
     {verify_source, _} = :binary.match(publish_hex, "mix llm_db.build --check --install-source")
-    {publish_index, _} = :binary.match(publish_hex, build_index)
+    {publish_compile, _} = :binary.match(publish_hex, compile)
     {publish_package, _} = :binary.match(publish_hex, "mix hex.publish --yes")
-    assert verify_source < publish_index
-    assert publish_index < publish_package
+    assert verify_source < publish_compile
+    assert publish_compile < publish_package
 
     assert verification =~ "Verify published Hex catalog bytes"
-    assert verification =~ "priv/llm_db/snapshot.json | cmp priv/llm_db/snapshot.json -"
-
-    assert verification =~
-             ~s(priv/llm_db/catalog-lookup.cdb | cmp "$QA_DIRECTORY/catalog-lookup.cdb" -)
+    assert verification =~ "needs.publish_hex.outputs.catalog_sha256"
+    assert verification =~ "priv/llm_db/catalog.cdb"
+    assert verification =~ "sha256sum -c -"
   end
 
   test "all workflow actions use immutable commits" do
@@ -112,11 +109,12 @@ defmodule LLMDB.ReleaseAutomationTest do
   end
 
   test "snapshot publication records the exact source commit" do
-    task = File.read!("lib/mix/tasks/llm_db.snapshot.publish.ex")
+    task = File.read!("maintainer/commands/snapshot_publish.ex")
 
     assert task =~ ~S|put_in(artifact, [:metadata, "source_commit"], source_commit!())|
     assert task =~ ~S|System.cmd("git", ["status", "--porcelain"|
     assert task =~ ~S|System.cmd("git", ["rev-parse", "HEAD"]|
+    assert task =~ "config lib maintainer"
   end
 
   test "metadata automation checks the NPM package before commits and publication" do

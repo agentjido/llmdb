@@ -1,9 +1,8 @@
-defmodule LLMDB.Maintenance.History.Rebuilder do
+defmodule LLMDB.History.Rebuilder do
   @moduledoc false
 
   alias LLMDB.{History.Diff, History.Lineage, Snapshot}
 
-  @lineage_overrides_file "lineage_overrides.json"
   @transaction_dir ".incremental-transaction"
   @transaction_manifest "manifest.json"
   @checkpoint_schema_version 1
@@ -40,7 +39,7 @@ defmodule LLMDB.Maintenance.History.Rebuilder do
 
     with :ok <- recover_interrupted_update(output_dir),
          :ok <- validate_observations(observations),
-         {:ok, lineage_overrides} <- load_lineage_overrides(output_dir),
+         {:ok, lineage_overrides} <- Lineage.load_overrides(output_dir),
          {:ok, checkpoint} <-
            load_checkpoint(
              mode,
@@ -422,39 +421,6 @@ defmodule LLMDB.Maintenance.History.Rebuilder do
       "previous_lineage_by_key" => result.previous_lineage_by_key,
       "lineage_overrides_digest" => term_digest(lineage_overrides)
     })
-  end
-
-  defp load_lineage_overrides(output_dir) do
-    path = Path.join(output_dir, @lineage_overrides_file)
-
-    if not File.exists?(path) do
-      {:ok, %{}}
-    else
-      with {:ok, content} <- File.read(path),
-           {:ok, decoded} <- Jason.decode(content),
-           {:ok, overrides} <- parse_lineage_overrides(decoded) do
-        {:ok, overrides}
-      else
-        {:error, reason} ->
-          {:error, "invalid lineage overrides at #{path}: #{inspect(reason)}"}
-      end
-    end
-  end
-
-  defp parse_lineage_overrides(%{"lineage" => lineage}) when is_map(lineage),
-    do: validate_lineage_overrides(lineage)
-
-  defp parse_lineage_overrides(map) when is_map(map), do: validate_lineage_overrides(map)
-  defp parse_lineage_overrides(_), do: {:error, :invalid_format}
-
-  defp validate_lineage_overrides(lineage_overrides) do
-    Enum.reduce_while(lineage_overrides, {:ok, %{}}, fn {from, to}, {:ok, acc} ->
-      if is_binary(from) and is_binary(to) do
-        {:cont, {:ok, Map.put(acc, from, to)}}
-      else
-        {:halt, {:error, :non_string_keys_or_values}}
-      end
-    end)
   end
 
   defp load_checkpoint(

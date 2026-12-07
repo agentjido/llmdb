@@ -8,7 +8,6 @@ LLMDB separates build-time and load-time concerns:
 
 - **Build-time** (Engine): Produces complete, unfiltered snapshots from sources
 - **Load-time** (LLMDB.load): Applies filters and builds indexes
-- **Runtime** (Runtime.apply): Updates filters dynamically without reload
 
 The `base_models` list stored in the snapshot enables widening filters later without rebuilding from sources.
 
@@ -168,32 +167,6 @@ Then override at runtime to switch to different models:
 )
 ```
 
-### Programmatic update without reload
-
-For hot updates during runtime without calling `load/1`:
-
-```elixir
-# Get current snapshot
-snapshot = LLMDB.Store.snapshot()
-
-# Apply new filters
-{:ok, updated_snapshot} = LLMDB.Runtime.apply(snapshot, %{
-  filter: %{
-    allow: %{openai: ["gpt-4o-*"]},
-    deny: %{openai: ["*-preview"]}
-  }
-})
-
-# Update store (atomic swap)
-LLMDB.Store.put!(updated_snapshot)
-```
-
-The `Runtime.apply/2` function:
-- Recompiles filters and reapplies to `base_models`
-- Rebuilds indexes (models_by_key, aliases_by_key, models_by_provider)
-- Enables filter widening because it uses the full `base_models` list
-- Returns `{:ok, snapshot}` or `{:error, reason}`
-
 ## Runtime Overrides
 
 ### Via LLMDB.load/1
@@ -210,20 +183,6 @@ Pass `runtime_overrides` to override config at load time:
 ```
 
 Runtime overrides take precedence over application config.
-
-### Via LLMDB.Runtime.apply/2
-
-For updates without reloading:
-
-```elixir
-snapshot = LLMDB.Store.snapshot()
-
-{:ok, updated_snapshot} = LLMDB.Runtime.apply(snapshot, %{
-  filter: %{...}
-})
-
-LLMDB.Store.put!(updated_snapshot)
-```
 
 ## Error Handling and Troubleshooting
 
@@ -325,7 +284,7 @@ LLMDB.allowed?(model)
 
 ### Filter Widening
 
-Runtime filter updates can widen or narrow because they operate on `base_models`:
+Reload from the same source to widen or narrow the filter.
 
 ```elixir
 # Start narrow
@@ -335,12 +294,9 @@ LLMDB.load(runtime_overrides: %{
 #=> Only Haiku models visible
 
 # Widen later
-snapshot = LLMDB.Store.snapshot()
-{:ok, snapshot} = LLMDB.Runtime.apply(snapshot, %{
+LLMDB.load(runtime_overrides: %{
   filter: %{allow: %{anthropic: ["claude-3-*"]}, deny: %{}}
 })
-LLMDB.Store.put!(snapshot)
-#=> All Claude 3 models now visible (pulled from base_models)
 ```
 
 ## Edge Cases

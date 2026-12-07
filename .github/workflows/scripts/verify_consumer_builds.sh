@@ -10,7 +10,6 @@ write_consumer() {
   local directory=$1
   local app_name=$2
   local dependency=$3
-  local embed=${4:-true}
 
   mkdir -p "$directory/config" "$directory/lib"
 
@@ -35,7 +34,6 @@ EOF
 import Config
 
 config :llm_db,
-  compile_embed: $embed,
   integrity_policy: :strict
 EOF
 
@@ -46,7 +44,12 @@ defmodule LLMDBConsumer.Check do
     true = model.provider == :openai
     {:ok, albert} = LLMDB.model("albert:gpt-oss-120b")
     true = albert.provider == :albert
-    true = is_binary(LLMDB.snapshot().meta.source_snapshot_id)
+    {:ok, ^model, %{snapshot_id: revision}} =
+      LLMDB.model(:openai, "gpt-4o", match: :exact, with_revision: true)
+    ^revision = System.fetch_env!("EXPECTED_SNAPSHOT")
+    nil = LLMDB.snapshot()
+    {:ok, _} = LLMDB.load(allow: [:openai])
+    {:ok, ^model} = LLMDB.model("openai:gpt-4o")
     :ok
   end
 end
@@ -63,6 +66,9 @@ verify_consumer() {
   )
 }
 
+EXPECTED_SNAPSHOT=$(jq -r '.snapshot_id' "$project_root/priv/llm_db/snapshot.json")
+export EXPECTED_SNAPSHOT
+
 path_consumer="$qa_root/path-consumer"
 write_consumer "$path_consumer" "llmdb_path_consumer" "{:llm_db, path: \"$project_root\"}"
 verify_consumer "$path_consumer"
@@ -71,6 +77,7 @@ git_consumer="$qa_root/git-consumer"
 git_source="$qa_root/git-source"
 mkdir -p "$git_source"
 git archive "$source_commit" | tar -x -C "$git_source"
+cp "$project_root/priv/llm_db/snapshot.json" "$git_source/priv/llm_db/snapshot.json"
 git -C "$git_source" init --quiet --initial-branch=main
 git -C "$git_source" config user.email "ci@llmdb.local"
 git -C "$git_source" config user.name "LLMDB CI"
@@ -92,9 +99,21 @@ mkdir -p "$hex_outer" "$hex_package"
 )
 tar -xf "$hex_archive" -C "$hex_outer"
 tar -xzf "$hex_outer/contents.tar.gz" -C "$hex_package"
+test ! -e "$hex_package/maintainer"
+test "$(find "$hex_package/priv" -type f -print)" = "$hex_package/priv/llm_db/catalog.cdb"
+cmp "$project_root/priv/llm_db/catalog.cdb" "$hex_package/priv/llm_db/catalog.cdb"
+test ! -e "$hex_package/lib/llm_db/engine.ex"
+test ! -e "$hex_package/lib/llm_db/snapshot/builder.ex"
+test ! -e "$hex_package/lib/mix/tasks/llm_db.install.ex"
+if grep -Eq '\{<<"app">>,<<"(igniter|toml)">>\}' "$hex_outer/metadata.config"; then
+  echo "Hex archive declares a checkout-only dependency" >&2
+  exit 1
+fi
+test ! -e "$hex_package/lib/llm_db/sources/openai.ex"
+test ! -e "$hex_package/lib/llm_db/sources/remote.ex"
+test ! -e "$hex_package/lib/llm_db/history/rebuilder.ex"
+test ! -e "$hex_package/lib/llm_db/snapshot/sqlite.ex"
 
-source_snapshot_id=$(jq -r '.snapshot_id' "$project_root/priv/llm_db/snapshot.json")
-hex_snapshot_id=$(jq -r '.snapshot_id' "$hex_package/priv/llm_db/snapshot.json")
 npm_export="$qa_root/npm-export"
 (
   cd "$project_root"
@@ -102,106 +121,53 @@ npm_export="$qa_root/npm-export"
 )
 npm_snapshot_id=$(jq -r '.snapshot_id' "$npm_export/manifest.json")
 
-if [[ "$source_snapshot_id" != "$hex_snapshot_id" || "$source_snapshot_id" != "$npm_snapshot_id" ]]; then
-  echo "Hex and NPM snapshot identities do not match the verified source snapshot" >&2
+if [[ "$EXPECTED_SNAPSHOT" != "$npm_snapshot_id" ]]; then
+  echo "NPM snapshot identity does not match the verified source snapshot" >&2
   exit 1
 fi
 
 hex_consumer="$qa_root/hex-consumer"
 write_consumer "$hex_consumer" "llmdb_hex_consumer" "{:llm_db, path: \"$hex_package\"}"
 verify_consumer "$hex_consumer"
+(
+  cd "$hex_consumer"
+  MIX_ENV=prod mix run --no-compile -e '
+    false = Code.ensure_loaded?(LLMDB.Engine)
+    false = Code.ensure_loaded?(LLMDB.Snapshot.Builder)
+    false = Code.ensure_loaded?(LLMDB.Maintenance.Pricing)
+    %{components: [], unresolved: []} = LLMDB.Pricing.components_for(%{})
+    false = function_exported?(LLMDB.Pricing, :select_components, 2)
+  '
+  for task in llm_db.build llm_db.pull llm_db.snapshot.sqlite llm_db.npm.export; do
+    error=$(MIX_ENV=prod mix "$task" 2>&1) && exit 1
+    [[ "$error" == *"mix $task can only be run inside the llm_db project itself."* ]]
+  done
+)
 
-hex_file_consumer="$qa_root/hex-file-consumer"
-write_consumer "$hex_file_consumer" "llmdb_hex_file_consumer" "{:llm_db, path: \"$hex_package\"}" false
-verify_consumer "$hex_file_consumer"
-if [[ -f "$project_root/priv/llm_db/catalog-lookup.cdb" ]]; then
-  test -f "$hex_package/priv/llm_db/catalog-lookup.cdb"
-  (
-    cd "$hex_file_consumer"
-    MIX_ENV=prod mix run --no-compile -e '
-      Application.put_env(:llm_db, :catalog_lookup, :indexed)
-      Application.put_env(:llm_db, :integrity_policy, :off)
-      {:ok, exact} = LLMDB.model("openai:gpt-4")
-      {:ok, alias_model} = LLMDB.model("openai:gpt-4-completions")
-      {:error, {:not_found, :openai, "gpt-4@logger"}} =
-        LLMDB.model("openai:gpt-4@logger", request: true)
-      {:error, :unknown_provider} = LLMDB.model("missing_provider:gpt-4")
-      true = exact == alias_model
-      nil = LLMDB.snapshot()
-      false = :code.is_loaded(LLMDB.Packaged)
-      false = :code.is_loaded(LLMDB.Provider)
-      false = :code.is_loaded(LLMDB.Snapshot)
-      {:ok, %{__struct__: LLMDB.Provider, id: :openai}} =
-        LLMDB.provider(:openai)
-      {:error, :not_found} = LLMDB.provider(:missing_provider)
-      nil = LLMDB.snapshot()
-      path = Application.app_dir(:llm_db, "priv/llm_db/snapshot.json")
-      Application.put_env(:llm_db, :snapshot_path, path)
-      {:ok, ^exact} = LLMDB.model("openai:gpt-4")
-      %{meta: _} = LLMDB.snapshot()
-      Application.delete_env(:llm_db, :snapshot_path)
+
+(
+  cd "$hex_consumer"
+  MIX_ENV=prod mix run --no-compile -e '
+    {:ok, %{id: "gpt-4"}} = LLMDB.model("openai:gpt-4-completions")
+    {:error, {:not_found, :openai, "gpt-4@logger"}} =
+      LLMDB.model("openai:gpt-4@logger", request: true)
+    {:ok, %{id: :openai}} = LLMDB.provider(:openai)
+    [_ | _] = LLMDB.models(:openai)
+    [{:openai, _} | _] = LLMDB.candidates(scope: :openai, require: [chat: true])
+    nil = LLMDB.snapshot()
+    false = :code.is_loaded(LLMDB.Snapshot)
+
+    path = Application.app_dir(:llm_db, "priv/llm_db/catalog.cdb")
+    original = File.read!(path)
+
+    try do
+      <<first, remaining::binary>> = original
+      File.write!(path, <<Bitwise.bxor(first, 1), remaining::binary>>)
       :ok = LLMDB.Store.clear!()
-      Application.put_env(:llm_db, :integrity_policy, :strict)
-      {:ok, ^exact} = LLMDB.model("openai:gpt-4")
-      %{meta: _} = LLMDB.snapshot()
-    '
-
-    # A valid index record checksum cannot stand in for a matching provider digest.
-    MIX_ENV=prod mix run --no-compile -e '
-      path = Path.join(Path.dirname(LLMDB.Packaged.snapshot_path()), "catalog-lookup.cdb")
-      key = LLMDB.CDB.key("p", "openai")
-      {:ok, provider} = LLMDB.CDB.with_open(path, &LLMDB.CDB.get(&1, key))
-      altered = :binary.replace(provider, ~s("id":"openai"), ~s("id":"other!"))
-      true = altered != provider
-      entry = fn value ->
-        crc = :erlang.crc32(:erlang.crc32(key), value)
-        <<key::binary, crc::little-32, value::binary>>
-      end
-
-      original = File.read!(path)
-      [_] = :binary.matches(original, entry.(provider))
-
-      try do
-        File.write!(path, :binary.replace(original, entry.(provider), entry.(altered)))
-        {:ok, ^altered} = LLMDB.CDB.with_open(path, &LLMDB.CDB.get(&1, key))
-        Application.put_env(:llm_db, :catalog_lookup, :indexed)
-        Application.put_env(:llm_db, :integrity_policy, :off)
-        {:ok, %{id: "gpt-4"}} = LLMDB.model("openai:gpt-4")
-        %{meta: _} = LLMDB.snapshot()
-      after
-        File.write!(path, original)
-      end
-    '
-
-    # Check strict loading in a fresh VM after changing one unrelated row.
-    MIX_ENV=prod mix run --no-compile -e '
-      path = LLMDB.Packaged.snapshot_path()
-      original = File.read!(path)
-      providers = Jason.decode!(original)["providers"]
-
-      {id, field} =
-        providers
-        |> Map.keys()
-        |> Enum.reject(&(&1 == "openai"))
-        |> Enum.find_value(fn provider ->
-          field = ~s("id":) <> Jason.encode!(provider)
-          if match?([_], :binary.matches(original, field)), do: {provider, field}
-        end)
-
-      changed_id = String.duplicate("~", byte_size(id))
-      changed = :binary.replace(original, field, ~s("id":) <> Jason.encode!(changed_id))
-
-      try do
-        File.write!(path, changed)
-        Application.put_env(:llm_db, :catalog_lookup, :indexed)
-        Application.put_env(:llm_db, :integrity_policy, :off)
-        {:ok, %{id: "gpt-4"}} = LLMDB.model("openai:gpt-4")
-        nil = LLMDB.snapshot()
-        Application.put_env(:llm_db, :integrity_policy, :strict)
-        {:error, {:snapshot_id_mismatch, _}} = LLMDB.load()
-      after
-        File.write!(path, original)
-      end
-    '
-  )
-fi
+      {:error, :catalog_checksum} = LLMDB.model("openai:gpt-4")
+      {:error, :catalog_checksum} = LLMDB.load()
+    after
+      File.write!(path, original)
+    end
+  '
+)

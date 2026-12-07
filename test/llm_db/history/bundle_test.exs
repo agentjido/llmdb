@@ -1,6 +1,7 @@
 defmodule LLMDB.History.BundleTest do
   use ExUnit.Case, async: true
 
+  alias LLMDB.Maintenance.History.BundleWriter
   alias LLMDB.{History.Bundle, History.Reader, Snapshot}
 
   @tag :tmp_dir
@@ -29,7 +30,7 @@ defmodule LLMDB.History.BundleTest do
     File.chmod!(destination_dir, 0o750)
 
     assert {:ok, bundle} =
-             Bundle.bundle(history_dir: source_dir, output_dir: bundle_dir)
+             BundleWriter.bundle(history_dir: source_dir, output_dir: bundle_dir)
 
     assert :ok = Bundle.install_archive(bundle.archive_path, destination_dir)
 
@@ -60,7 +61,7 @@ defmodule LLMDB.History.BundleTest do
 
     write_json(source_dir, "meta.json", %{"to_snapshot_id" => "new", "event_count" => 2})
     write_file(source_dir, "events/2026.ndjson", Jason.encode!(event("new")) <> "\n{truncated\n")
-    assert {:ok, bundle} = Bundle.bundle(history_dir: source_dir, output_dir: bundle_dir)
+    assert {:ok, bundle} = BundleWriter.bundle(history_dir: source_dir, output_dir: bundle_dir)
 
     assert {:error, {:invalid_history_record, _path, 2, _reason}} =
              Bundle.install_archive(bundle.archive_path, destination_dir)
@@ -85,7 +86,7 @@ defmodule LLMDB.History.BundleTest do
     assert {:ok, expected} = Reader.read(destination_dir)
 
     write_json(source_dir, "meta.json", %{})
-    assert {:ok, bundle} = Bundle.bundle(history_dir: source_dir, output_dir: bundle_dir)
+    assert {:ok, bundle} = BundleWriter.bundle(history_dir: source_dir, output_dir: bundle_dir)
 
     assert {:error, :incomplete_history_bundle} =
              Bundle.install_archive(bundle.archive_path, destination_dir)
@@ -106,7 +107,7 @@ defmodule LLMDB.History.BundleTest do
 
     write_ndjson(source_dir, "events/2026.ndjson", event("recovered"))
     write_json(source_dir, "meta.json", %{"to_snapshot_id" => "recovered", "event_count" => 1})
-    assert {:ok, bundle} = Bundle.bundle(history_dir: source_dir, output_dir: bundle_dir)
+    assert {:ok, bundle} = BundleWriter.bundle(history_dir: source_dir, output_dir: bundle_dir)
 
     assert :ok = Bundle.install_archive(bundle.archive_path, destination_dir)
     assert read_json(destination_dir, "meta.json")["to_snapshot_id"] == "recovered"

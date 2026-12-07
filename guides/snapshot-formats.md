@@ -5,7 +5,7 @@ through the same integrity, structural validation, bounded atom-decoding, and
 catalog construction boundaries. They produce the same `LLMDB.Provider` and
 `LLMDB.Model` values.
 
-The packaged `priv/llm_db/snapshot.json`, normal `mix llm_db.build` output, and
+The checked-in `priv/llm_db/snapshot.json`, normal `mix llm_db.build` output, and
 published GitHub Release snapshots remain schema v1 in this minor release.
 `LLMDB.Snapshot.schema_version/0` therefore continues to return `1`.
 `LLMDB.Snapshot.sparse_schema_version/0` returns `2`.
@@ -24,38 +24,28 @@ Elixir compiles a bounded registry from the package's snapshot and the
 checked-in historical provider registry. The historical entries refer to
 verified release snapshots. When a provider disappears from the packaged
 snapshot, record its ID and the published snapshot ID that contains it in
-`lib/llm_db/generated/historical_providers.json`. Arbitrary runtime files
+`maintainer/historical_providers.json`. Arbitrary runtime files
 cannot create provider atoms.
 
-## Packaged lookup index
+## Packaged catalog
 
-The Hex release workflow packages `priv/llm_db/catalog-lookup.cdb` beside the
-full `snapshot.json`. The index records the source revision and locates
-qualified offers and aliases in the same JSON file. The index layout has its
-own version. Build the index from the verified packaged snapshot for a local
-Hex, Git, or path install:
+A Git or path dependency builds `priv/llm_db/catalog.cdb` during `mix compile`.
+`mix hex.build` also runs that compiler. The Hex package contains the CDB,
+which has the source snapshot ID, providers, model records, and lookup tables.
+The checked-in JSON supplies the build and the NPM export.
 
-```bash
-node .github/workflows/scripts/build-lookup-index.mjs \
-  priv/llm_db/snapshot.json priv/llm_db/catalog-lookup.cdb
-```
+On first use, LLMDB checks the whole CDB against the SHA-256 digest recorded
+during compilation. It keeps the verified bytes and shared dictionary in
+memory. Each lookup checks the record CRC and decodes only the required entries.
+The CDB stores repeated terms once and compresses records separately with
+DEFLATE. The builder selects shared terms from each snapshot and puts the
+preset DEFLATE dictionary from `maintainer/catalog.deflate-dict` inside the
+CDB. The packaged reader uses the BEAM runtime for both operations.
 
-The consumer build job checks this file. Release verification compares the
-published Hex snapshot and index with the files built from the release tag.
-Application owners can opt in to indexed lookup:
-
-```elixir
-config :llm_db, catalog_lookup: :indexed, compile_embed: false, integrity_policy: :off
-```
-
-`LLMDB.model/1,2` and `LLMDB.provider/1` use the index when eligible. Model
-lookup checks the index records and validates the
-selected model. A matching digest lets it reuse the provider pricing defaults
-and routing rules checked during compilation. A mismatch makes it validate the
-provider record from the index.
-Indexed lookup requires `integrity_policy: :off` and file mode. LLMDB uses
-the full catalog when the configuration or lookup requires it. The ordinary
-JSON and NDJSON paths and `LLMDB.load/1` still work with the packaged data.
+Install a new offer with `mix llm_db.model.install provider:model`. LLMDB
+loads the application's installed files with the catalog. An installed
+definition with the same provider and canonical model ID as a bundled record
+raises a load error and shows the file to remove.
 
 ## Sparse encoding rules
 

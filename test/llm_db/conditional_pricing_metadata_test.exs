@@ -64,7 +64,7 @@ defmodule LLMDB.ConditionalPricingMetadataTest do
 
   test "Bedrock GPT-5.6 Sol selects the December 1 rates on both sides of 272K", ctx do
     for {id, short_rates} <- @bedrock_sol do
-      [model] = Pricing.apply_cost_components([ctx.models[id]])
+      model = Pricing.apply_offer_pricing(ctx.models[id], nil)
       assert legacy_rates(model) == short_rates
       assert Pricing.components_for(model).components == []
 
@@ -228,12 +228,12 @@ defmodule LLMDB.ConditionalPricingMetadataTest do
       expected = ctx.models[model.id]
       curated = Enum.reject(model.pricing.components, &(&1.kind in ["tool", "storage"]))
       assert json_components(curated) == json_components(expected.pricing.components)
-      [reapplied] = Pricing.apply_cost_components([model])
+      reapplied = Pricing.apply_offer_pricing(model, nil)
 
       assert json_components(reapplied.pricing.components) ==
                json_components(model.pricing.components)
 
-      assert Pricing.apply_cost_components([reapplied]) == [reapplied]
+      assert Pricing.apply_offer_pricing(reapplied, nil) == reapplied
 
       assert length(Enum.uniq_by(model.pricing.components, & &1.id)) ==
                length(model.pricing.components)

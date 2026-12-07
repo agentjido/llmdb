@@ -4,7 +4,6 @@ defmodule LLMDB.Sources.Llmfit do
 
   This module is intentionally **not** a primary catalog source. It is used to:
 
-  - `pull/1` fetch and cache llmfit's `hf_models.json`
   - `load_index/1` build a lookup index by Hugging Face repo ID for enrichment
 
   `load/1` returns an empty canonical map so this source can participate in
@@ -13,7 +12,7 @@ defmodule LLMDB.Sources.Llmfit do
 
   @behaviour LLMDB.Source
 
-  alias LLMDB.Sources.Remote
+  alias LLMDB.Sources.Cache
 
   @default_url "https://raw.githubusercontent.com/AlexsJones/llmfit/main/llmfit-core/data/hf_models.json"
   @default_cache_dir "priv/llm_db/upstream"
@@ -31,17 +30,6 @@ defmodule LLMDB.Sources.Llmfit do
   @min_parameters 50_000_000
 
   @impl true
-  def pull(opts) do
-    url = Map.get(opts, :url, @default_url)
-
-    Remote.pull(url,
-      cache_dir: get_cache_dir(),
-      cache_key: "llmfit",
-      req_opts: Map.get(opts, :req_opts, [])
-    )
-  end
-
-  @impl true
   def load(_opts), do: {:ok, %{}}
 
   @doc """
@@ -49,9 +37,9 @@ defmodule LLMDB.Sources.Llmfit do
   """
   @spec load_raw(map()) :: {:ok, [map()]} | {:error, term()}
   def load_raw(opts \\ %{}) do
-    url = Map.get(opts, :url, @default_url)
+    {url, cache_opts} = cache_options(opts)
 
-    case Remote.load(url, cache_dir: get_cache_dir(), cache_key: "llmfit") do
+    case Cache.load(url, cache_opts) do
       {:ok, decoded} when is_list(decoded) -> {:ok, decoded}
       {:ok, _other} -> {:error, :invalid_shape}
       {:error, reason} -> {:error, reason}
@@ -68,10 +56,11 @@ defmodule LLMDB.Sources.Llmfit do
     end
   end
 
-  # Private helpers
-
-  defp get_cache_dir do
-    Application.get_env(:llm_db, :llmfit_cache_dir, @default_cache_dir)
+  @doc false
+  def cache_options(opts) do
+    url = Map.get(opts, :url, @default_url)
+    dir = Application.get_env(:llm_db, :llmfit_cache_dir, @default_cache_dir)
+    {url, [cache_dir: dir, cache_key: "llmfit"]}
   end
 
   defp index_rows(rows) do

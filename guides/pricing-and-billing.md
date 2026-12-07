@@ -73,7 +73,7 @@ New component metadata should set one of these roles:
 | `modifier` | `multiplier`, non-empty `applies_to` | `rate`, `per`, `meter`, `derives_from`, rate-group fields |
 
 The declared role enables strict schema checks. Existing components without a
-role remain valid. `LLMDB.Pricing.component_role/1` infers their role from
+role remain valid. The checkout validator infers their role from
 `rate`, `derives_from`, or `applies_to`. Strict validation rejects a legacy
 component when it contains more than one of those signatures.
 
@@ -286,23 +286,8 @@ The helper does not calculate invoices. It preserves the distinction between
 base rates, conditional rates, derived rates, and stackable modifiers so billing
 logic can make provider-specific choices explicitly.
 
-For new billing consumers, use the strict selector:
-
-```elixir
-case LLMDB.Pricing.select_components(model, context) do
-  {:ok, %{components: components, errors: []}} ->
-    components
-
-  {:error, %{unresolved: unresolved, errors: errors}} ->
-    {:cannot_price, unresolved, errors}
-end
-```
-
-`select_components/2` keeps the selected components unchanged, but it also
-validates roles, numeric comparisons, unique IDs, derived-rate dependencies,
-modifier targets, and rate-group cardinality. It rejects unresolved selection.
-`components_for/2` retains its existing return shape and selection behavior for
-backward compatibility.
+Use `components_for/2` for runtime selection. The catalog checkout keeps strict
+checks for component roles, references, and rate groups.
 
 ### Curated conditional pricing
 

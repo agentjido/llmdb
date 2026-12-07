@@ -2,13 +2,11 @@ defmodule LLMDB.Snapshot.Builder do
   @moduledoc """
   Builds canonical snapshot artifacts from configured sources.
 
-  This is maintainer-internal orchestration. Direct use is
-  documentation-deprecated in favor of `mix llm_db.build` (or
-  `mix llm_db.snapshot.publish` when publishing). The module remains callable
-  through the current major release.
+  Used by the source checkout's `mix llm_db.build` and
+  `mix llm_db.snapshot.publish` tasks.
   """
 
-  alias LLMDB.{Config, Engine, Snapshot}
+  alias LLMDB.{Config, Engine, Snapshot, Source}
   alias LLMDB.Snapshot.BuildReport
 
   @lifecycle_policy "priv/llm_db/local/deprecated-families.toml"
@@ -28,7 +26,7 @@ defmodule LLMDB.Snapshot.Builder do
     config = Config.get()
 
     engine_opts = [
-      sources: Keyword.get(opts, :sources, Config.sources!()),
+      sources: Keyword.get(opts, :sources, Source.configured()),
       lifecycle_policy: Keyword.get(opts, :lifecycle_policy, default_policy(opts)),
       allow: config.allow,
       deny: config.deny,

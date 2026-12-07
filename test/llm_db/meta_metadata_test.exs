@@ -1,6 +1,7 @@
 defmodule LLMDB.MetaMetadataTest do
   use ExUnit.Case, async: true
 
+  alias LLMDB.Maintenance.Pricing, as: PricingValidation
   alias LLMDB.{ExecutionContract, Model, Normalize, Pricing, Provider}
   alias LLMDB.Sources.Local
 
@@ -45,8 +46,8 @@ defmodule LLMDB.MetaMetadataTest do
     assert model.extra.pricing_mode == "standard"
     refute model.extra.pricing.contributor_mode
 
-    [model] = Pricing.apply_cost_components([model])
-    assert {:ok, selection} = Pricing.select_components(model)
+    model = Pricing.apply_offer_pricing(model, nil)
+    assert {:ok, selection} = PricingValidation.select_components(model)
     assert Enum.find(selection.components, &(&1.id == "token.input")).rate == 4.0
     assert Enum.find(selection.components, &(&1.id == "token.cache_read")).rate == 0.2
     assert Enum.find(selection.components, &(&1.id == "token.output")).rate == 20.0

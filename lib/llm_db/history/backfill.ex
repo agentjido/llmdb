@@ -20,7 +20,6 @@ defmodule LLMDB.History.Backfill do
   @providers_dir "priv/llm_db/providers"
   @manifest_path "priv/llm_db/manifest.json"
   @default_output_dir Path.join(["priv", "llm_db", "history"])
-  @lineage_overrides_file "lineage_overrides.json"
 
   @type summary :: %{
           commits_scanned: non_neg_integer(),
@@ -56,7 +55,7 @@ defmodule LLMDB.History.Backfill do
     to_ref = Keyword.get(opts, :to, "HEAD")
 
     with :ok <- prepare_output_dir(output_dir, force?),
-         {:ok, lineage_overrides} <- load_lineage_overrides(output_dir),
+         {:ok, lineage_overrides} <- Lineage.load_overrides(output_dir),
          {:ok, commits} <- history_commits(from_ref, to_ref),
          {:ok, summary} <- process_commits(commits, output_dir, lineage_overrides) do
       {:ok, summary}
@@ -80,7 +79,7 @@ defmodule LLMDB.History.Backfill do
     to_ref = Keyword.get(opts, :to, "HEAD")
 
     with :ok <- ensure_output_dir(output_dir),
-         {:ok, lineage_overrides} <- load_lineage_overrides(output_dir),
+         {:ok, lineage_overrides} <- Lineage.load_overrides(output_dir),
          {:ok, meta} <- read_meta(output_dir) do
       case meta do
         nil ->
@@ -808,39 +807,6 @@ defmodule LLMDB.History.Backfill do
   defp meta_atom_key("generated_at"), do: :generated_at
   defp meta_atom_key("source_repo"), do: :source_repo
   defp meta_atom_key(_), do: nil
-
-  defp load_lineage_overrides(output_dir) do
-    path = Path.join(output_dir, @lineage_overrides_file)
-
-    if not File.exists?(path) do
-      {:ok, %{}}
-    else
-      with {:ok, content} <- File.read(path),
-           {:ok, decoded} <- Jason.decode(content),
-           {:ok, overrides} <- parse_lineage_overrides(decoded) do
-        {:ok, overrides}
-      else
-        {:error, reason} ->
-          {:error, "invalid lineage overrides at #{path}: #{inspect(reason)}"}
-      end
-    end
-  end
-
-  defp parse_lineage_overrides(%{"lineage" => lineage}) when is_map(lineage),
-    do: validate_lineage_overrides(lineage)
-
-  defp parse_lineage_overrides(map) when is_map(map), do: validate_lineage_overrides(map)
-  defp parse_lineage_overrides(_), do: {:error, :invalid_format}
-
-  defp validate_lineage_overrides(lineage_overrides) do
-    Enum.reduce_while(lineage_overrides, {:ok, %{}}, fn {from, to}, {:ok, acc} ->
-      if is_binary(from) and is_binary(to) do
-        {:cont, {:ok, Map.put(acc, from, to)}}
-      else
-        {:halt, {:error, :non_string_keys_or_values}}
-      end
-    end)
-  end
 
   defp event_paths(output_dir) do
     output_dir

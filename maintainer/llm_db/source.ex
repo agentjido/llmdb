@@ -100,6 +100,15 @@ defmodule LLMDB.Source do
   This allows tests to inject stubs without filesystem access.
   """
 
+  @doc false
+  @spec configured() :: [{module(), map()}]
+  def configured do
+    case Application.get_env(:llm_db, :sources) do
+      nil -> []
+      sources when is_list(sources) -> sources
+    end
+  end
+
   @type provider_id :: atom() | String.t()
   @type model_id :: String.t()
   @type provider_map :: map()

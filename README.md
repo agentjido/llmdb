@@ -9,15 +9,15 @@
 [![Ecosystem](https://img.shields.io/badge/ecosystem-jido.run-0ea5e9.svg)](https://jido.run/ecosystem)
 [![Discord](https://img.shields.io/badge/discord-join-5865F2.svg?logo=discord&logoColor=white)](https://jido.run/discord)
 
-LLM model metadata catalog with fast, capability-aware lookups. Use simple `"provider:model"` or `"model@provider"` specs, get validated Provider/Model structs, and select models by capabilities. Ships with a packaged snapshot; no network required by default.
+LLM model metadata catalog with fast, capability-aware lookups. Use simple `"provider:model"` or `"model@provider"` specs, get validated Provider/Model structs, and select models by capabilities. Ships with an offline model catalog.
 
-The packaged catalog loads lazily on the first query and starts no llm_db
-supervisor or worker. To keep catalog preparation outside the first request,
-call `LLMDB.load/0` from your application startup. Loading never pulls provider
-metadata or reads dotenv files.
+The Hex package contains one checked catalog at `priv/llm_db/catalog.cdb`. It
+stores the final model metadata in compressed Erlang External Term Format.
+Use `LLMDB.load/1` to load a different snapshot or apply catalog filters and
+custom metadata.
 
 - **Primary interface**: `model_spec` — a string like `"openai:gpt-4o-mini"` or `"gpt-4o-mini@openai"` (filename-safe)
-- **Fast O(1) reads** via `:persistent_term`
+- **Indexed offline reads** for models, providers, and model lists
 - **Minimal dependencies** 
 
 ## Why?
@@ -62,16 +62,6 @@ The packaged snapshot is enriched at build time:
 
 ## Installation
 
-
-### Igniter Installation
-If your project has [Igniter](https://hexdocs.pm/igniter/readme.html) available, 
-you can install LLM DB using the command 
-
-```bash
-mix igniter.install llm_db
-```
-
-### Manual Installation
 Model metadata is refreshed regularly, so versions follow [CalVer](https://calver.org/) (`YYYY.M.Patch` with no leading zeros):
 
 ```elixir
@@ -484,7 +474,8 @@ add optional lineage overrides in `priv/llm_db/history/lineage_overrides.json`:
 ```
 
 History artifacts remain optional local/published data.
-Hex packages still only ship `priv/llm_db/snapshot.json`.
+Hex packages ship `priv/llm_db/catalog.cdb`. The source snapshot supplies the
+CDB, NPM export, and public catalog.
 
 See the [Sources & Engine](guides/sources-and-engine.md) guide for details.
 

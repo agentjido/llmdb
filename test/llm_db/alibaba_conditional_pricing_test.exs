@@ -120,12 +120,12 @@ defmodule LLMDB.AlibabaConditionalPricingTest do
       assert model.extra.pricing.price_basis == "list"
       assert model.extra.pricing.sources_checked_at == "2026-09-22"
 
-      [reapplied] = Pricing.apply_cost_components([model])
+      reapplied = Pricing.apply_offer_pricing(model, nil)
 
       assert Enum.sort_by(reapplied.pricing.components, & &1.id) ==
                Enum.sort_by(model.pricing.components, & &1.id)
 
-      assert Pricing.apply_cost_components([reapplied]) == [reapplied]
+      assert Pricing.apply_offer_pricing(reapplied, nil) == reapplied
     end
   end
 

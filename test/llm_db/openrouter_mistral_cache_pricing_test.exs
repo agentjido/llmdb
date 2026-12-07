@@ -16,7 +16,7 @@ defmodule LLMDB.OpenRouterMistralCachePricingTest do
       |> Enum.find(&(&1.id == "mistralai/mistral-medium-3-5"))
 
     model = %{override | cost: Map.merge(%{input: 1.5, output: 7.5}, override.cost)}
-    [model] = Pricing.apply_cost_components([model])
+    model = Pricing.apply_offer_pricing(model, nil)
 
     components = Map.new(model.pricing.components, &{&1.id, &1})
     assert components["token.cache_read"].rate == components["token.input"].rate

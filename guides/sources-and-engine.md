@@ -1,5 +1,9 @@
 # Sources and Engine
 
+Build the catalog from an LLMDB source checkout in the default `dev` Mix
+environment. The checkout provides `LLMDB.Engine`, `LLMDB.Source`, and
+`LLMDB.Snapshot.Builder`.
+
 `LLMDB.Engine` is the build-time ETL pipeline. It loads only the sources passed
 to it (or returned by `LLMDB.Config.sources!/0`), normalizes and validates their
 data, merges the source layers, enriches the result, and emits a canonical
@@ -48,6 +52,8 @@ validation happens in the Engine.
 ## Built-in Sources
 
 ### Remote cached sources
+
+Use these built-in adapters from an LLMDB source checkout.
 
 Models.dev, OpenRouter, OpenAI, Anthropic, Google, Meta, xAI, ZenMux, LLM API,
 Inference.net, and Llmfit have source adapters. Run `mix llm_db.pull` to refresh

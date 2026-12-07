@@ -49,11 +49,6 @@ defmodule LLMDB.History.Bundle do
     end
   end
 
-  @spec bundle(keyword()) ::
-          {:ok, %{archive_path: String.t(), metadata_path: String.t(), metadata: map()}}
-          | {:error, term()}
-  defdelegate bundle(opts \\ []), to: LLMDB.Maintenance.History.BundleWriter
-
   @stale_lock_seconds 300
 
   @spec install_archive(String.t(), String.t() | nil) :: :ok | {:error, term()}

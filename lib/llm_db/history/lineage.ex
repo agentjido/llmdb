@@ -2,6 +2,41 @@ defmodule LLMDB.History.Lineage do
   @moduledoc false
 
   @lineage_inference_threshold 30
+  @lineage_overrides_file "lineage_overrides.json"
+
+  @spec load_overrides(Path.t()) :: {:ok, map()} | {:error, String.t()}
+  def load_overrides(output_dir) do
+    path = Path.join(output_dir, @lineage_overrides_file)
+
+    if not File.exists?(path) do
+      {:ok, %{}}
+    else
+      with {:ok, content} <- File.read(path),
+           {:ok, decoded} <- Jason.decode(content),
+           {:ok, overrides} <- parse_lineage_overrides(decoded) do
+        {:ok, overrides}
+      else
+        {:error, reason} ->
+          {:error, "invalid lineage overrides at #{path}: #{inspect(reason)}"}
+      end
+    end
+  end
+
+  defp parse_lineage_overrides(%{"lineage" => lineage}) when is_map(lineage),
+    do: validate_lineage_overrides(lineage)
+
+  defp parse_lineage_overrides(map) when is_map(map), do: validate_lineage_overrides(map)
+  defp parse_lineage_overrides(_), do: {:error, :invalid_format}
+
+  defp validate_lineage_overrides(lineage_overrides) do
+    Enum.reduce_while(lineage_overrides, {:ok, %{}}, fn {from, to}, {:ok, acc} ->
+      if is_binary(from) and is_binary(to) do
+        {:cont, {:ok, Map.put(acc, from, to)}}
+      else
+        {:halt, {:error, :non_string_keys_or_values}}
+      end
+    end)
+  end
 
   @spec initialize(map(), map()) :: map()
   def initialize(models, lineage_overrides) when is_map(models) and is_map(lineage_overrides) do

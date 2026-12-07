@@ -12,19 +12,19 @@ defmodule LLMDB.Loader do
   alias LLMDB.{
     Catalog,
     Digest,
-    Engine,
+    Config,
+    InstalledModels,
     Merge,
     Model,
-    ModelResolver,
-    Packaged,
+    PackagedLookup,
     Pricing,
     Provider,
     Runtime,
-    Snapshot,
-    Validate
+    Snapshot
   }
 
   alias LLMDB.Generated.{ProviderRegistry, ValidModalities}
+  alias LLMDB.Schema.Overlay
   alias LLMDB.Snapshot.ReleaseStore
 
   require Logger
@@ -210,23 +210,40 @@ defmodule LLMDB.Loader do
   """
   @spec load(keyword()) :: {:ok, map()} | {:error, term()}
   def load(opts \\ []) do
-    with {:ok, document} <- load_snapshot_document(snapshot_source(opts)) do
-      load_document(document, opts)
+    case snapshot_source(opts) do
+      :packaged ->
+        with {:ok, items, originals} <- PackagedLookup.load() do
+          load_items(items, opts, originals)
+        end
+
+      source ->
+        with {:ok, document} <- load_snapshot_document(source) do
+          load_document(document, opts)
+        end
     end
   end
 
   @doc false
   @spec load_document(map(), keyword()) :: {:ok, map()} | {:error, term()}
   def load_document(document, opts) do
-    with {:ok, {providers, models, generated_at, source_snapshot_id}} <-
-           deserialize_snapshot_document(document),
-         runtime <- Runtime.compile(opts ++ [provider_ids: Enum.map(providers, & &1.id)]),
-         {providers2, models2} <- merge_custom({providers, models}, runtime.custom),
+    with {:ok, items} <- snapshot_items(document) do
+      load_items(items, opts, nil)
+    end
+  end
+
+  defp load_items({providers, models, generated_at, source_snapshot_id}, opts, originals) do
+    runtime = Runtime.compile(opts ++ [provider_ids: Enum.map(providers, & &1.id)])
+
+    with app <- Keyword.get(opts, :installed_models, InstalledModels.configured_app()),
+         {:ok, installed, installed_revisions} <-
+           InstalledModels.load(app, providers, models, runtime.custom.models),
+         {providers2, models2} <- merge_and_price(providers, models, runtime.custom, originals),
          :ok <- warn_unknown_providers(runtime.unknown, providers2),
-         models3 <- Pricing.apply_cost_components(models2),
-         models4 <- Pricing.apply_provider_defaults(providers2, models3),
-         shared_models <- share_model_fields(models4, String.to_integer(System.otp_release())),
-         filtered_models <- Engine.apply_filters(shared_models, runtime.filters),
+         priced_models <-
+           models2 ++ Enum.map(installed, &Pricing.apply_offer_pricing(&1, nil)),
+         shared_models <-
+           share_model_fields(priced_models, String.to_integer(System.otp_release())),
+         filtered_models <- Config.apply_filters(shared_models, runtime.filters),
          :ok <- validate_not_empty(filtered_models, runtime),
          snapshot <-
            build_snapshot(
@@ -235,7 +252,8 @@ defmodule LLMDB.Loader do
              shared_models,
              runtime,
              generated_at,
-             source_snapshot_id
+             source_snapshot_id,
+             installed_revisions
            ) do
       {:ok, snapshot}
     end
@@ -371,47 +389,47 @@ defmodule LLMDB.Loader do
   defp canonical_digest_term(term), do: term
 
   # Private helpers
-  defp deserialize_snapshot_document(
-         %{version: 2, providers: nested_providers, generated_at: generated_at} = snapshot
-       ) do
+  def snapshot_items(
+        %{version: 2, providers: nested_providers, generated_at: generated_at} = snapshot
+      ) do
     {providers, models} = flatten_nested_providers(nested_providers)
     deserialize_snapshot_items(providers, models, generated_at, snapshot_snapshot_id(snapshot))
   end
 
-  defp deserialize_snapshot_document(
-         %{"version" => 2, "providers" => nested_providers, "generated_at" => generated_at} =
-           snapshot
-       ) do
+  def snapshot_items(
+        %{"version" => 2, "providers" => nested_providers, "generated_at" => generated_at} =
+          snapshot
+      ) do
     {providers, models} = flatten_nested_providers(nested_providers)
     deserialize_snapshot_items(providers, models, generated_at, snapshot_snapshot_id(snapshot))
   end
 
-  defp deserialize_snapshot_document(
-         %{providers: providers, models: models, generated_at: generated_at} = snapshot
-       )
-       when is_list(providers) and is_list(models) do
+  def snapshot_items(
+        %{providers: providers, models: models, generated_at: generated_at} = snapshot
+      )
+      when is_list(providers) and is_list(models) do
     deserialize_snapshot_items(providers, models, generated_at, snapshot_snapshot_id(snapshot))
   end
 
-  defp deserialize_snapshot_document(
-         %{"providers" => providers, "models" => models, "generated_at" => generated_at} =
-           snapshot
-       )
-       when is_list(providers) and is_list(models) do
+  def snapshot_items(
+        %{"providers" => providers, "models" => models, "generated_at" => generated_at} =
+          snapshot
+      )
+      when is_list(providers) and is_list(models) do
     deserialize_snapshot_items(providers, models, generated_at, snapshot_snapshot_id(snapshot))
   end
 
-  defp deserialize_snapshot_document(%{providers: providers, models: models} = snapshot)
-       when is_list(providers) and is_list(models) do
+  def snapshot_items(%{providers: providers, models: models} = snapshot)
+      when is_list(providers) and is_list(models) do
     deserialize_snapshot_items(providers, models, nil, snapshot_snapshot_id(snapshot))
   end
 
-  defp deserialize_snapshot_document(%{"providers" => providers, "models" => models} = snapshot)
-       when is_list(providers) and is_list(models) do
+  def snapshot_items(%{"providers" => providers, "models" => models} = snapshot)
+      when is_list(providers) and is_list(models) do
     deserialize_snapshot_items(providers, models, nil, snapshot_snapshot_id(snapshot))
   end
 
-  defp deserialize_snapshot_document(_snapshot), do: {:error, :invalid_snapshot_format}
+  def snapshot_items(_snapshot), do: {:error, :invalid_snapshot_format}
 
   defp deserialize_snapshot_items(providers, models, generated_at, snapshot_id) do
     with {:ok, providers} <- deserialize_json_atoms(providers, :provider),
@@ -460,29 +478,6 @@ defmodule LLMDB.Loader do
     deserialize_items(items, &normalize_model_item/1, &Model.new/1, :model)
   end
 
-  @doc false
-  def prepare_indexed_provider(%{"id" => id} = raw) when is_atom(id) do
-    with {:ok, [provider]} <- deserialize_json_atoms([raw], :provider) do
-      details = %{id: id, extra: raw["extra"]}
-      prefixes = Map.get(ModelResolver.prefix_rules([details]), id, [])
-      {:ok, {prefixes, provider.pricing_defaults}}
-    end
-  end
-
-  @doc false
-  def decode_indexed_provider(%{"id" => id} = raw) when is_atom(id) do
-    with {:ok, [provider]} <- deserialize_json_atoms([raw], :provider) do
-      {:ok, provider}
-    end
-  end
-
-  @doc false
-  def decode_indexed_model(model, defaults) do
-    with {:ok, [model]} <- deserialize_json_atoms([model], :model) do
-      {:ok, Pricing.apply_offer_pricing(model, defaults)}
-    end
-  end
-
   defp deserialize_items(items, normalize, validate, type) do
     Enum.reduce_while(items, {:ok, []}, fn item, {:ok, acc} ->
       with {:ok, normalized} <- normalize.(item),
@@ -515,6 +510,26 @@ defmodule LLMDB.Loader do
     end
   end
 
+  defp merge_and_price(providers, models, %{providers: [], models: []}, originals)
+       when is_function(originals, 0),
+       do: {providers, models}
+
+  defp merge_and_price(providers, models, custom, originals) do
+    models =
+      if originals do
+        pricing = originals.()
+
+        Enum.map(models, fn model ->
+          %{model | pricing: Map.get(pricing, {model.provider, model.id}, model.pricing)}
+        end)
+      else
+        models
+      end
+
+    {providers, models} = merge_custom({providers, models}, custom)
+    {providers, Pricing.apply_catalog_pricing(providers, models)}
+  end
+
   defp merge_custom({providers, models}, %{providers: [], models: []}) do
     # No custom overlay
     {providers, models}
@@ -527,12 +542,12 @@ defmodule LLMDB.Loader do
     merged_providers =
       providers
       |> Merge.merge_providers(custom_providers)
-      |> revalidate_merged!(&Validate.validate_provider/1, "custom provider")
+      |> revalidate_merged!(&Overlay.validate_provider/1, "custom provider")
 
     merged_models =
       models
       |> Merge.merge_models(custom_models, %{})
-      |> revalidate_merged!(&Validate.validate_model/1, "custom model")
+      |> revalidate_merged!(&Overlay.validate_model/1, "custom model")
 
     {merged_providers, merged_models}
   end
@@ -542,7 +557,7 @@ defmodule LLMDB.Loader do
       with {:ok, normalized} <- normalize_provider_item(provider) do
         validate_custom_overlay!(
           normalized,
-          &Validate.validate_provider_overlay/1,
+          &Overlay.validate_provider_overlay/1,
           "custom provider"
         )
       else
@@ -554,7 +569,7 @@ defmodule LLMDB.Loader do
   defp validate_custom_overlays!(items, :model) when is_list(items) do
     Enum.map(items, fn model ->
       with {:ok, normalized} <- normalize_model_item(model) do
-        validate_custom_overlay!(normalized, &Validate.validate_model_overlay/1, "custom model")
+        validate_custom_overlay!(normalized, &Overlay.validate_model_overlay/1, "custom model")
       else
         {:error, reason} -> raise ArgumentError, "Invalid custom model: #{inspect(reason)}"
       end
@@ -634,20 +649,25 @@ defmodule LLMDB.Loader do
          base_models,
          runtime,
          generated_at,
-         source_snapshot_id
+         source_snapshot_id,
+         installed_revisions
        ) do
+    source_metadata = %{source_generated_at: generated_at, source_snapshot_id: source_snapshot_id}
+
+    source_metadata =
+      if map_size(installed_revisions) == 0,
+        do: source_metadata,
+        else: Map.put(source_metadata, :installed_model_revisions, installed_revisions)
+
     Catalog.build(providers, filtered_models, base_models,
       filters: runtime.filters,
       prefer: runtime.prefer,
       source_generated_at: generated_at,
       source_snapshot_id: source_snapshot_id,
       loaded_at: DateTime.utc_now() |> DateTime.to_iso8601(),
-      digest:
-        compute_digest(providers, base_models, runtime, %{
-          source_generated_at: generated_at,
-          source_snapshot_id: source_snapshot_id
-        })
+      digest: compute_digest(providers, base_models, runtime, source_metadata)
     )
+    |> Map.put(:installed_model_revisions, installed_revisions)
   end
 
   defp summarize_filter(:all), do: ":all"
@@ -667,11 +687,11 @@ defmodule LLMDB.Loader do
   end
 
   defp snapshot_source(opts) do
-    base = LLMDB.Config.get()
-    Keyword.get(opts, :snapshot_source, base.snapshot_source)
+    case Keyword.get(opts, :snapshot_source, Config.get().snapshot_source) do
+      :packaged -> Application.get_env(:llm_db, :snapshot_path) || :packaged
+      source -> source
+    end
   end
-
-  defp load_snapshot_document(:packaged), do: Packaged.load()
 
   defp load_snapshot_document({:file, path}) when is_binary(path) do
     Snapshot.read(path, integrity_policy: integrity_policy())
@@ -689,7 +709,7 @@ defmodule LLMDB.Loader do
   defp load_snapshot_document(other) when is_binary(other),
     do: load_snapshot_document({:file, other})
 
-  defp load_snapshot_document(_), do: Packaged.load()
+  defp load_snapshot_document(_), do: {:error, :invalid_snapshot_source}
 
   defp integrity_policy do
     Application.get_env(:llm_db, :integrity_policy, :strict)

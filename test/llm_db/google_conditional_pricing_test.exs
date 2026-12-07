@@ -98,12 +98,12 @@ defmodule LLMDB.GoogleConditionalPricingTest do
       assert selection.components == []
       assert length(selection.unresolved) == 6
 
-      [enriched] = Pricing.apply_cost_components([model])
+      enriched = Pricing.apply_offer_pricing(model, nil)
 
       assert Enum.sort_by(enriched.pricing.components, & &1.id) ==
                Enum.sort_by(model.pricing.components, & &1.id)
 
-      assert Pricing.apply_cost_components([enriched]) == [enriched]
+      assert Pricing.apply_offer_pricing(enriched, nil) == enriched
     end
   end
 

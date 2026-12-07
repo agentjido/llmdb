@@ -48,7 +48,7 @@ defmodule Mix.Tasks.LlmDb.History.Backfill do
   @impl Mix.Task
   @deprecated "use mix llm_db.history.migrate_git --publish once, then mix llm_db.history.rebuild --publish; may be removed in v2027.0.0"
   def run(args) do
-    ensure_llm_db_project!()
+    LLMDB.MixTask.ensure_checkout_project!("llm_db.history.backfill")
     Mix.shell().error(@deprecation)
 
     {opts, _, invalid} =
@@ -93,14 +93,4 @@ defmodule Mix.Tasks.LlmDb.History.Backfill do
   defp maybe_put(opts, _key, nil), do: opts
   defp maybe_put(opts, _key, false), do: opts
   defp maybe_put(opts, key, value), do: Keyword.put(opts, key, value)
-
-  defp ensure_llm_db_project! do
-    app = Mix.Project.config()[:app]
-
-    if app != :llm_db do
-      Mix.raise("""
-      mix llm_db.history.backfill can only be run inside the llm_db project itself.
-      """)
-    end
-  end
 end

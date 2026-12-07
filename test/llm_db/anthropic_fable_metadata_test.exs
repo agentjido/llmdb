@@ -58,7 +58,7 @@ defmodule LLMDB.AnthropicFableMetadataTest do
   end
 
   test "Claude Fable 5.1 pricing includes standard, cache, and batch rates" do
-    [model] = fable_model() |> List.wrap() |> Pricing.apply_cost_components()
+    [model] = fable_model() |> List.wrap() |> Enum.map(&Pricing.apply_offer_pricing(&1, nil))
     components = Map.new(model.pricing.components, &{&1.id, &1})
 
     assert components["token.input"].rate == 10.0
@@ -131,7 +131,9 @@ defmodule LLMDB.AnthropicFableMetadataTest do
   end
 
   test "Claude Fable 5.2 selects published standard, cache, batch, fast, and residency rates" do
-    [model] = fable_model(@fable_5_2) |> List.wrap() |> Pricing.apply_cost_components()
+    [model] =
+      fable_model(@fable_5_2) |> List.wrap() |> Enum.map(&Pricing.apply_offer_pricing(&1, nil))
+
     components = Map.new(model.pricing.components, &{&1.id, &1})
 
     assert components["token.input"].rate == 8.0

@@ -13,6 +13,7 @@ defmodule LLMDB.MixProject do
       start_permanent: Mix.env() == :prod,
       deps: deps(),
       aliases: aliases(),
+      compilers: List.insert_at(Mix.compilers(), -2, :llm_db_catalog),
       description: @description,
       package: package(),
       elixirc_paths: elixirc_paths(Mix.env()),
@@ -89,12 +90,15 @@ defmodule LLMDB.MixProject do
     ]
   end
 
-  defp elixirc_paths(:test), do: ["lib", "test/support"]
-  defp elixirc_paths(_), do: ["lib"]
+  defp elixirc_paths(env) do
+    paths = if env in [:dev, :test], do: ["lib"] ++ Path.wildcard("maintainer"), else: ["lib"]
+    if env == :test, do: paths ++ ["test/support"], else: paths
+  end
 
   def application do
     [
-      extra_applications: [:logger]
+      extra_applications: [:logger, :crypto],
+      env: [catalog_sha256: Mix.Tasks.Compile.LlmDbCatalog.digest()]
     ]
   end
 
@@ -102,7 +106,7 @@ defmodule LLMDB.MixProject do
     [
       {:zoi, "~> 0.20.0"},
       {:jason, "~> 1.4"},
-      {:toml, "~> 0.7"},
+      {:toml, "~> 0.7", only: [:dev, :test]},
       {:req, "~> 0.7"},
       {:dotenvy, "~> 1.2"},
       {:plug, "~> 1.20", only: :test},
@@ -112,8 +116,7 @@ defmodule LLMDB.MixProject do
       {:git_hooks, "~> 0.9", only: :dev, runtime: false},
       {:dialyxir, "~> 1.4", only: [:dev, :test], runtime: false},
       {:credo, "~> 1.7", only: [:dev, :test], runtime: false},
-      {:usage_rules, "~> 1.3", only: :dev, runtime: false},
-      {:igniter, "~> 0.8", optional: true}
+      {:usage_rules, "~> 1.3", only: :dev, runtime: false}
     ]
   end
 
@@ -129,15 +132,15 @@ defmodule LLMDB.MixProject do
         "GitHub" => @source_url,
         "Website" => "https://agentjido.xyz"
       },
-      files:
-        ~w(config guides lib priv/llm_db/snapshot.json mix.exs LICENSE README.md CHANGELOG.md) ++
-          Path.wildcard("priv/llm_db/catalog-lookup.cdb")
+      files: ~w(config guides lib priv/llm_db/catalog.cdb mix.exs LICENSE README.md CHANGELOG.md)
     ]
   end
 
   defp aliases do
     [
       setup: ["deps.get"],
+      "hex.build": ["compile --no-prune-code-paths", "hex.build"],
+      "hex.publish": ["compile --no-prune-code-paths", "hex.publish"],
       "catalog.verify": [
         "llm_db.build --verify --output-dir _build/llm_db/catalog-verification"
       ],
@@ -149,5 +152,50 @@ defmodule LLMDB.MixProject do
       ],
       q: ["quality"]
     ]
+  end
+end
+
+defmodule Mix.Tasks.Compile.LlmDbCatalog do
+  use Mix.Task.Compiler
+
+  @source "priv/llm_db/snapshot.json"
+  @catalog "priv/llm_db/catalog.cdb"
+  @builder "maintainer/build_catalog.exs"
+
+  def digest do
+    case File.read(@catalog) do
+      {:ok, bytes} -> :crypto.hash(:sha256, bytes)
+      {:error, :enoent} -> nil
+    end
+  end
+
+  @impl true
+  def run(_args) do
+    if File.regular?(@source) do
+      files = [
+        @source,
+        "mix.lock"
+        | Path.wildcard("lib/**/*.ex") ++
+            Path.wildcard("maintainer/{*catalog*,shared_etf.exs,historical_providers.json}")
+      ]
+
+      fingerprint = :crypto.hash(:sha256, Enum.map(files, &File.read!/1))
+      manifest = Path.join(Mix.Project.manifest_path(), "compile.llm_db_catalog")
+      previous = File.read(manifest)
+      expected = fingerprint <> (digest() || <<>>)
+
+      if previous != {:ok, expected} do
+        Code.require_file(@builder)
+        apply(LLMDB.Build.Catalog, :build!, [@source, @catalog])
+        File.mkdir_p!(Path.dirname(manifest))
+        File.write!(manifest, fingerprint <> digest())
+        Mix.Task.run("compile.app", ["--force"])
+        {:ok, []}
+      else
+        {:noop, []}
+      end
+    else
+      {:noop, []}
+    end
   end
 end

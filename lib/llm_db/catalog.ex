@@ -1,12 +1,14 @@
 defmodule LLMDB.Catalog do
   @moduledoc false
 
+  alias LLMDB.{Model, Provider}
+
   @store_key :llm_db_store
   @load_resource {__MODULE__, :load}
   @provider_aliases %{google_vertex_anthropic: :google_vertex}
 
   @doc false
-  def provider_inherits_offers?(provider), do: provider in Map.values(@provider_aliases)
+  def provider_alias_of(provider, default), do: Map.get(@provider_aliases, provider, default)
 
   @typedoc false
   @type t :: map()
@@ -55,11 +57,6 @@ defmodule LLMDB.Catalog do
     |> put_resolution_indexes(filtered_models)
   end
 
-  @spec with_prefer(t(), [atom()]) :: t()
-  def with_prefer(catalog, prefer) when is_map(catalog) and is_list(prefer) do
-    Map.put(catalog, :prefer, prefer)
-  end
-
   # Persistent storage belongs to the catalog boundary. Store remains a
   # compatibility facade, while Spec and Query can depend on Catalog directly
   # without forming Model -> Spec -> Store -> Model.
@@ -100,6 +97,7 @@ defmodule LLMDB.Catalog do
   @spec clear!() :: :ok
   def clear! do
     :persistent_term.erase(@store_key)
+    LLMDB.PackagedLookup.clear()
     :ok
   end
 
@@ -150,12 +148,6 @@ defmodule LLMDB.Catalog do
   def providers(%{providers: providers}) when is_list(providers), do: providers
   def providers(_catalog), do: []
 
-  @spec providers() :: list()
-  def providers do
-    ensure_loaded!()
-    providers(snapshot())
-  end
-
   @spec provider(t() | nil, atom()) :: {:ok, map()} | {:error, :not_found}
   def provider(%{providers_by_id: providers}, provider_id)
       when is_map(providers) and is_atom(provider_id) do
@@ -172,6 +164,53 @@ defmodule LLMDB.Catalog do
     ensure_loaded!()
     provider(snapshot(), provider_id)
   end
+
+  @spec provider_struct(atom()) :: {:ok, Provider.t()} | {:error, :not_found}
+  def provider_struct(provider_id) when is_atom(provider_id) do
+    case provider(provider_id) do
+      {:ok, %Provider{} = provider} -> {:ok, provider}
+      {:ok, provider} -> {:ok, Provider.new!(provider)}
+      {:error, :not_found} = error -> error
+    end
+  end
+
+  @spec provider_structs(t() | nil) :: [Provider.t()]
+  def provider_structs(catalog) do
+    providers(catalog)
+    |> Enum.map(fn
+      %Provider{} = provider -> provider
+      provider -> Provider.new!(provider)
+    end)
+  end
+
+  @spec provider_structs() :: [Provider.t()]
+  def provider_structs, do: provider_structs(read_snapshot!())
+
+  @spec model_structs(t() | nil, atom()) :: [Model.t()]
+  def model_structs(catalog, provider_id) do
+    models(catalog, provider_id)
+    |> Enum.map(fn
+      %Model{} = model -> model
+      model -> Model.new!(model)
+    end)
+  end
+
+  @spec model_structs(atom()) :: [Model.t()]
+  def model_structs(provider_id) when is_atom(provider_id),
+    do: model_structs(read_snapshot!(), provider_id)
+
+  @spec model_struct(t() | nil, atom(), String.t()) :: {:ok, Model.t()} | {:error, term()}
+  def model_struct(catalog, provider_id, model_id) do
+    case model(catalog, provider_id, model_id) do
+      {:ok, %Model{} = model} -> {:ok, model}
+      {:ok, model} -> Model.new(model)
+      {:error, :not_found} = error -> error
+    end
+  end
+
+  @spec model_struct(atom(), String.t()) :: {:ok, Model.t()} | {:error, term()}
+  def model_struct(provider_id, model_id) when is_atom(provider_id) and is_binary(model_id),
+    do: model_struct(read_snapshot!(), provider_id, model_id)
 
   @spec provider_exists?(t() | nil, atom()) :: boolean()
   def provider_exists?(%{providers_by_id: providers}, provider_id)
@@ -202,12 +241,6 @@ defmodule LLMDB.Catalog do
   end
 
   def models(_catalog, _provider_id), do: []
-
-  @spec models(atom()) :: list()
-  def models(provider_id) do
-    ensure_loaded!()
-    models(snapshot(), provider_id)
-  end
 
   @spec model(t() | nil, atom(), String.t()) :: {:ok, map()} | {:error, :not_found}
   def model(catalog, provider_id, model_id)
@@ -322,12 +355,6 @@ defmodule LLMDB.Catalog do
   def prefer(%{prefer: prefer}) when is_list(prefer), do: prefer
   def prefer(_catalog), do: []
 
-  @spec prefer() :: [atom()]
-  def prefer do
-    ensure_loaded!()
-    prefer(snapshot())
-  end
-
   defp with_load_lock(fun) do
     :global.trans({@load_resource, self()}, fun, [node()])
   end
@@ -365,11 +392,13 @@ defmodule LLMDB.Catalog do
 
   defp index_providers(providers), do: Map.new(providers, &{field(&1, :id), &1})
 
-  defp index_models(models) do
+  @doc false
+  def index_models(models) do
     Map.new(models, &{{field(&1, :provider), field(&1, :id)}, &1})
   end
 
-  defp index_aliases(models) do
+  @doc false
+  def index_aliases(models) do
     models
     |> Enum.flat_map(fn model ->
       provider = field(model, :provider)
@@ -382,7 +411,8 @@ defmodule LLMDB.Catalog do
     |> Map.new()
   end
 
-  defp index_provider_lookup_ids(providers) do
+  @doc false
+  def index_provider_lookup_ids(providers) do
     provider_ids_by_name =
       Map.new(providers, fn provider ->
         provider_id = field(provider, :id)

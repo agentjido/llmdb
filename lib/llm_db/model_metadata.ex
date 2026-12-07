@@ -1,7 +1,7 @@
 defmodule LLMDB.ModelMetadata do
   @moduledoc false
 
-  alias LLMDB.{Model, Spec}
+  alias LLMDB.{InstalledModels, Model, Spec}
   alias LLMDB.Generated.ProviderRegistry
 
   @origin "https://llmcatalog.dev/api/v1/models"
@@ -10,14 +10,31 @@ defmodule LLMDB.ModelMetadata do
              modalities capabilities tags deprecated retired lifecycle catalog_only aliases)
 
   def fetch(spec, opts, origin \\ @origin) do
+    with {:ok, {provider, id}, body} <- fetch_document(spec, opts, origin, "") do
+      decode(body, Atom.to_string(provider), id)
+    end
+  end
+
+  def fetch_definition(spec, opts \\ [], origin \\ @origin) do
+    with {:ok, {provider, id}, body} <- fetch_document(spec, opts, origin, "?format=definition"),
+         {:ok, %Model{provider: ^provider, id: ^id} = model, revision} <-
+           InstalledModels.decode(body) do
+      {:ok, model, revision, body}
+    else
+      {:ok, %Model{}, _revision} -> {:error, :unexpected_offer_identity}
+      {:error, _reason} = error -> error
+    end
+  end
+
+  defp fetch_document(spec, opts, origin, query) do
     timeout = Keyword.get(opts, :timeout, 5_000)
 
     with true <- is_integer(timeout) and timeout in 1..30_000,
          {:ok, {provider, id}} <- Spec.parse_registered_spec(spec),
          {:ok, ^provider} <- ProviderRegistry.fetch(Atom.to_string(provider)),
          {:ok, path} <- encode_path(id),
-         {:ok, body} <- request("#{origin}/#{provider}/#{path}", timeout, opts[:plug]) do
-      decode(body, Atom.to_string(provider), id)
+         {:ok, body} <- request("#{origin}/#{provider}/#{path}#{query}", timeout, opts[:plug]) do
+      {:ok, {provider, id}, body}
     else
       false -> {:error, :invalid_timeout}
       :error -> {:error, :unknown_provider}

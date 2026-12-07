@@ -20,8 +20,8 @@ defmodule LLMDB.ColdStartTest do
       raise "first lookup returned the wrong provider"
     end
 
-    if is_nil(LLMDB.snapshot()) do
-      raise "first lookup did not load the catalog"
+    if not is_nil(LLMDB.snapshot()) do
+      raise "first lookup loaded the full catalog"
     end
 
     IO.puts("cold-string-lookup-ok")
