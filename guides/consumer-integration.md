@@ -374,13 +374,10 @@ an install fails.
 
 ### Load a complete catalog
 
-Use the separate `llm_db_archive` dependency for bulk catalog and history reads.
 Download `catalog-full.json` and `catalog-manifest.json` from the matching
 GitHub release. Check the manifest's release version, byte count, SHA-256, and
 snapshot ID before use.
 
-```elixir
-{:ok, catalog} = "/path/to/catalog-full.json" |> File.read!() |> LLMDB.Archive.decode()
-catalog.models
-catalog.snapshot_id
-```
+The full catalog groups offers under `providers[provider_id].models[model_id]`.
+History checkpoints are published separately. Each checkpoint release contains
+a matching metadata file and archive with model history in `events/*.ndjson`.

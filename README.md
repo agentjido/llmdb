@@ -240,12 +240,12 @@ The next lookup reads it offline. If a later release bundles the same offer,
 remove the installed file and rebuild.
 
 For a single request, pass a model from `LLMDB.Model.new_inline/1` to ReqLLM.
-For full catalog and history access, use the separate `llm_db_archive`
-package. See the [consumer integration guide](guides/consumer-integration.md).
+For full catalog and history access, use the data files from GitHub Releases.
+See the [consumer integration guide](guides/consumer-integration.md).
 
 ## Updating Model Data
 
-Snapshot is shipped with the library. To rebuild with fresh data:
+The library ships the compiled CDB. To rebuild it from refreshed source data:
 
 ```bash
 # Fetch upstream data (optional)

@@ -87,8 +87,8 @@ defmodule LLMDB.MixProject do
 
   defp elixirc_paths(env) do
     paths =
-      if env in [:dev, :test],
-        do: ["lib"] ++ Enum.filter(["archive/lib", "maintainer"], &File.dir?/1),
+      if env in [:dev, :test] and File.dir?("maintainer"),
+        do: ["lib", "maintainer"],
         else: ["lib"]
 
     if env == :test, do: paths ++ ["test/support"], else: paths
@@ -175,7 +175,7 @@ defmodule Mix.Tasks.Compile.LlmDbCatalog do
         @source,
         "mix.lock"
         | Path.wildcard("lib/**/*.ex") ++
-            Path.wildcard("archive/lib/**/*.ex") ++
+            Enum.map(snapshot_sources(), &"maintainer/llm_db/#{&1}.ex") ++
             Path.wildcard("maintainer/{*catalog*,shared_etf.exs,historical_providers.json}")
       ]
 
@@ -199,7 +199,7 @@ defmodule Mix.Tasks.Compile.LlmDbCatalog do
   end
 
   defp build_catalog! do
-    if "archive/lib" in Mix.Project.config()[:elixirc_paths] do
+    if "maintainer" in Mix.Project.config()[:elixirc_paths] do
       Code.require_file(@builder)
       apply(LLMDB.Build.Catalog, :build!, [@source, @catalog])
     else
@@ -212,10 +212,9 @@ defmodule Mix.Tasks.Compile.LlmDbCatalog do
       :code.get_path()
       |> Enum.reverse()
       |> Enum.map(&List.to_string/1)
-      |> Enum.reject(&String.ends_with?(&1, "/llm_db_archive/ebin"))
 
     sources =
-      Enum.map(~w(digest snapshot/sparse snapshot archive), &"archive/lib/llm_db/#{&1}.ex")
+      Enum.map(snapshot_sources(), &"maintainer/llm_db/#{&1}.ex")
 
     args =
       Enum.flat_map(paths, &["-pa", &1]) ++
@@ -228,4 +227,6 @@ defmodule Mix.Tasks.Compile.LlmDbCatalog do
       {output, _status} -> Mix.raise("LLMDB catalog build failed\n#{output}")
     end
   end
+
+  defp snapshot_sources, do: ~w(digest snapshot/sparse snapshot archive)
 end

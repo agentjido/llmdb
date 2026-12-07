@@ -11,7 +11,8 @@ application metadata. Hex consumers compile against the packaged CDB.
 ```
 
 Pass query options to `LLMDB.candidates/1` or `LLMDB.select/1` to filter results.
-Use `LLMDB.Archive` from `llm_db_archive` to read a full release snapshot.
+Read `catalog-full.json` and `catalog-manifest.json` from the matching GitHub
+release for the complete catalog.
 
 ## Updating Model Data
 

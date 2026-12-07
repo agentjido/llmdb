@@ -19,9 +19,9 @@ The checkout uses `toml`, `dotenvy`, `plug`, `meck`, `ex_doc`,
 
 ## Full catalog and history
 
-The separate `llm_db_archive` package contains the full snapshot codec,
-release-store readers, and history readers. LLMCatalog uses this package
-with a version-matched release file to serve all offers and model downloads.
+`maintainer/` contains the full snapshot codec, release-store readers, and
+history readers. LLMCatalog reads the full catalog and history from GitHub
+release files to serve all offers and model downloads.
 
 ## Source checkout
 
