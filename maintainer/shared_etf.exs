@@ -26,6 +26,16 @@ defmodule LLMDB.Build.SharedETF do
     |> Enum.with_index()
   end
 
+  def table(dictionary, values) do
+    terms = Enum.map(dictionary, &elem(&1, 0))
+    candidates = MapSet.new(terms)
+    used = Enum.reduce(values, MapSet.new(), &mark_used(&1, candidates, &2))
+
+    terms
+    |> Enum.map(fn value -> if MapSet.member?(used, value), do: value end)
+    |> List.to_tuple()
+  end
+
   def pack(value, dictionary) do
     case Map.fetch(dictionary, value) do
       {:ok, index} -> {index}

@@ -353,6 +353,16 @@ defmodule LLMDB.OpenAIDeprecationsTest do
     assert Model.effective_status(past_model, ~U[2026-03-27 00:00:00Z]) == "retired"
   end
 
+  test "GPT-5 records the December shutdown while GPT-6.2 Sol remains active" do
+    models = openai_models()
+    model = Map.fetch!(models, "gpt-5")
+
+    assert model.lifecycle.retires_at == "2026-12-11"
+    assert Model.effective_status(model, ~U[2026-12-07 00:00:00Z]) == "deprecated"
+    assert Model.effective_status(model, ~U[2026-12-11 00:00:00Z]) == "retired"
+    assert Model.lifecycle_status(Map.fetch!(models, "gpt-6.2-sol")) == "active"
+  end
+
   test "deprecated OpenAI aliases resolve to queryable canonical records" do
     load_openai_models_into_store!()
 

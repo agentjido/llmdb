@@ -10,10 +10,10 @@ context = 2048
 [cost]
 input = 0.15
 
+# Source checked 2026-12-07: https://ai.google.dev/gemini-api/docs/deprecations
+# The provider lists this model as active.
 [lifecycle]
-status = "deprecated"
-retires_at = "2026-07-14"
-replacement = "gemini-embedding-2"
+status = "active"
 
 [modalities]
 input = ["text"]

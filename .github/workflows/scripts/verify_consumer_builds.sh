@@ -40,16 +40,18 @@ EOF
   cat >"$directory/lib/consumer_check.ex" <<'EOF'
 defmodule LLMDBConsumer.Check do
   def run! do
-    {:ok, model} = LLMDB.model("openai:gpt-4o")
+    {:ok, model} = LLMDB.model("openai:gpt-6.2-sol")
     true = model.provider == :openai
+    {:error, :not_found} = LLMDB.model("openai:gpt-3.5-turbo")
     {:ok, albert} = LLMDB.model("albert:gpt-oss-120b")
     true = albert.provider == :albert
     {:ok, ^model, %{snapshot_id: revision}} =
-      LLMDB.model(:openai, "gpt-4o", match: :exact, with_revision: true)
+      LLMDB.model(:openai, "gpt-6.2-sol", match: :exact, with_revision: true)
     ^revision = System.fetch_env!("EXPECTED_SNAPSHOT")
     nil = LLMDB.snapshot()
     {:ok, _} = LLMDB.load(allow: [:openai])
-    {:ok, ^model} = LLMDB.model("openai:gpt-4o")
+    {:ok, ^model} = LLMDB.model("openai:gpt-6.2-sol")
+    {:error, :not_found} = LLMDB.model("openai:gpt-3.5-turbo")
     :ok
   end
 end
@@ -148,9 +150,9 @@ verify_consumer "$hex_consumer"
 (
   cd "$hex_consumer"
   MIX_ENV=prod mix run --no-compile -e '
-    {:ok, %{id: "gpt-4"}} = LLMDB.model("openai:gpt-4-completions")
-    {:error, {:not_found, :openai, "gpt-4@logger"}} =
-      LLMDB.model("openai:gpt-4@logger", request: true)
+    {:ok, %{id: "claude-haiku-4-5-20251001"}} = LLMDB.model("anthropic:claude-haiku-4-5")
+    {:error, {:not_found, :openai, "gpt-6.2-sol@logger"}} =
+      LLMDB.model("openai:gpt-6.2-sol@logger", request: true)
     {:ok, %{id: :openai}} = LLMDB.provider(:openai)
     [_ | _] = LLMDB.models(:openai)
     [{:openai, _} | _] = LLMDB.candidates(scope: :openai, require: [chat: true])
@@ -164,7 +166,7 @@ verify_consumer "$hex_consumer"
       <<first, remaining::binary>> = original
       File.write!(path, <<Bitwise.bxor(first, 1), remaining::binary>>)
       :ok = LLMDB.Store.clear!()
-      {:error, :catalog_checksum} = LLMDB.model("openai:gpt-4")
+      {:error, :catalog_checksum} = LLMDB.model("openai:gpt-6.2-sol")
       {:error, :catalog_checksum} = LLMDB.load()
     after
       File.write!(path, original)

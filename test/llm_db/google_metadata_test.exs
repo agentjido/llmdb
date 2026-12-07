@@ -8,27 +8,25 @@ defmodule LLMDB.GoogleMetadataTest do
   @local_dir "priv/llm_db/local"
 
   @retired_lifecycle %{
-    "gemini-2.0-flash" => {"2026-06-01", "gemini-3.5-flash"},
-    "gemini-2.0-flash-001" => {"2026-06-01", "gemini-3.5-flash"},
+    "gemini-2.0-flash" => {"2026-06-01", "gemini-3.6-flash"},
+    "gemini-2.0-flash-001" => {"2026-06-01", "gemini-3.6-flash"},
     "gemini-2.0-flash-lite" => {"2026-06-01", "gemini-3.1-flash-lite"},
     "gemini-2.0-flash-lite-001" => {"2026-06-01", "gemini-3.1-flash-lite"},
     "gemini-3-pro-preview" => {"2026-03-09", "gemini-3.1-pro-preview"},
     "gemini-3.1-flash-lite-preview" => {"2026-05-25", "gemini-3.1-flash-lite"},
-    "gemini-robotics-er-1.5-preview" => {"2026-04-30", "gemini-robotics-er-1.6-preview"}
+    "gemini-3.1-flash-image-preview" => {"2026-06-25", "gemini-nano-banana-2.1"},
+    "gemini-3-pro-image-preview" => {"2026-06-25", "gemini-3-pro-image"},
+    "gemini-robotics-er-1.5-preview" => {"2026-04-30", "gemini-robotics-er-2-preview"},
+    "imagen-4.0-fast-generate-001" => {"2026-08-17", "gemini-nano-banana-2.1"},
+    "imagen-4.0-generate-001" => {"2026-08-17", "gemini-nano-banana-2.1"},
+    "imagen-4.0-ultra-generate-001" => {"2026-08-17", "gemini-nano-banana-2.1"}
   }
 
   @deprecated_lifecycle %{
-    "gemini-2.5-flash" => {"2026-10-16", "gemini-3.5-flash"},
-    "gemini-2.5-flash-image" => {"2026-10-02", "gemini-3.1-flash-image"},
-    "gemini-2.5-flash-lite" => {"2026-10-16", "gemini-3.1-flash-lite"},
-    "gemini-2.5-pro" => {"2026-10-16", "gemini-3.1-pro-preview"},
-    "gemini-3.1-flash-image-preview" => {"2026-06-25", "gemini-3.1-flash-image"},
-    "gemini-3-pro-image-preview" => {"2026-06-25", "gemini-3-pro-image"},
-    "gemini-3.1-flash-lite" => {"2027-05-07", nil},
-    "gemini-embedding-001" => {"2026-07-14", "gemini-embedding-2"},
-    "imagen-4.0-fast-generate-001" => {"2026-06-24", nil},
-    "imagen-4.0-generate-001" => {"2026-06-24", nil},
-    "imagen-4.0-ultra-generate-001" => {"2026-06-24", nil}
+    "gemini-2.5-flash" => {nil, "gemini-3.5-flash-lite"},
+    "gemini-2.5-flash-image" => {"2027-03-15", "gemini-3.1-flash-lite-image"},
+    "gemini-2.5-pro" => {nil, "gemini-3.8-flash"},
+    "gemini-4-argon" => {nil, "gemini-4-carbon"}
   }
 
   test "Google provider metadata points at Gemini API docs and accepted API key env vars" do
@@ -115,22 +113,30 @@ defmodule LLMDB.GoogleMetadataTest do
       model = Map.fetch!(models, model_id)
 
       assert model.lifecycle.status == "retired"
-      assert model.lifecycle.retires_at == retires_at
+      assert Map.get(model.lifecycle, :retires_at) == retires_at
       assert model.lifecycle.replacement == replacement
       assert model.deprecated
       assert model.retired
-      assert Model.effective_status(model, ~U[2026-06-08 00:00:00Z]) == "retired"
+      assert Model.effective_status(model, ~U[2026-12-07 00:00:00Z]) == "retired"
     end)
 
     Enum.each(@deprecated_lifecycle, fn {model_id, {retires_at, replacement}} ->
       model = Map.fetch!(models, model_id)
 
       assert model.lifecycle.status == "deprecated"
-      assert model.lifecycle.retires_at == retires_at
+      assert Map.get(model.lifecycle, :retires_at) == retires_at
       assert Map.get(model.lifecycle, :replacement) == replacement
       assert model.deprecated
       refute model.retired
     end)
+
+    for model_id <- ~w(gemini-2.5-flash-lite gemini-3.1-flash-lite gemini-embedding-001) do
+      model = Map.fetch!(models, model_id)
+
+      assert model.lifecycle.status == "active"
+      assert is_nil(Map.get(model.lifecycle, :retires_at))
+      refute model.deprecated
+    end
   end
 
   test "local Google overrides capture docs-only image and embedding metadata" do
@@ -244,7 +250,7 @@ defmodule LLMDB.GoogleMetadataTest do
     assert model.capabilities.caching.type == "implicit"
     assert model.capabilities.batch.supported
     assert model.capabilities.code_execution.supported
-    assert model.lifecycle.status == "active"
+    assert model.lifecycle.status == "deprecated"
     assert model.extra.availability == "general"
     assert model.extra.long_decode
     assert model.extra.default_synchronous_output_limit == 65_536

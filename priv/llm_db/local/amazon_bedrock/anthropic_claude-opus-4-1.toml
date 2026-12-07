@@ -14,3 +14,9 @@ aliases = [
 # Override: Disable object generation hack - wait for native Anthropic support
 [capabilities.tools]
 strict = false
+
+# Source checked 2026-12-07: https://docs.aws.amazon.com/bedrock/latest/userguide/model-lifecycle-legacy.html
+[lifecycle]
+status = "deprecated"
+deprecated_at = "2026-07-08"
+retires_at = "2027-01-08"

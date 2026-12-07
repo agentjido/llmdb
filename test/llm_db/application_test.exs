@@ -59,7 +59,7 @@ defmodule LLMDB.ApplicationTest do
     preload_epoch = Catalog.epoch()
 
     assert preload_epoch > 0
-    assert {:ok, _model} = LLMDB.model("openai:gpt-4o")
+    assert {:ok, _model} = LLMDB.model("openai:gpt-6.2-sol")
     assert Catalog.epoch() == preload_epoch
   end
 

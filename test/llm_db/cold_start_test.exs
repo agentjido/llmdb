@@ -14,7 +14,7 @@ defmodule LLMDB.ColdStartTest do
       raise "fresh VM loaded the catalog before first lookup"
     end
 
-    {:ok, model} = LLMDB.model("openai:gpt-4o")
+    {:ok, model} = LLMDB.model("openai:gpt-6.2-sol")
 
     if model.provider != :openai do
       raise "first lookup returned the wrong provider"

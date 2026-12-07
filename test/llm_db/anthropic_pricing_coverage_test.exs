@@ -134,9 +134,10 @@ defmodule LLMDB.AnthropicPricingCoverageTest do
     end
   end
 
-  test "Sonnet 4.5 carries the documented deprecation window", ctx do
-    lifecycle = ctx.models["claude-sonnet-4-5-20250929"].lifecycle
-    assert lifecycle.status == "deprecated"
+  test "Sonnet 4.5 carries the documented retirement date", ctx do
+    model = ctx.models["claude-sonnet-4-5-20250929"]
+    lifecycle = model.lifecycle
+    assert Model.retired?(model, ~U[2026-11-30 00:00:00Z])
     assert lifecycle.deprecated_at == "2026-09-30"
     assert lifecycle.retires_at == "2026-11-30"
     assert lifecycle.replacement == "claude-sonnet-5-5"

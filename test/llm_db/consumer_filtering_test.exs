@@ -24,8 +24,8 @@ defmodule LLMDB.ConsumerFilteringTest do
       # Configure filter to only allow Claude Haiku models
       Application.put_env(:llm_db, :filter, %{
         allow: %{
-          anthropic: ["claude-3-haiku-*"],
-          openrouter: ["anthropic/claude-3-haiku-*"]
+          anthropic: ["claude-haiku-4-5-*"],
+          openrouter: ["anthropic/claude-haiku-4.5*"]
         }
       })
 
@@ -59,26 +59,15 @@ defmodule LLMDB.ConsumerFilteringTest do
     end
 
     test "filters with string provider keys" do
-      test_data = %{
-        anthropic: %{
-          id: :anthropic,
-          models: [
-            %{id: "claude-3-haiku-20240307", provider: :anthropic},
-            %{id: "claude-3-opus-20240229", provider: :anthropic}
-          ]
-        }
-      }
-
       # Use string keys (common in config files)
       Application.put_env(:llm_db, :filter, %{
-        allow: %{"anthropic" => ["claude-3-haiku-*"]}
+        allow: %{"anthropic" => ["claude-haiku-4-5-*"]}
       })
 
-      {:ok, _snapshot} =
-        LLMDB.load(runtime_overrides: %{sources: [{ConfigSource, %{overrides: test_data}}]})
+      {:ok, _snapshot} = LLMDB.load()
 
-      assert {:ok, _model} = LLMDB.model(:anthropic, "claude-3-haiku-20240307")
-      assert {:error, :not_found} = LLMDB.model(:anthropic, "claude-3-opus-20240229")
+      assert {:ok, _model} = LLMDB.model(:anthropic, "claude-haiku-4-5-20251001")
+      assert {:error, :not_found} = LLMDB.model(:anthropic, "claude-sonnet-4-6")
     end
 
     test "warns on unknown providers in filters" do
@@ -167,7 +156,7 @@ defmodule LLMDB.ConsumerFilteringTest do
     test "supports runtime filter overrides" do
       # Start with Haiku filter in config
       Application.put_env(:llm_db, :filter, %{
-        allow: %{anthropic: ["claude-3-haiku-*"]}
+        allow: %{anthropic: ["claude-haiku-4-5-*"]}
       })
 
       {:ok, _snapshot} = LLMDB.load()
@@ -184,51 +173,24 @@ defmodule LLMDB.ConsumerFilteringTest do
       # Override at runtime to allow Opus/Sonnet models instead
       {:ok, _snapshot} =
         LLMDB.load(
-          allow: %{
-            anthropic: [
-              "claude-3-opus*",
-              "claude-*-opus-*",
-              "claude-3-5-sonnet-*",
-              "claude-*-sonnet-*"
-            ]
-          },
+          allow: %{anthropic: ["claude-opus-*", "claude-sonnet-*"]},
           deny: %{}
         )
 
-      # Now Opus/Sonnet visible, Haiku not
-      anthropic_models = LLMDB.models(:anthropic)
-
-      unless Enum.empty?(anthropic_models) do
-        refute Enum.any?(anthropic_models, fn model ->
-                 String.contains?(model.id, "haiku") or String.contains?(model.id, "Haiku")
-               end)
-      end
+      assert {:ok, _} = LLMDB.model(:anthropic, "claude-sonnet-4-6")
+      assert {:error, :not_found} = LLMDB.model(:anthropic, "claude-haiku-4-5-20251001")
     end
 
     test "supports deny patterns to carve out exceptions" do
-      test_data = %{
-        anthropic: %{
-          id: :anthropic,
-          models: [
-            %{id: "claude-3-haiku-20240307", provider: :anthropic},
-            %{id: "claude-3-haiku-legacy", provider: :anthropic},
-            %{id: "claude-3-opus-20240229", provider: :anthropic}
-          ]
-        }
-      }
-
       Application.put_env(:llm_db, :filter, %{
-        allow: %{anthropic: ["claude-3-haiku-*"]},
-        deny: %{anthropic: ["*-legacy"]}
+        allow: %{anthropic: ["claude-*"]},
+        deny: %{anthropic: ["claude-sonnet-*"]}
       })
 
-      {:ok, _snapshot} =
-        LLMDB.load(runtime_overrides: %{sources: [{ConfigSource, %{overrides: test_data}}]})
+      {:ok, _snapshot} = LLMDB.load()
 
-      # Haiku allowed except legacy
-      assert {:ok, _} = LLMDB.model(:anthropic, "claude-3-haiku-20240307")
-      assert {:error, :not_found} = LLMDB.model(:anthropic, "claude-3-haiku-legacy")
-      assert {:error, :not_found} = LLMDB.model(:anthropic, "claude-3-opus-20240229")
+      assert {:ok, _} = LLMDB.model(:anthropic, "claude-haiku-4-5-20251001")
+      assert {:error, :not_found} = LLMDB.model(:anthropic, "claude-sonnet-4-6")
     end
   end
 

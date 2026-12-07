@@ -106,15 +106,15 @@ defmodule LLMDB.InstalledModelsTest do
     assert installed in LLMDB.models(:amazon_bedrock)
     assert LLMDB.snapshot() == nil
 
-    File.write!(context.offer_file, definition(%{"provider" => "openai", "id" => "gpt-4"}))
+    File.write!(context.offer_file, definition(%{"provider" => "openai", "id" => "gpt-6.2-sol"}))
     Store.clear!()
 
-    assert_raise LoadError, ~r/openai:gpt-4 is already in the base catalog/, fn ->
-      LLMDB.model("openai:gpt-4o")
+    assert_raise LoadError, ~r/openai:gpt-6\.2-sol is already in the base catalog/, fn ->
+      LLMDB.model("openai:gpt-6.2-sol")
     end
 
     File.rm!(context.offer_file)
-    assert {:ok, %{id: "gpt-4o"}} = LLMDB.model("openai:gpt-4o")
+    assert {:ok, %{id: "gpt-6.2-sol"}} = LLMDB.model("openai:gpt-6.2-sol")
     assert LLMDB.snapshot() == nil
   end
 
