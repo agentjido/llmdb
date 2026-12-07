@@ -16,7 +16,7 @@ defmodule LLMDB.InstalledModels do
   def load_indexed(app, provider_ids, bundled?) do
     with {:ok, directory} <- application_directory(app),
          {:ok, files} <- definition_files(directory) do
-      read_files(files, MapSet.new(provider_ids), bundled?, MapSet.new())
+      read_files(files, MapSet.new(provider_ids), bundled?, %{})
     end
   end
 
@@ -56,7 +56,7 @@ defmodule LLMDB.InstalledModels do
       {:ok, files} ->
         providers = MapSet.new(providers, & &1.id)
         bundled = MapSet.new(bundled, &identity/1)
-        custom = MapSet.new(custom, &identity/1)
+        custom = Map.new(custom, &{identity(&1), true})
 
         read_files(files, providers, &MapSet.member?(bundled, &1), custom)
 
@@ -121,7 +121,7 @@ defmodule LLMDB.InstalledModels do
   defp check_identity({provider, _id} = key, providers, bundled?, custom, seen) do
     cond do
       bundled?.(key) -> {:error, {:bundled_offer, key}}
-      MapSet.member?(custom, key) -> {:error, {:custom_offer, key}}
+      Map.has_key?(custom, key) -> {:error, {:custom_offer, key}}
       previous = Map.get(seen, key) -> {:error, {:duplicate_offer, key, elem(previous, 0)}}
       MapSet.member?(providers, provider) -> :ok
       true -> {:error, {:unsupported_offer_provider, provider}}
