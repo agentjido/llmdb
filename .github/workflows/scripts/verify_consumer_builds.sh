@@ -46,6 +46,10 @@ defmodule LLMDBConsumer.Check do
     {:ok, %{id: :albert}} = LLMDB.provider(:albert)
     {:error, :not_found} = LLMDB.model("albert:gpt-oss-120b")
     {:error, :not_found} = LLMDB.model("albert:openweight-large")
+    {:ok, %{id: "us.amazon.ergo-1.0", catalog_only: true}} =
+      LLMDB.model("amazon_bedrock:us.amazon.ergo-1.0")
+    {:ok, %{id: "global.amazon.ergo-1.0", catalog_only: true}} =
+      LLMDB.model("amazon_bedrock:global.amazon.ergo-1.0")
     {:ok, ^model, %{snapshot_id: revision}} =
       LLMDB.model(:openai, "gpt-6.2-sol", match: :exact, with_revision: true)
     ^revision = System.fetch_env!("EXPECTED_SNAPSHOT")

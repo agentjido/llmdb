@@ -5,9 +5,10 @@ The checked-in JSON remains the source for the CDB builder, NPM export, and
 public catalog. The serialized integration workflow owns that source file.
 See [Snapshot Ownership and Integration](snapshot-ownership.md).
 
-The CDB builder excludes offers with `catalog_only: true` and their aliases.
-To exclude an additional offer, set its exact provider and model ID to `false`
-under `offline` in `maintainer/offline-catalog.json`.
+Use the `offline` map in `maintainer/offline-catalog.json` to control which
+offers and aliases ship in Hex. Set the exact provider and model ID to `true` to
+include the offer or `false` to exclude it. With no entry, Hex includes offers
+with `catalog_only: false`. An explicit entry affects only the Hex bundle.
 
 The full snapshot, NPM export, and LLMCatalog keep these offers. Use
 `mix llm_db.model.install albert:gpt-oss-120b` to add an excluded offer to your

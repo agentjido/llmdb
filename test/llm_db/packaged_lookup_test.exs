@@ -131,8 +131,9 @@ defmodule LLMDB.PackagedLookupTest do
     %{"offline" => offline} = @offline_policy |> File.read!() |> Jason.decode!()
 
     expected =
-      Enum.reject(original.base_models, fn model ->
-        model.catalog_only or get_in(offline, [Atom.to_string(model.provider), model.id]) == false
+      Enum.filter(original.base_models, fn model ->
+        provider_policy = Map.get(offline, Atom.to_string(model.provider), %{})
+        Map.get(provider_policy, model.id, not model.catalog_only)
       end)
 
     assert {:ok, packaged} = LLMDB.Loader.load()
@@ -140,6 +141,15 @@ defmodule LLMDB.PackagedLookupTest do
     assert packaged.providers == original.providers
     assert packaged.base_models === expected
     assert packaged.aliases_by_key == Catalog.index_aliases(expected)
+  end
+
+  test "the default catalog includes both Ergo profiles with their execution metadata" do
+    for id <- ["global.amazon.ergo-1.0", "us.amazon.ergo-1.0"] do
+      assert {:ok, %Model{provider: :amazon_bedrock, id: ^id, catalog_only: true}} =
+               LLMDB.model("amazon_bedrock:#{id}")
+    end
+
+    assert LLMDB.snapshot() == nil
   end
 
   test "a flagged offer and its alias are still available from the explicit full snapshot" do

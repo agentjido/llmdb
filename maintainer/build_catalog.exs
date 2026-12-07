@@ -25,8 +25,12 @@ defmodule LLMDB.Build.Catalog do
     priced = Enum.zip(originals, Pricing.apply_catalog_pricing(providers, originals))
 
     bundled =
-      Enum.reject(priced, fn {_original, model} ->
-        model.catalog_only or get_in(offline, [Atom.to_string(model.provider), model.id]) == false
+      Enum.filter(priced, fn {_original, model} ->
+        case get_in(offline, [Atom.to_string(model.provider), model.id]) do
+          true -> true
+          false -> false
+          nil -> not model.catalog_only
+        end
       end)
 
     rows = records(providers, bundled)

@@ -8,7 +8,7 @@ defmodule Mix.Tasks.LlmDb.Model.Install do
   @moduledoc """
   Installs one exact provider offer from LLMCatalog for offline use.
 
-      mix llm_db.model.install amazon_bedrock:us.amazon.ergo-1.0
+      mix llm_db.model.install albert:gpt-oss-120b
 
   Set `config :llm_db, installed_models: :your_app` once. Commit the resulting
   file under `priv/llm_db/models/` and rebuild the application release.
