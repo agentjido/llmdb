@@ -35,20 +35,8 @@ defmodule LLMDB.ApplicationTest do
   test "the OTP application starts no llm_db callback, supervisor, or worker" do
     assert Application.spec(:llm_db, :mod) in [nil, []]
     refute Process.whereis(LLMDB.Supervisor)
-    refute Process.whereis(LLMDB.Application)
+    refute Code.ensure_loaded?(LLMDB.Application)
     assert Catalog.snapshot() == nil
-  end
-
-  test "the deprecated direct-call shim starts only its former empty supervisor" do
-    assert {:ok, supervisor} = apply(LLMDB.Application, :start, [:normal, []])
-
-    try do
-      assert Process.whereis(LLMDB.Supervisor) == supervisor
-      assert Supervisor.which_children(supervisor) == []
-      assert Catalog.snapshot() == nil
-    after
-      Supervisor.stop(supervisor)
-    end
   end
 
   test "explicit preload prepares the catalog before the first public query" do

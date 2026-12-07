@@ -15,7 +15,7 @@ defmodule Mix.Tasks.LlmDb.Snapshot.Publish do
   """
 
   alias LLMDB.MixTask
-  alias LLMDB.{Snapshot, Snapshot.Builder, Snapshot.ReleaseStore}
+  alias LLMDB.{Maintenance.ReleasePublisher, Snapshot, Snapshot.Builder, Snapshot.ReleaseStore}
   alias LLMDB.Snapshot.BuildReport
 
   @source_paths ~w(config lib maintainer mix.exs mix.lock priv/llm_db/local priv/llm_db/remote priv/llm_db/upstream priv/llm_db/snapshot.json)
@@ -69,7 +69,7 @@ defmodule Mix.Tasks.LlmDb.Snapshot.Publish do
       end
 
       {:ok, snapshot_tag} =
-        ReleaseStore.ensure_snapshot_release(
+        ReleasePublisher.ensure_snapshot_release(
           artifact.snapshot_path,
           artifact.metadata_path,
           artifact.snapshot_id,
@@ -110,7 +110,7 @@ defmodule Mix.Tasks.LlmDb.Snapshot.Publish do
       })
 
       {:ok, index_tag} =
-        ReleaseStore.publish_snapshot_index([index_path, latest_path], store_overrides)
+        ReleasePublisher.publish_snapshot_index([index_path, latest_path], store_overrides)
 
       Mix.shell().info("✓ Snapshot #{artifact.snapshot_id} published")
       Mix.shell().info("  snapshot release: #{snapshot_tag}")

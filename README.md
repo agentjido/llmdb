@@ -270,8 +270,7 @@ end
 ```
 
 This is opt-in. It uses the same configured snapshot, filters, and custom data
-as lazy loading. Do not call the deprecated `LLMDB.Application` compatibility
-module directly.
+as lazy loading.
 
 **Runtime environment:** Starting or querying LLM DB never reads a host `.env`
 file. Applications own their runtime configuration and may use Dotenvy, direnv,

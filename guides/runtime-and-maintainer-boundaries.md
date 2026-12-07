@@ -111,14 +111,14 @@ The table gives the replacement for callers of an internal module.
 
 | Current direct call | Supported replacement | Status |
 | --- | --- | --- |
-| `LLMDB.Application` direct callback | Rely on lazy queries; use `LLMDB.load/1` for explicit loading | Compiler-deprecated for one minor release |
+| `LLMDB.Application` direct callback | Rely on lazy queries or use `LLMDB.load/1` for explicit loading | Removed after the one-minor-release window |
 | `LLMDB.Dotenv.load!/1` | `mix llm_db.pull` | Compiler-deprecated; pull remains task-scoped |
 | `LLMDB.Store` query calls | Equivalent `LLMDB` query/load calls | Compatibility facade; direct use is documentation-deprecated |
 | `LLMDB.Engine.LifecyclePolicy` | `mix llm_db.build` | Build-only family deprecation input |
 | `LLMDB.Engine.run/1`, `LLMDB.Snapshot.Builder` | `mix llm_db.build` | Source checkout in the `dev` and `test` Mix environments |
 | `LLMDB.History.Backfill` | One-time `mix llm_db.history.migrate_git --publish`, then `mix llm_db.history.rebuild --publish` | Compiler- and runtime-deprecated; remains callable until no earlier than `v2027.0.0` |
 | `LLMDB.History.Migrator`, `LLMDB.History.Rebuilder`, `LLMDB.Maintenance.History.BundleWriter` | Corresponding `mix llm_db.history.*` task | Checkout-only history writing. `LLMDB.History.Bundle` still reads and installs archives. `LLMDB.History.Diff` and `LLMDB.History.Lineage` support legacy backfill. |
-| `LLMDB.Snapshot.ReleaseStore` mutation/publishing calls | `mix llm_db.snapshot.publish` or `mix llm_db.history.rebuild --publish` | Compatible callers enter the maintainer publisher through the existing functions |
+| `LLMDB.Snapshot.ReleaseStore` mutation/publishing calls | `mix llm_db.snapshot.publish` or `mix llm_db.history.rebuild --publish` | Tasks call the publisher directly. Compatibility delegates remain through the current major release. |
 | `LLMDB.Maintenance.Enrich`, `LLMDB.Validate`, `LLMDB.Enrich.AzureWireProtocol`, `LLMDB.Enrich.Flex`, `LLMDB.Enrich.RuntimeContract` | `mix llm_db.build` | Internal ETL stages |
 | LLMDB.Sources.Anthropic, LLMDB.Sources.Google, LLMDB.Sources.InferenceNet, LLMDB.Sources.LLMAPI, LLMDB.Sources.Local, LLMDB.Sources.Meta, LLMDB.Sources.ModelsDev, LLMDB.Sources.OpenAI, LLMDB.Sources.OpenRouter, LLMDB.Sources.Superlinked, LLMDB.Sources.XAI, LLMDB.Sources.Zenmux | `LLMDB.Source` for extensions and `mix llm_db.pull` or `mix llm_db.build` for workflows | Checkout-only adapters |
 | `LLMDB.Sources.Llmfit`, `LLMDB.Sources.Cache` | `mix llm_db.build` | Checkout-only cache reads for the catalog engine |

@@ -15,7 +15,14 @@ defmodule Mix.Tasks.LlmDb.History.MigrateGit do
   @dialyzer {:nowarn_function, publish_history_bundle!: 4}
 
   alias LLMDB.Maintenance.History.BundleWriter
-  alias LLMDB.{History.Migrator, Snapshot, Snapshot.ReleaseStore, MixTask}
+
+  alias LLMDB.{
+    History.Migrator,
+    Maintenance.ReleasePublisher,
+    Snapshot,
+    Snapshot.ReleaseStore,
+    MixTask
+  }
 
   @impl Mix.Task
   def run(args) do
@@ -100,7 +107,7 @@ defmodule Mix.Tasks.LlmDb.History.MigrateGit do
         snapshot_path = Path.join([snapshots_dir, snapshot_id, Snapshot.snapshot_filename()])
         meta_path = Path.join([snapshots_dir, snapshot_id, Snapshot.snapshot_meta_filename()])
 
-        case ReleaseStore.ensure_snapshot_release(
+        case ReleasePublisher.ensure_snapshot_release(
                snapshot_path,
                meta_path,
                snapshot_id,
@@ -140,7 +147,7 @@ defmodule Mix.Tasks.LlmDb.History.MigrateGit do
 
     Snapshot.write!(summary.latest_path, List.last(observations))
 
-    case ReleaseStore.publish_snapshot_index(
+    case ReleasePublisher.publish_snapshot_index(
            [summary.snapshot_index_path, summary.latest_path],
            store_overrides
          ) do
@@ -166,7 +173,7 @@ defmodule Mix.Tasks.LlmDb.History.MigrateGit do
             _ -> Mix.raise("Failed publishing history bundle: missing latest snapshot_id")
           end
 
-        case ReleaseStore.publish_history_release(
+        case ReleasePublisher.publish_history_release(
                [bundle.archive_path, bundle.metadata_path],
                latest_snapshot_id,
                store_overrides

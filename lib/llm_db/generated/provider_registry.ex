@@ -6,22 +6,9 @@ defmodule LLMDB.Generated.ProviderRegistry.Source do
   @provider_id_regex ~r/\A[a-z0-9][a-z0-9_:-]{0,63}\z/
   @max_providers 2_048
 
-  @spec load!(String.t()) :: [{String.t(), atom()}]
-  def load!(snapshot_path) when is_binary(snapshot_path) do
-    %{providers: providers} = read_snapshot!(snapshot_path)
-    providers |> Map.keys() |> compile_ids!()
-  end
-
-  @spec load_with_history!(String.t(), String.t()) ::
-          {[{String.t(), atom()}], [{String.t(), atom()}]}
-  def load_with_history!(snapshot_path, history_path) do
-    {providers, historical, _revision} = load_catalog!(snapshot_path, history_path, nil)
-    {providers, historical}
-  end
-
   @doc false
   def load_catalog!(snapshot_path, history_path, catalog_path) do
-    if File.regular?(snapshot_path) do
+    if is_nil(catalog_path) or File.regular?(snapshot_path) do
       %{providers: providers, revision: revision} = read_snapshot!(snapshot_path)
       split_ids!(Map.keys(providers), read_history_ids!(history_path), revision)
     else
@@ -146,9 +133,6 @@ defmodule LLMDB.Generated.ProviderRegistry do
       _ -> :error
     end
   end
-
-  @spec list() :: [atom()]
-  def list, do: Enum.sort(for {atom, :current} <- @providers, do: atom)
 
   defp existing_atom(id) do
     {:ok, :erlang.binary_to_existing_atom(id, :utf8)}

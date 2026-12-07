@@ -15,9 +15,12 @@ defmodule LLMDB.InstalledModels do
 
   def load_indexed(app, provider_ids, bundled?) do
     with {:ok, directory} <- application_directory(app),
-         {:ok, files} <- definition_files(directory) do
-      read_files(files, MapSet.new(provider_ids), bundled?, %{})
-    end
+         do: load_directory(directory, provider_ids, bundled?)
+  end
+
+  def load_directory(directory, provider_ids, bundled?) do
+    with {:ok, files} <- definition_files(directory),
+         do: read_files(files, MapSet.new(provider_ids), bundled?, %{})
   end
 
   def decode(content) do
@@ -43,25 +46,15 @@ defmodule LLMDB.InstalledModels do
   def load(nil, _providers, _bundled, _custom), do: {:ok, [], %{}}
 
   def load(app, providers, bundled, custom) do
-    with {:ok, directory} <- application_directory(app) do
-      load_directory(directory, providers, bundled, custom)
-    end
-  end
-
-  def load_directory(directory, providers, bundled, custom) do
-    case definition_files(directory) do
-      {:ok, []} ->
-        {:ok, [], %{}}
-
-      {:ok, files} ->
-        providers = MapSet.new(providers, & &1.id)
-        bundled = MapSet.new(bundled, &identity/1)
-        custom = Map.new(custom, &{identity(&1), true})
-
-        read_files(files, providers, &MapSet.member?(bundled, &1), custom)
-
-      {:error, _reason} = error ->
-        error
+    with {:ok, directory} <- application_directory(app),
+         {:ok, [_ | _] = files} <- definition_files(directory) do
+      providers = MapSet.new(providers, & &1.id)
+      bundled = MapSet.new(bundled, &identity/1)
+      custom = Map.new(custom, &{identity(&1), true})
+      read_files(files, providers, &MapSet.member?(bundled, &1), custom)
+    else
+      {:ok, []} -> {:ok, [], %{}}
+      {:error, _reason} = error -> error
     end
   end
 

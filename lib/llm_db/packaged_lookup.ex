@@ -14,7 +14,7 @@ defmodule LLMDB.PackagedLookup do
   end
 
   def load do
-    with {:ok, db} <- base() do
+    with_base(fn db ->
       providers = Enum.map(db.providers, &read_provider(db, &1))
       models = Enum.flat_map(db.providers, &read_models(db, &1))
 
@@ -22,9 +22,11 @@ defmodule LLMDB.PackagedLookup do
        fn ->
          CDB.value(db, "original-pricing")
        end}
-    end
-  catch
-    {CDB, reason} -> {:error, {:invalid_cdb, reason}}
+    end)
+  end
+
+  def with_base_offers(fun) do
+    with_base(fn db -> fun.(db.providers, &bundled?(db, &1)) end)
   end
 
   def resolve(spec, opts) do
@@ -70,10 +72,13 @@ defmodule LLMDB.PackagedLookup do
   end
 
   defp indexed(fun) do
-    with :ok <- check_gates(),
-         {:ok, db} <- base() do
-      fun.(Map.put(db, :installed, installed(db)))
+    with :ok <- check_gates() do
+      with_base(fn db -> fun.(Map.put(db, :installed, installed(db))) end)
     end
+  end
+
+  defp with_base(fun) do
+    with {:ok, db} <- base(), do: fun.(db)
   catch
     {CDB, reason} -> {:error, {:invalid_cdb, reason}}
   end
@@ -146,11 +151,7 @@ defmodule LLMDB.PackagedLookup do
         models
 
       _other ->
-        bundled? = fn {provider, id} ->
-          not is_nil(CDB.get(db, CDB.key("m", Atom.to_string(provider), id)))
-        end
-
-        case InstalledModels.load_indexed(app, db.providers, bundled?) do
+        case InstalledModels.load_indexed(app, db.providers, &bundled?(db, &1)) do
           {:ok, models, revisions} ->
             models = Enum.map(models, &Pricing.apply_offer_pricing(&1, nil))
 
@@ -169,6 +170,9 @@ defmodule LLMDB.PackagedLookup do
         end
     end
   end
+
+  defp bundled?(db, {provider, id}),
+    do: not is_nil(CDB.get(db, CDB.key("m", Atom.to_string(provider), id)))
 
   defp resolve_provider_atom(provider) when is_atom(provider),
     do: resolve_provider_atom(Atom.to_string(provider))

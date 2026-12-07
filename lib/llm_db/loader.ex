@@ -686,7 +686,8 @@ defmodule LLMDB.Loader do
     end
   end
 
-  defp snapshot_source(opts) do
+  @doc false
+  def snapshot_source(opts) do
     case Keyword.get(opts, :snapshot_source, Config.get().snapshot_source) do
       :packaged -> Application.get_env(:llm_db, :snapshot_path) || :packaged
       source -> source

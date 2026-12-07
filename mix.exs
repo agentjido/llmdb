@@ -71,7 +71,6 @@ defmodule LLMDB.MixProject do
             ~r/^Mix\.Tasks\.LlmDb\./
           ],
           "Compatibility Facades": [
-            LLMDB.Application,
             LLMDB.Dotenv,
             LLMDB.Store
           ],

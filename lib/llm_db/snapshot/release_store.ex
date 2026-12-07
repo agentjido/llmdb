@@ -33,6 +33,12 @@ defmodule LLMDB.Snapshot.ReleaseStore do
     "meta" => {"history-meta-", ".json"}
   }
 
+  @doc false
+  def catalog_asset_specs, do: @catalog_asset_specs
+
+  @doc false
+  def history_asset_specs, do: @history_asset_specs
+
   @type config :: %{
           repo: String.t(),
           index_tag: String.t(),
@@ -340,9 +346,7 @@ defmodule LLMDB.Snapshot.ReleaseStore do
 
   @spec publish_snapshot_index([String.t()], keyword() | map()) ::
           {:ok, String.t()} | {:error, term()}
-  def publish_snapshot_index(asset_paths, overrides \\ %{}) when is_list(asset_paths) do
-    ReleasePublisher.publish_snapshot_index(asset_paths, config(overrides), @catalog_asset_specs)
-  end
+  defdelegate publish_snapshot_index(asset_paths, overrides \\ %{}), to: ReleasePublisher
 
   @spec ensure_snapshot_release(String.t(), String.t(), String.t(), keyword() | map()) ::
           {:ok, String.t()} | {:error, term()}
@@ -351,15 +355,8 @@ defmodule LLMDB.Snapshot.ReleaseStore do
 
   @spec publish_history_release([String.t()], String.t(), keyword() | map()) ::
           {:ok, String.t()} | {:error, term()}
-  def publish_history_release(asset_paths, snapshot_id, overrides \\ %{})
-      when is_list(asset_paths) and is_binary(snapshot_id) do
-    ReleasePublisher.publish_history_release(
-      asset_paths,
-      snapshot_id,
-      config(overrides),
-      @history_asset_specs
-    )
-  end
+  defdelegate publish_history_release(asset_paths, snapshot_id, overrides \\ %{}),
+    to: ReleasePublisher
 
   defp maybe_read_cached_snapshot(path, expected_snapshot_id) do
     case Snapshot.read(path) do

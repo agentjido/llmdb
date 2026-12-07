@@ -7,9 +7,11 @@ defmodule LLMDB.Maintenance.ReleasePublisher do
   @generation_publish_attempts 2
   @retained_generations 2
 
-  @spec publish_snapshot_index([String.t()], ReleaseStore.config(), map()) ::
+  @spec publish_snapshot_index([String.t()], keyword() | map()) ::
           {:ok, String.t()} | {:error, term()}
-  def publish_snapshot_index(asset_paths, cfg, asset_specs) when is_list(asset_paths) do
+  def publish_snapshot_index(asset_paths, overrides) when is_list(asset_paths) do
+    cfg = ReleaseStore.config(overrides)
+
     with :ok <- ensure_gh_available(),
          {:ok, asset_paths} <- validate_asset_paths(asset_paths),
          {:ok, sources} <-
@@ -22,7 +24,7 @@ defmodule LLMDB.Maintenance.ReleasePublisher do
         cfg.repo,
         "Snapshot catalog index",
         generation_id(),
-        asset_specs,
+        ReleaseStore.catalog_asset_specs(),
         sources
       )
     end
@@ -51,10 +53,12 @@ defmodule LLMDB.Maintenance.ReleasePublisher do
     end
   end
 
-  @spec publish_history_release([String.t()], String.t(), ReleaseStore.config(), map()) ::
+  @spec publish_history_release([String.t()], String.t(), keyword() | map()) ::
           {:ok, String.t()} | {:error, term()}
-  def publish_history_release(asset_paths, snapshot_id, cfg, asset_specs)
+  def publish_history_release(asset_paths, snapshot_id, overrides)
       when is_list(asset_paths) and is_binary(snapshot_id) do
+    cfg = ReleaseStore.config(overrides)
+
     with :ok <- ensure_gh_available(),
          {:ok, asset_paths} <- validate_asset_paths(asset_paths),
          {:ok, sources} <-
@@ -67,7 +71,7 @@ defmodule LLMDB.Maintenance.ReleasePublisher do
         cfg.repo,
         "Latest model history",
         generation_id(snapshot_id),
-        asset_specs,
+        ReleaseStore.history_asset_specs(),
         sources
       )
     end

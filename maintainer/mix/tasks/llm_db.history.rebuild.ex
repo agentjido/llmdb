@@ -15,7 +15,14 @@ defmodule Mix.Tasks.LlmDb.History.Rebuild do
   @dialyzer {:nowarn_function, run: 1}
 
   alias LLMDB.Maintenance.History.BundleWriter
-  alias LLMDB.{History.Bundle, History.Rebuilder, Snapshot.ReleaseStore, MixTask}
+
+  alias LLMDB.{
+    History.Bundle,
+    History.Rebuilder,
+    Maintenance.ReleasePublisher,
+    MixTask,
+    Snapshot.ReleaseStore
+  }
 
   @impl Mix.Task
   def run(args) do
@@ -103,7 +110,7 @@ defmodule Mix.Tasks.LlmDb.History.Rebuild do
                   summary.to_snapshot_id ||
                     raise "History rebuild failed: missing to_snapshot_id for publish"
 
-                case ReleaseStore.publish_history_release(
+                case ReleasePublisher.publish_history_release(
                        [bundle.archive_path, bundle.metadata_path],
                        to_snapshot_id,
                        store_overrides
