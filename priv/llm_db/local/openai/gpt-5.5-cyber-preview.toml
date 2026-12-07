@@ -1,0 +1,37 @@
+id = "gpt-5.5-cyber-preview"
+provider_model_id = "gpt-5.5-cyber-preview"
+name = "GPT-5.5 Cyber Preview"
+doc_url = "https://developers.openai.com/api/docs/guides/daybreak"
+
+# OpenKey reports these limits for its OpenAI provider entry. OpenAI's
+# Daybreak guide documents access and retirement and gives no token limits.
+[limits]
+context = 400000
+output = 128000
+
+[modalities]
+input = ["text", "image"]
+output = ["text"]
+
+[capabilities.reasoning]
+enabled = true
+
+[capabilities.tools]
+enabled = true
+
+[lifecycle]
+status = "deprecated"
+deprecated_at = "2026-11-05"
+retires_at = "2027-02-01"
+replacement = "gpt-5.6-cyber"
+
+[extra]
+availability_note = "Available to projects with existing Daybreak Red access to the preview."
+source_urls = [
+  "https://developers.openai.com/api/docs/guides/daybreak",
+  "https://developers.openai.com/api/docs/deprecations#2026-11-05-gpt-55-cyber",
+  "https://openkey.ai/models/openai/gpt-5.5-cyber-preview"
+]
+
+[extra.wire]
+protocol = "openai_responses"
