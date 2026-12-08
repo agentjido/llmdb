@@ -315,11 +315,14 @@ defmodule LLMDB.Model do
   Validates explicit model attributes and supplies the standard inline defaults.
 
   Pass a map with atom keys. The constructor derives a missing family and
-  uses the model ID as the provider model ID when that field is absent.
+  uses the model ID as the provider model ID when that field is absent. It
+  prepares legacy costs as pricing components for billing consumers.
   """
   @spec new_inline(map()) :: {:ok, t()} | {:error, term()}
   def new_inline(attrs) when is_map(attrs) do
-    attrs |> enrich_attributes() |> new()
+    with {:ok, model} <- attrs |> enrich_attributes() |> new() do
+      {:ok, LLMDB.Pricing.apply_offer_pricing(model, nil)}
+    end
   end
 
   @doc """

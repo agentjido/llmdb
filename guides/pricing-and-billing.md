@@ -579,8 +579,26 @@ stays unresolved rather than choosing the cheaper price.
 
 ### Using selected components in a billing consumer
 
-The selectors return metadata; they do not produce final rates or validate all
-provider request combinations. For the curated overlays above:
+Call `LLMDB.Pricing.resolve/2` when you need effective rates for specific
+meters. Pass confirmed facts as `:context` and meter keys as `:meters`.
+
+```elixir
+LLMDB.Pricing.resolve(model,
+  meters: ["cache_write_tokens"],
+  context: %{api: "batch", cache_ttl: "1h", inference_geo: "global"}
+)
+```
+
+The resolver returns the currency and one rate per requested meter, with its
+denominator, unit, charge scope, component ID, and applied modifier IDs. It
+derives rates before applying modifiers. Missing facts, missing rates,
+overlapping rates, and unsupported rules return errors. If one response uses
+two cache durations, call the resolver for each duration with the same total
+prompt length. The caller still supplies usage quantities and calculates totals.
+
+For callers that inspect raw rules, `components_for/2` returns the matching
+components and unresolved conditions. If you calculate rates from these raw
+rules, use the following steps:
 
 1. Supply known request/response context, including explicit defaults. Missing
    or `nil` values remain unknown. Inspect `selection.unresolved` before pricing

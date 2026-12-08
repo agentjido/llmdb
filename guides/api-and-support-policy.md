@@ -12,6 +12,7 @@ lookups use its verified CDB and any explicitly installed definitions.
 | `LLMDB.select/1`, `candidates/1`, `allowed?/1`, `capabilities/1` | Selection, availability, and capability queries. |
 | `LLMDB.Model` and `LLMDB.Provider` | Documented constructors, structs, and model JSON fields. |
 | `LLMDB.Pricing.components_for/2` | Applicable price components. The caller calculates usage and billing. |
+| `LLMDB.Pricing.resolve/2`, `meter_key/1` | Effective rates for requested meters, given confirmed pricing context. |
 | `LLMDB.fetch_model/1,2` | Explicit HTTP query for display and pricing metadata. |
 | `mix llm_db.model.install` | Install one exact offer for offline lookup. |
 

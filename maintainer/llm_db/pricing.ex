@@ -33,15 +33,7 @@ defmodule LLMDB.Maintenance.Pricing do
           {:ok, component_role()}
           | {:error,
              :missing_component_role | :ambiguous_component_role | :invalid_component_role}
-  def component_role(component) when is_map(component) do
-    case field(component, :role) do
-      role when role in ["rate", :rate] -> {:ok, :rate}
-      role when role in ["derived_rate", :derived_rate] -> {:ok, :derived_rate}
-      role when role in ["modifier", :modifier] -> {:ok, :modifier}
-      nil -> infer_component_role(component)
-      _other -> {:error, :invalid_component_role}
-    end
-  end
+  defdelegate component_role(component), to: Pricing
 
   @doc """
   Validates component roles, conditions, IDs, and cross-component references.
@@ -116,23 +108,6 @@ defmodule LLMDB.Maintenance.Pricing do
   end
 
   defp components_list(_pricing), do: []
-
-  defp infer_component_role(component) do
-    signatures =
-      [
-        rate: present?(component, :rate),
-        derived_rate: present?(component, :derives_from),
-        modifier: present?(component, :applies_to)
-      ]
-      |> Enum.filter(fn {_role, present} -> present end)
-      |> Enum.map(&elem(&1, 0))
-
-    case signatures do
-      [role] -> {:ok, role}
-      [] -> {:error, :missing_component_role}
-      _roles -> {:error, :ambiguous_component_role}
-    end
-  end
 
   defp component_validation_errors(component) do
     id_errors =
@@ -446,7 +421,7 @@ defmodule LLMDB.Maintenance.Pricing do
   defp modifier_target_errors(component, pattern, by_id) when is_binary(pattern) do
     targets =
       by_id
-      |> Enum.filter(fn {id, _target} -> component_pattern_matches?(pattern, id) end)
+      |> Enum.filter(fn {id, _target} -> Pricing.target_matches?(pattern, id) end)
       |> Enum.map(&elem(&1, 1))
 
     cond do
@@ -687,15 +662,6 @@ defmodule LLMDB.Maintenance.Pricing do
   defp normalize_rate_group_policy(:exactly_one), do: "exactly_one"
   defp normalize_rate_group_policy(policy) when policy in @rate_group_policies, do: policy
   defp normalize_rate_group_policy(_policy), do: nil
-
-  defp component_pattern_matches?(pattern, id) do
-    if String.ends_with?(pattern, ".*") do
-      prefix = String.trim_trailing(pattern, "*")
-      String.starts_with?(id, prefix)
-    else
-      pattern == id
-    end
-  end
 
   defp role_name(component) do
     case component_role(component) do

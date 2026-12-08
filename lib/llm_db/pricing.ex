@@ -18,6 +18,22 @@ defmodule LLMDB.Pricing do
   See the [Pricing and Billing guide](pricing-and-billing.md) for full documentation.
   """
 
+  @type meter ::
+          String.t() | {:tool, String.t() | nil, String.t() | nil} | {:image, String.t() | nil}
+  @type effective_rate :: %{
+          rate: number(),
+          per: number(),
+          unit: String.t() | nil,
+          charge_scope: String.t(),
+          component_id: String.t(),
+          modifier_ids: [String.t()]
+        }
+  @type resolution_error ::
+          {:missing_context, [String.t()]}
+          | {:missing_rate, meter()}
+          | {:overlapping_rates, meter()}
+          | {:unsupported_rule, String.t() | nil}
+
   @doc false
   def apply_offer_pricing(model, defaults) do
     model
@@ -51,19 +67,257 @@ defmodule LLMDB.Pricing do
   """
   @spec components_for(map(), map() | keyword()) :: %{components: [map()], unresolved: [map()]}
   def components_for(model, context \\ %{}) when is_map(model) do
-    request_context = context_map(context)
+    {active, unresolved} = classify(components_list(field(model, :pricing)), context_map(context))
+    %{components: active, unresolved: unresolved}
+  end
 
-    model
-    |> Map.get(:pricing, Map.get(model, "pricing", %{}))
-    |> components_list()
-    |> Enum.reduce(%{components: [], unresolved: []}, fn component, acc ->
-      case component_status(component, request_context) do
-        :applies -> update_in(acc.components, &(&1 ++ [component]))
-        :unresolved -> update_in(acc.unresolved, &(&1 ++ [component]))
-        :excluded -> acc
+  @doc """
+  Resolves the effective rate for each requested meter given confirmed pricing facts.
+
+  Pass `:meters` as a list of keys from `meter_key/1` and `:context` as a map
+  or keyword list. A derived rate may use a base rate outside that list.
+  The result contains the currency, rate, unit, denominator, charge scope,
+  and the IDs of the selected component and its modifiers.
+
+  Missing context, missing rates, overlapping rates, and unsupported rules
+  return errors. Rules that cannot affect the requested meters are ignored.
+  The caller supplies billable quantities and calculates the total.
+  """
+  @spec resolve(map(), keyword()) ::
+          {:ok, %{currency: String.t(), rates: %{optional(meter()) => effective_rate()}}}
+          | {:error, resolution_error()}
+  def resolve(model, opts) when is_map(model) and is_list(opts) do
+    context = context_map(Keyword.get(opts, :context, %{}))
+    pricing = field(model, :pricing)
+
+    pricing =
+      if components_list(pricing) == [] do
+        model |> apply_offer_pricing(nil) |> field(:pricing)
+      else
+        pricing
+      end
+
+    components = components_list(pricing)
+    {modifiers, rates} = Enum.split_with(components, &modifier?/1)
+    rates_by_id = Enum.group_by(rates, &name(field(&1, :id)))
+    rates_by_meter = Enum.group_by(rates, &meter_key/1)
+
+    opts
+    |> Keyword.fetch!(:meters)
+    |> Enum.uniq()
+    |> Enum.reduce_while({:ok, %{}}, fn meter, {:ok, resolved} ->
+      with {:ok, component} <- select_rate(Map.get(rates_by_meter, meter, []), context, meter),
+           {:ok, rate} <- base_rate(component, rates_by_id, context, []),
+           {:ok, effective} <- apply_modifiers(rate, modifiers, context) do
+        {:cont, {:ok, Map.put(resolved, meter, effective)}}
+      else
+        {:error, _reason} = error -> {:halt, error}
+      end
+    end)
+    |> case do
+      {:ok, rates} -> {:ok, %{currency: field(pricing, :currency) || "USD", rates: rates}}
+      error -> error
+    end
+  end
+
+  @doc """
+  Returns the key used to request a rate for a raw pricing component.
+
+  Named meters use strings. Legacy tool and image rates without a named meter
+  use `{:tool, name, unit}` and `{:image, size_class}` respectively.
+  """
+  @spec meter_key(map()) :: meter() | nil
+  def meter_key(component) when is_map(component) do
+    id = name(field(component, :id))
+
+    name(field(component, :meter)) ||
+      case name(field(component, :kind)) do
+        "token" -> legacy_token_meter(id) || id
+        "tool" -> {:tool, name(field(component, :tool)), name(field(component, :unit))}
+        "image" -> {:image, name(field(component, :size_class))}
+        _other -> id
+      end
+  end
+
+  defp legacy_token_meter("token." <> name) do
+    case hd(String.split(name, ".", parts: 2)) do
+      "cache" -> "cache_read_tokens"
+      meter when meter in ~w(input output cache_read cache_write reasoning) -> meter <> "_tokens"
+      _other -> nil
+    end
+  end
+
+  defp legacy_token_meter(_id), do: nil
+
+  @doc false
+  def component_role(component) do
+    case field(component, :role) do
+      role when role in ["rate", :rate] -> {:ok, :rate}
+      role when role in ["derived_rate", :derived_rate] -> {:ok, :derived_rate}
+      role when role in ["modifier", :modifier] -> {:ok, :modifier}
+      nil -> infer_role(component)
+      _other -> {:error, :invalid_component_role}
+    end
+  end
+
+  defp infer_role(component) do
+    signatures = [rate: :rate, derived_rate: :derives_from, modifier: :applies_to]
+
+    case for {role, key} <- signatures, not is_nil(field(component, key)), do: role do
+      [role] -> {:ok, role}
+      [] -> {:error, :missing_component_role}
+      _roles -> {:error, :ambiguous_component_role}
+    end
+  end
+
+  defp modifier?(component) do
+    field(component, :role) in ["modifier", :modifier] or
+      not is_nil(field(component, :applies_to))
+  end
+
+  defp select_rate(rates, context, meter) do
+    {active, unresolved} = classify(rates, context)
+
+    case {active, unresolved} do
+      {[_first, _second | _rest], _} -> {:error, {:overlapping_rates, meter}}
+      {_, [_ | _]} -> missing_context(unresolved, context)
+      {[rate], []} -> {:ok, rate}
+      {[], []} -> {:error, {:missing_rate, meter}}
+    end
+  end
+
+  defp classify(components, context) do
+    Enum.reduce(Enum.reverse(components), {[], []}, fn component, {active, unresolved} ->
+      case component_status(component, context) do
+        :applies -> {[component | active], unresolved}
+        :unresolved -> {active, [component | unresolved]}
+        :excluded -> {active, unresolved}
       end
     end)
   end
+
+  defp missing_context(components, context) do
+    keys =
+      for component <- components,
+          clauses <- [:applies_when, :excludes_when],
+          conditions = field(component, clauses),
+          is_map(conditions),
+          {key, expected} <- conditions,
+          condition_status(key, expected, context) == :unknown,
+          do: to_string(key)
+
+    {:error, {:missing_context, keys |> Enum.uniq() |> Enum.sort()}}
+  end
+
+  defp base_rate(component, rates_by_id, context, visited) do
+    id = name(field(component, :id))
+    scope = name(field(component, :charge_scope)) || "full_request"
+
+    with true <- is_binary(id) and id != "" and scope == "full_request",
+         false <- id in visited,
+         {:ok, role} <- component_role(component),
+         {:ok, {rate, per}} <- rate_value(role, component, rates_by_id, context, [id | visited]) do
+      {:ok,
+       %{
+         rate: rate,
+         per: per,
+         unit: name(field(component, :unit)) || default_unit(component),
+         charge_scope: scope,
+         component_id: id,
+         modifier_ids: []
+       }}
+    else
+      {:error, {:missing_context, _keys}} = error -> error
+      _ -> {:error, {:unsupported_rule, id}}
+    end
+  end
+
+  defp rate_value(:rate, component, _rates, _context, _visited) do
+    rate = field(component, :rate)
+    per = field(component, :per)
+
+    if non_negative?(rate) and positive?(per), do: {:ok, {rate, per}}, else: :error
+  end
+
+  defp rate_value(:derived_rate, component, rates, context, visited) do
+    id = name(field(component, :derives_from))
+    multiplier = field(component, :multiplier)
+
+    with true <- is_binary(id) and non_negative?(multiplier),
+         {:ok, base} <- select_rate(Map.get(rates, id, []), context, id),
+         {:ok, rate} <- base_rate(base, rates, context, visited),
+         per <- field(component, :per) || rate.per,
+         true <- positive?(per),
+         true <- (name(field(component, :unit)) || rate.unit) == rate.unit do
+      {:ok, {rate.rate * multiplier * per / rate.per, per}}
+    end
+  end
+
+  defp rate_value(_role, _component, _rates, _context, _visited), do: :error
+
+  defp apply_modifiers(rate, modifiers, context) do
+    matching = Enum.filter(modifiers, &targets?(&1, rate.component_id))
+
+    case classify(matching, context) do
+      {_active, [_ | _] = unresolved} ->
+        missing_context(unresolved, context)
+
+      {active, []} ->
+        Enum.reduce_while(active, {:ok, 1.0, []}, fn component, {:ok, factor, ids} ->
+          id = name(field(component, :id))
+          multiplier = field(component, :multiplier)
+
+          if is_binary(id) and non_negative?(multiplier) and
+               component_role(component) == {:ok, :modifier} and
+               name(field(component, :charge_scope)) in [nil, "full_request"] and
+               id not in ids do
+            {:cont, {:ok, factor * multiplier, [id | ids]}}
+          else
+            {:halt, {:error, {:unsupported_rule, id}}}
+          end
+        end)
+        |> case do
+          {:ok, _factor, []} ->
+            {:ok, rate}
+
+          {:ok, factor, ids} ->
+            {:ok, %{rate | rate: rate.rate * factor, modifier_ids: Enum.reverse(ids)}}
+
+          error ->
+            error
+        end
+    end
+  end
+
+  defp targets?(component, id) do
+    component |> field(:applies_to) |> List.wrap() |> Enum.any?(&target_matches?(&1, id))
+  end
+
+  @doc false
+  def target_matches?(pattern, id) when is_binary(pattern) and is_binary(id) do
+    case String.split(pattern, "*", parts: 2) do
+      [exact] -> exact == id
+      [prefix, ""] -> String.ends_with?(prefix, ".") and String.starts_with?(id, prefix)
+      _other -> false
+    end
+  end
+
+  def target_matches?(_pattern, _id), do: false
+
+  defp field(map, key) when is_map(map), do: Map.get(map, key, Map.get(map, Atom.to_string(key)))
+  defp field(_map, _key), do: nil
+
+  defp name(nil), do: nil
+  defp name(value) when is_atom(value), do: Atom.to_string(value)
+  defp name(value) when is_binary(value), do: value
+  defp name(_value), do: nil
+
+  defp default_unit(component) do
+    if name(field(component, :kind)) == "token", do: "token"
+  end
+
+  defp non_negative?(number), do: is_number(number) and number >= 0
+  defp positive?(number), do: is_number(number) and number > 0
 
   defp apply_defaults_to_model(model, nil), do: model
 
