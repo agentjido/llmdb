@@ -81,7 +81,8 @@ defmodule LLMDB.Spec do
   ## Parameters
 
   - `spec` - String in "provider:model" or "model@provider" format, or a
-    `{provider, model_id}` tuple whose provider is an atom or string
+    `{provider, model_id}` tuple whose provider is an atom or string.
+    Use `"model:name"` to look up a local alias from the `:model_aliases` config.
   - `opts` - Keyword list with optional `:format` to explicitly specify format
 
   ## Options
@@ -97,6 +98,8 @@ defmodule LLMDB.Spec do
   - `{:error, :bad_provider}` - Invalid provider format
   - `{:error, :invalid_chars}` - Reserved characters in provider or model segments
   - `{:error, :empty_segment}` - Provider or model segment is empty
+  - `{:error, {:unknown_model_alias, name}}` - Local alias is missing
+  - `{:error, {:invalid_model_alias, name, reason}}` - Local alias config or target is invalid
 
   ## Examples
 
@@ -123,14 +126,16 @@ defmodule LLMDB.Spec do
              | :unknown_provider
              | :bad_provider
              | :invalid_chars
-             | :empty_segment}
+             | :empty_segment
+             | {:unknown_model_alias, String.t()}
+             | {:invalid_model_alias, String.t(), term()}}
   def parse_spec(input, opts \\ []) do
-    parse_spec_with(input, opts, &parse_provider/1)
+    parse_lookup_spec(input, opts, &parse_provider/1)
   end
 
   @doc false
   def parse_spec(input, opts, provider_lookup) when is_function(provider_lookup, 1) do
-    parse_spec_with(input, opts, provider_lookup)
+    parse_lookup_spec(input, opts, provider_lookup)
   end
 
   @doc false
@@ -145,6 +150,35 @@ defmodule LLMDB.Spec do
     else
       :error -> {:error, :unknown_provider}
       error -> error
+    end
+  end
+
+  defp parse_lookup_spec("model:" <> name = spec, opts, lookup) do
+    cond do
+      String.contains?(name, [":", "@"]) -> parse_spec_with(spec, opts, lookup)
+      String.trim(name) == "" -> {:error, :empty_segment}
+      true -> parse_model_alias(String.trim(name), lookup)
+    end
+  end
+
+  defp parse_lookup_spec(spec, opts, lookup), do: parse_spec_with(spec, opts, lookup)
+
+  defp parse_model_alias(name, lookup) do
+    case Application.get_env(:llm_db, :model_aliases, %{}) do
+      %{^name => target} when is_binary(target) ->
+        case parse_spec_with(target, [], lookup) do
+          {:ok, _} = result -> result
+          {:error, reason} -> {:error, {:invalid_model_alias, name, reason}}
+        end
+
+      %{^name => _} ->
+        {:error, {:invalid_model_alias, name, :invalid_format}}
+
+      aliases when is_map(aliases) ->
+        {:error, {:unknown_model_alias, name}}
+
+      _ ->
+        {:error, {:invalid_model_alias, name, :invalid_config}}
     end
   end
 
