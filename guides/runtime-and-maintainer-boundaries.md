@@ -10,6 +10,7 @@ typed records offline. These are its modules:
 | Public API and errors | `LLMDB`, `LLMDB.LoadError` |
 | Indexed data and routing | `LLMDB.CDB`, `LLMDB.PackagedLookup`, `LLMDB.Spec`, `LLMDB.ModelResolver`, `LLMDB.Normalize`, `LLMDB.Query` |
 | Typed data | `LLMDB.Model`, `LLMDB.Provider`, `LLMDB.ModelJSON`, `LLMDB.Pricing`, `LLMDB.Schema.Pricing` |
+| ReqLLM compatibility spike | `LLMDB.Catalog`, `LLMDB.Loader`, `LLMDB.Store`, `LLMDB.Enrich`, `LLMDB.ReqLLMCompat.Catalog`, `LLMDB.ReqLLMCompat.Loader` |
 | Bounded provider and modality names | `LLMDB.Generated.ProviderRegistry`, `LLMDB.Generated.ProviderRegistry.Source`, `LLMDB.Generated.ValidModalities` |
 | Single-offer installation | `LLMDB.ModelMetadata`, `LLMDB.InstalledModels`, `Mix.Tasks.LlmDb.Model.Install` |
 

@@ -1,0 +1,262 @@
+defmodule LLMDB.ReqLLMCompat.Loader do
+  @moduledoc false
+
+  alias LLMDB.{Model, ModelResolver, PackagedLookup, Pricing, Provider}
+  alias LLMDB.ReqLLMCompat.Catalog
+
+  def load(opts \\ []) do
+    with :ok <- validate_options(opts),
+         {:ok, {providers, models}} <- PackagedLookup.compat_catalog() do
+      config = Application.get_env(:llm_db, :filter, %{})
+      allow = opts |> Keyword.get(:allow, Map.get(config, :allow, :all)) |> provider_patterns()
+      deny = opts |> Keyword.get(:deny, Map.get(config, :deny, %{})) |> provider_patterns()
+      custom = Keyword.get(opts, :custom, Application.get_env(:llm_db, :custom, %{}))
+      prefer = Keyword.get(opts, :prefer, Application.get_env(:llm_db, :prefer, []))
+      {providers, models} = overlay(providers, models, custom)
+      filters = %{allow: allow, deny: deny}
+
+      visible =
+        Enum.filter(models, fn model ->
+          (allow == %{} or matches?(allow, model)) and not matches?(deny, model)
+        end)
+
+      if allow not in [:all, %{}] and visible == [] do
+        {:error, :legacy_filters_removed_all_models}
+      else
+        {:ok, Catalog.build(providers, visible, models, filters: filters, prefer: prefer)}
+      end
+    end
+  end
+
+  defp validate_options(opts) do
+    case Keyword.drop(opts, [:allow, :deny, :custom, :prefer]) do
+      [] -> :ok
+      unknown -> {:error, {:unsupported_legacy_options, Keyword.keys(unknown)}}
+    end
+  end
+
+  defp provider_patterns(patterns) when patterns in [:all, :none], do: patterns
+
+  defp provider_patterns(providers) when is_list(providers),
+    do: provider_patterns(Map.new(providers, &{&1, :all}))
+
+  defp provider_patterns(providers) when is_map(providers),
+    do:
+      Map.new(providers, fn {provider, patterns} -> {to_string(provider), compile(patterns)} end)
+
+  defp compile(:all), do: :all
+  defp compile(patterns), do: patterns |> List.wrap() |> Enum.map(&glob/1)
+
+  defp matches?(:all, _model), do: true
+  defp matches?(:none, _model), do: false
+
+  defp matches?(patterns, model) do
+    case Map.get(patterns, Atom.to_string(model.provider), []) do
+      :all -> true
+      patterns -> Enum.any?(patterns, &Regex.match?(&1, model.id))
+    end
+  end
+
+  defp glob(%Regex{} = pattern), do: pattern
+
+  defp glob(pattern) when is_binary(pattern) do
+    regex = pattern |> String.split("*") |> Enum.map_join(".*", &Regex.escape/1)
+    Regex.compile!("\\A" <> regex <> "\\z")
+  end
+
+  defp overlay(providers, models, custom) when map_size(custom) == 0, do: {providers, models}
+
+  defp overlay(providers, models, custom) do
+    providers = Map.new(providers, &{&1.id, &1})
+    models = ModelResolver.index_models(models)
+
+    {providers, models} =
+      Enum.reduce(custom, {providers, models}, fn {id, fields}, {providers, models} ->
+        id = if is_atom(id), do: id, else: String.to_existing_atom(id)
+        {offers, fields} = Keyword.pop(fields, :models, %{})
+        attrs = merge(Map.get(providers, id), Map.new(fields) |> Map.put(:id, id))
+        provider = Provider.new!(attrs)
+
+        models =
+          Enum.reduce(offers, models, fn {name, fields}, models ->
+            attrs = Map.merge(fields, %{provider: id, id: name})
+            key = {id, name}
+            offer = models |> Map.get(key) |> merge(attrs) |> Model.new!()
+            Map.put(models, key, Pricing.apply_offer_pricing(offer, provider.pricing_defaults))
+          end)
+
+        {Map.put(providers, id, provider), models}
+      end)
+
+    {Enum.sort_by(Map.values(providers), & &1.id),
+     Enum.sort_by(Map.values(models), &{&1.provider, &1.id})}
+  end
+
+  defp merge(nil, override), do: override
+  defp merge(%_{} = base, override), do: merge(Map.from_struct(base), override)
+
+  defp merge(base, override) do
+    Map.merge(base, override, fn
+      _, left, right when is_map(left) and is_map(right) ->
+        merge(left, right)
+
+      key, left, right when key in [:aliases, :tags] and is_list(left) and is_list(right) ->
+        Enum.uniq(left ++ right)
+
+      _, _left, right ->
+        right
+    end)
+  end
+end
+
+defmodule LLMDB.ReqLLMCompat.Catalog do
+  @moduledoc false
+
+  alias LLMDB.ModelResolver
+  alias LLMDB.ReqLLMCompat.Loader
+
+  @key {__MODULE__, :legacy_view}
+  @consumer_build "maintainer" not in Mix.Project.config()[:elixirc_paths]
+
+  def get, do: :persistent_term.get(@key, nil)
+
+  def current do
+    case get() do
+      %{snapshot: snapshot} -> snapshot
+      nil -> nil
+    end
+  end
+
+  if @consumer_build do
+    def runtime_view do
+      current() || if configured?(), do: initialize!()
+    end
+
+    defp configured? do
+      Application.get_env(:llm_db, :custom, %{}) != %{} or
+        Application.get_env(:llm_db, :filter, %{}) != %{} or
+        Application.get_env(:llm_db, :prefer, []) != []
+    end
+
+    defp initialize! do
+      :global.trans(
+        {{__MODULE__, :load}, self()},
+        fn ->
+          current() ||
+            case load_and_store([]) do
+              {:ok, snapshot} -> snapshot
+              {:error, reason} -> raise LLMDB.LoadError, reason: reason
+            end
+        end,
+        [node()]
+      )
+    end
+  else
+    def runtime_view, do: current()
+  end
+
+  def snapshot, do: runtime_view() || load_preview!()
+
+  def ensure_loaded! do
+    LLMDB.loaded_catalog_revision()
+    :ok
+  end
+
+  def clear! do
+    :persistent_term.erase(@key)
+    :ok
+  end
+
+  def last_opts do
+    case get() do
+      %{opts: opts} -> opts
+      nil -> []
+    end
+  end
+
+  def build(providers, models, base_models, opts) do
+    providers =
+      Enum.map(providers, &%{&1 | alias_of: ModelResolver.provider_alias_of(&1.id, &1.alias_of)})
+
+    catalog = %{
+      providers: providers,
+      providers_by_id: Map.new(providers, &{&1.id, &1}),
+      provider_ids: Enum.map(providers, & &1.id),
+      provider_set: MapSet.new(providers, & &1.id),
+      base_models: base_models,
+      prefer: Keyword.get(opts, :prefer, [])
+    }
+
+    with_runtime_view(catalog, models, Keyword.fetch!(opts, :filters))
+  end
+
+  def load(opts) do
+    :global.trans({{__MODULE__, :load}, self()}, fn -> load_and_store(opts) end, [node()])
+  end
+
+  defp load_and_store(opts) do
+    with {:ok, snapshot} <- Loader.load(opts) do
+      :ok = put!(snapshot, opts)
+      {:ok, snapshot}
+    end
+  end
+
+  def put!(snapshot, opts) do
+    :persistent_term.put(@key, %{snapshot: snapshot, opts: opts})
+  end
+
+  def with_runtime_view(catalog, models, filters) do
+    Map.merge(catalog, %{
+      filters: filters,
+      models_by_key: ModelResolver.index_models(models),
+      aliases_by_key: ModelResolver.index_aliases(models),
+      models: Enum.group_by(models, & &1.provider),
+      routing: {
+        ModelResolver.index_provider_lookup_ids(catalog.providers),
+        ModelResolver.prefix_rules(catalog.providers)
+      }
+    })
+  end
+
+  defp load_preview! do
+    case Loader.load(custom: %{}, allow: :all, deny: %{}, prefer: []) do
+      {:ok, snapshot} -> snapshot
+      {:error, reason} -> raise LLMDB.LoadError, reason: reason
+    end
+  end
+end
+
+defmodule LLMDB.Store do
+  @moduledoc false
+
+  defdelegate get(), to: LLMDB.ReqLLMCompat.Catalog
+  defdelegate put!(snapshot, opts), to: LLMDB.ReqLLMCompat.Catalog
+  defdelegate snapshot(), to: LLMDB.ReqLLMCompat.Catalog, as: :current
+  defdelegate clear!(), to: LLMDB.ReqLLMCompat.Catalog
+  defdelegate last_opts(), to: LLMDB.ReqLLMCompat.Catalog
+end
+
+defmodule LLMDB.Enrich do
+  @moduledoc false
+
+  defdelegate enrich_model(model), to: LLMDB.Model, as: :enrich_attributes
+end
+
+if "maintainer" not in Mix.Project.config()[:elixirc_paths] do
+  defmodule LLMDB.Loader do
+    @moduledoc false
+
+    defdelegate load(opts \\ []), to: LLMDB.ReqLLMCompat.Loader
+  end
+
+  defmodule LLMDB.Catalog do
+    @moduledoc false
+
+    alias LLMDB.ReqLLMCompat.Catalog
+
+    defdelegate build(providers, models, base_models, opts), to: Catalog
+    defdelegate ensure_loaded!(), to: Catalog
+    defdelegate snapshot(), to: Catalog
+    defdelegate with_runtime_view(catalog, models, filters), to: Catalog
+  end
+end

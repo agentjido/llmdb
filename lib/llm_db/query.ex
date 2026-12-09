@@ -199,7 +199,7 @@ defmodule LLMDB.Query do
       fun.(providers, models, filters, sort_by, sort_order)
     end
 
-    case PackagedLookup.with_models(&query.(&1, &2, [])) do
+    case PackagedLookup.with_models(query) do
       {:ok, result} ->
         result
 

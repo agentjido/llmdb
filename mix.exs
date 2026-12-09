@@ -103,7 +103,7 @@ defmodule LLMDB.MixProject do
 
   defp deps do
     [
-      {:zoi, "~> 0.20.0"},
+      {:zoi, "~> 0.19.0 or ~> 0.20.0"},
       {:jason, "~> 1.4"},
       {:toml, "~> 0.7", only: [:dev, :test]},
       {:req, "~> 0.7"},

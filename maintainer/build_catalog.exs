@@ -4,7 +4,7 @@ defmodule LLMDB.Build.Catalog do
   @moduledoc false
 
   import Bitwise
-  alias LLMDB.{Archive, CDB, ModelResolver, Snapshot}
+  alias LLMDB.{Archive, CDB, Model, ModelResolver, Snapshot}
   alias LLMDB.Build.SharedETF
   alias LLMDB.Generated.ProviderRegistry.Source
 
@@ -21,14 +21,8 @@ defmodule LLMDB.Build.Catalog do
 
     priced = Archive.apply_catalog_pricing(providers, originals)
 
-    bundled =
-      Enum.filter(priced, fn model ->
-        case get_in(offline, [Atom.to_string(model.provider), model.id]) do
-          true -> true
-          false -> false
-          nil -> not model.catalog_only
-        end
-      end)
+    {:ok, as_of, _offset} = DateTime.from_iso8601(generated_at)
+    bundled = Enum.filter(priced, &offline?(&1, offline, as_of))
 
     write!(
       providers,
@@ -40,6 +34,29 @@ defmodule LLMDB.Build.Catalog do
       output
     )
   end
+
+  @doc false
+  def offline?(model, offline, as_of) do
+    case get_in(offline, [Atom.to_string(model.provider), model.id]) do
+      true -> true
+      false -> false
+      nil -> not model.catalog_only or (legacy_route?(model) and not Model.retired?(model, as_of))
+    end
+  end
+
+  # Single-offer downloads omit the legacy routing metadata ReqLLM uses for these offers.
+  defp legacy_route?(%Model{provider: :azure, extra: extra}) when is_map(extra) do
+    protocol = get_in(extra, ["wire", "protocol"]) || extra["wire_protocol"]
+    protocol in ["openai_responses", "openai_codex_responses"]
+  end
+
+  defp legacy_route?(%Model{provider: :google_vertex, extra: %{"family" => family}} = model)
+       when is_binary(family) do
+    id = model.provider_model_id || model.id
+    not String.starts_with?(id, ["claude-", "gemini-", "mistral-", "codestral"])
+  end
+
+  defp legacy_route?(_model), do: false
 
   @doc false
   def write!(providers, {originals, priced}, bundled, revision, generated_at, previous, output) do

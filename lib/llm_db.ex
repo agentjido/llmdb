@@ -71,6 +71,9 @@ defmodule LLMDB do
 
   alias LLMDB.{Model, PackagedLookup, Provider, Query, Spec}
 
+  @doc false
+  defdelegate load(opts \\ []), to: LLMDB.ReqLLMCompat.Catalog
+
   @type provider :: atom()
   @type provider_input :: provider() | String.t()
   @type model_id :: String.t()

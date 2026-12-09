@@ -3,6 +3,7 @@ defmodule LLMDB.PackagedLookup do
 
   alias LLMDB.{CDB, InstalledModels, ModelResolver, Normalize, Pricing, Spec}
   alias LLMDB.Generated.ProviderRegistry, as: Registry
+  alias LLMDB.ReqLLMCompat.Catalog
 
   @cache {__MODULE__, :catalog}
   @installed_cache {__MODULE__, :installed}
@@ -40,9 +41,22 @@ defmodule LLMDB.PackagedLookup do
     indexed(fn db -> {:ok, Enum.map(db.providers, &routed_provider(db, &1))} end)
   end
 
-  def with_models(fun) do
+  def with_models(fun) when is_function(fun, 2) do
+    with_models(fn providers, models, _prefer -> fun.(providers, models) end)
+  end
+
+  def with_models(fun) when is_function(fun, 3) do
     indexed(fn db ->
-      {:ok, fun.(db.providers, &listed_models(db, &1))}
+      prefer = get_in(db, [:legacy, :prefer]) || []
+      {:ok, fun.(db.providers, &listed_models(db, &1), prefer)}
+    end)
+  end
+
+  def compat_catalog do
+    with_base(fn base ->
+      db = Map.put(base, :installed, installed(base))
+      models = Enum.flat_map(db.providers, &local_models(db, &1))
+      {:ok, {Enum.map(db.providers, &routed_provider(db, &1)), models}}
     end)
   end
 
@@ -77,12 +91,29 @@ defmodule LLMDB.PackagedLookup do
   end
 
   def strip_prefix(provider, id) do
-    with_base(fn db ->
+    indexed(fn db ->
       ModelResolver.strip_prefix(id, Map.get(elem(db.routing, 1), provider, []))
     end)
   end
 
-  defp indexed(fun), do: with_base(fn db -> fun.(Map.put(db, :installed, installed(db))) end)
+  defp indexed(fun) do
+    with_base(fn db ->
+      case Catalog.runtime_view() do
+        nil ->
+          fun.(Map.put(db, :installed, installed(db)))
+
+        legacy ->
+          fun.(
+            Map.merge(db, %{
+              providers: legacy.provider_ids,
+              provider_ids: legacy.provider_set,
+              routing: legacy.routing,
+              legacy: legacy
+            })
+          )
+      end
+    end)
+  end
 
   defp with_base(fun) do
     with {:ok, db} <- base(), do: fun.(db)
@@ -181,10 +212,19 @@ defmodule LLMDB.PackagedLookup do
       else: {:error, :unknown_provider}
   end
 
+  defp resolve_provider_atom(%{legacy: legacy} = db, input) when is_binary(input) do
+    case Enum.find(legacy.providers, &(Atom.to_string(&1.id) == input)) do
+      nil -> {:error, :unknown_provider}
+      provider -> resolve_provider_atom(db, provider.id)
+    end
+  end
+
   defp resolve_provider_atom(db, input) do
     with {:ok, key} <- Normalize.normalize_provider_id(input),
          do: resolve_provider_atom(db, key)
   end
+
+  defp read_provider(%{legacy: legacy}, provider), do: legacy.providers_by_id[provider]
 
   defp read_provider(db, provider),
     do: CDB.value(db, CDB.key("p", Atom.to_string(provider)))
@@ -225,15 +265,25 @@ defmodule LLMDB.PackagedLookup do
     end)
   end
 
+  defp listed_models(%{legacy: legacy} = db, provider) do
+    db.routing
+    |> elem(0)
+    |> Map.get(provider, [])
+    |> Enum.flat_map(&Map.get(legacy.models, &1, []))
+    |> Enum.uniq_by(& &1.id)
+  end
+
   defp listed_models(db, provider) do
     db.routing
     |> elem(0)
     |> Map.get(provider, [])
-    |> Enum.flat_map(fn actual ->
-      read_models(db, actual) ++
-        (get_in(Map.get(db, :installed) || %{}, [:by_provider, actual]) || [])
-    end)
+    |> Enum.flat_map(&local_models(db, &1))
     |> Enum.uniq_by(& &1.id)
+  end
+
+  defp local_models(db, provider) do
+    installed = get_in(Map.get(db, :installed) || %{}, [:by_provider, provider]) || []
+    Enum.uniq_by(installed ++ read_models(db, provider), & &1.id)
   end
 
   defp read_models(db, provider) do
@@ -241,6 +291,11 @@ defmodule LLMDB.PackagedLookup do
 
     for id <- CDB.value(db, CDB.key("l", name)),
         do: CDB.value(db, CDB.key("m", name, id))
+  end
+
+  defp lookup_model(%{legacy: legacy}, provider, id, :alias) do
+    canonical = Map.get(legacy.aliases_by_key, {provider, id}, id)
+    legacy.models_by_key[{provider, canonical}]
   end
 
   defp lookup_model(db, provider, id, :alias) do
@@ -251,7 +306,7 @@ defmodule LLMDB.PackagedLookup do
       nil ->
         case CDB.value(db, CDB.key("a", name, id)) do
           nil -> lookup_model(db, provider, id, :canonical)
-          alias_id -> CDB.value(db, CDB.key("m", name, alias_id))
+          alias_id -> lookup_model(db, provider, alias_id, :canonical)
         end
 
       alias_id ->
@@ -259,9 +314,13 @@ defmodule LLMDB.PackagedLookup do
     end
   end
 
+  defp lookup_model(%{legacy: legacy}, provider, id, :canonical) do
+    legacy.models_by_key[{provider, id}]
+  end
+
   defp lookup_model(db, provider, id, :canonical) do
-    CDB.value(db, CDB.key("m", Atom.to_string(provider), id)) ||
-      get_in(Map.get(db, :installed) || %{}, [:by_key, {provider, id}])
+    get_in(Map.get(db, :installed) || %{}, [:by_key, {provider, id}]) ||
+      CDB.value(db, CDB.key("m", Atom.to_string(provider), id))
   end
 
   defp revision(db, provider, id) do

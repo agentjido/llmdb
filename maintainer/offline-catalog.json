@@ -9,6 +9,7 @@
       "deepseek.r1-v1:0": false,
       "deepseek.v3-v1:0": false,
       "global.amazon.ergo-1.0": true,
+      "global.anthropic.claude-haiku-4-5-20251001-v1:0": true,
       "google.gemma-3-12b-it": false,
       "google.gemma-3-27b-it": false,
       "google.gemma-3-4b-it": false,
@@ -56,11 +57,14 @@
       "gpt-3.5-turbo-0125": false,
       "gpt-3.5-turbo-1106": false,
       "gpt-3.5-turbo-instruct": false,
-      "gpt-4.1": false,
+      "gpt-4.1": true,
       "gpt-4.1-mini": false,
       "gpt-4.1-nano": false,
-      "gpt-4o": false,
-      "gpt-4o-mini": false,
+      "gpt-4o": true,
+      "gpt-4o-mini": true,
+      "gpt-5": true,
+      "gpt-5.4": true,
+      "gpt-image-1": true,
       "grok-4-fast-reasoning": false,
       "kimi-k2-thinking": false,
       "llama-3.2-11b-vision-instruct": false,
@@ -71,9 +75,10 @@
       "meta-llama-3.1-405b-instruct": false,
       "meta-llama-3.1-70b-instruct": false,
       "meta-llama-3.1-8b-instruct": false,
+      "microsoft-decision-1": true,
       "mistral-large-2411": false,
       "mistral-nemo": false,
-      "o1": false,
+      "o1": true,
       "o1-preview": false,
       "o3": false,
       "o3-mini": false,
@@ -156,8 +161,13 @@
       "gemini-2.5-flash-lite": false,
       "gemini-2.5-flash-lite-preview-09-2025": false,
       "gemini-2.5-flash-preview-09-2025": false,
-      "gemini-2.5-pro": false,
-      "gemini-3.1-flash-lite-preview": false
+      "gemini-2.5-pro": true,
+      "gemini-3.1-flash-lite-preview": false,
+      "openai/gpt-oss-120b-maas": true,
+      "zai-org/glm-4.7-maas": true
+    },
+    "google_vertex_anthropic": {
+      "claude-sonnet-5-5@default": true
     },
     "groq": {
       "llama-3.1-8b-instant": false,
@@ -182,6 +192,9 @@
     },
     "merge_gateway": {
       "openai/gpt-3.5-turbo": false
+    },
+    "meta": {
+      "muse-spark-1.1": true
     },
     "minimax": {
       "MiniMax-M2": false,
@@ -269,12 +282,12 @@
       "gpt-4.1-mini-2025-04-14": false,
       "gpt-4.1-nano": false,
       "gpt-4.1-nano-2025-04-14": false,
-      "gpt-4o": false,
+      "gpt-4o": true,
       "gpt-4o-2024-05-13": false,
-      "gpt-4o-2024-08-06": false,
+      "gpt-4o-2024-08-06": true,
       "gpt-4o-2024-11-20": false,
       "gpt-4o-audio-preview-2024-12-17": false,
-      "gpt-4o-mini": false,
+      "gpt-4o-mini": true,
       "gpt-4o-mini-2024-07-18": false,
       "gpt-4o-mini-audio-preview-2024-12-17": false,
       "gpt-4o-mini-realtime-preview-2024-12-17": false,
@@ -292,9 +305,9 @@
       "gpt-5-2025-08-07": false,
       "gpt-5-chat-latest": false,
       "gpt-5-codex": false,
-      "gpt-5-mini": false,
+      "gpt-5-mini": true,
       "gpt-5-mini-2025-08-07": false,
-      "gpt-5-nano": false,
+      "gpt-5-nano": true,
       "gpt-5-nano-2025-08-07": false,
       "gpt-5-pro": false,
       "gpt-5-pro-2025-10-06": false,
@@ -353,7 +366,7 @@
       "microsoft/mai-transcribe-1.5": false,
       "microsoft/mai-voice-2": false,
       "microsoft/mai-voice-2-flash": false,
-      "mistralai/mistral-medium-3-5": false,
+      "mistralai/mistral-medium-3-5": true,
       "nvidia/nemotron-3.5-content-safety": false,
       "openai/gpt-3.5-turbo-0613": false,
       "openai/gpt-3.5-turbo-16k": false,
@@ -394,6 +407,9 @@
       "grok-build-0.1": false,
       "grok-code-fast-1": false,
       "grok-imagine-image-pro": false
+    },
+    "zai_coding_plan": {
+      "glm-5.3": true
     }
   }
 }

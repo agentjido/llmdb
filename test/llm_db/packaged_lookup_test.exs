@@ -83,7 +83,9 @@ defmodule LLMDB.PackagedLookupTest do
     assert [%Model{} | _] = models = LLMDB.models(:openai)
     assert {:ok, %Provider{alias_of: :google_vertex}} = LLMDB.provider(:google_vertex_anthropic)
     vertex_models = LLMDB.models(:google_vertex)
-    assert LLMDB.models(:google_vertex_anthropic) == vertex_models
+    assert [%Model{id: "claude-sonnet-5-5@default"}] = LLMDB.models(:google_vertex_anthropic)
+    assert Enum.any?(vertex_models, &(&1.id == "claude-sonnet-5-5@default"))
+    assert Enum.any?(vertex_models, &(&1.id == "gemini-2.5-pro"))
 
     candidates = LLMDB.candidates(scope: :openai, require: [chat: true])
     assert [{:openai, _} | _] = candidates
@@ -113,11 +115,10 @@ defmodule LLMDB.PackagedLookupTest do
     assert {:ok, original} = Archive.decode(File.read!(LLMDB.Packaged.snapshot_path()))
     %{"offline" => offline} = @offline_policy |> File.read!() |> Jason.decode!()
 
+    {:ok, as_of, _offset} = DateTime.from_iso8601(original.generated_at)
+
     expected =
-      Enum.filter(original.models, fn model ->
-        provider_policy = Map.get(offline, Atom.to_string(model.provider), %{})
-        Map.get(provider_policy, model.id, not model.catalog_only)
-      end)
+      Enum.filter(original.models, &apply(LLMDB.Build.Catalog, :offline?, [&1, offline, as_of]))
 
     assert Registry.revision() == original.snapshot_id
     assert Enum.map(LLMDB.providers(), & &1.id) == Enum.map(original.providers, & &1.id)
@@ -139,8 +140,17 @@ defmodule LLMDB.PackagedLookupTest do
     assert LLMDB.loaded_catalog_revision().snapshot_id == Registry.revision()
   end
 
+  test "bundles offers that need legacy Azure and Vertex routing metadata" do
+    assert {:ok, %{extra: %{"wire_protocol" => "openai_responses"}}} =
+             LLMDB.model("azure:gpt-5.4-mini")
+
+    assert {:ok, %{extra: %{"family" => "deepseek"}}} =
+             LLMDB.model("google_vertex:deepseek-ai/deepseek-v3.2-maas")
+  end
+
   test "provider lifecycle decisions apply only to the applicable offers" do
-    assert {:error, :not_found} = LLMDB.model("openai:gpt-4o")
+    assert {:ok, %Model{id: "gpt-4o"}} = LLMDB.model("openai:gpt-4o")
+    assert {:error, :not_found} = LLMDB.model("openai:gpt-4o-2024-05-13")
 
     assert {:ok, %Model{provider: :openrouter, id: "openai/gpt-4o"}} =
              LLMDB.model("openrouter:openai/gpt-4o")
