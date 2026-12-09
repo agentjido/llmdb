@@ -12,6 +12,32 @@ A **model spec** uniquely identifies an LLM model by combining a provider identi
 
 All three formats can be used interchangeably throughout the API.
 
+## Local Model Aliases
+
+Set `:model_aliases` in your application's `config/runtime.exs` to name the models
+your deployment uses:
+
+```elixir
+config :llm_db, model_aliases: %{
+  "fast" => "openai:gpt-6.1-terra"
+}
+```
+
+Use the alias in your application:
+
+```elixir
+{:ok, model} = LLMDB.model("model:fast")
+```
+
+Each alias name is a string. Use `model:name` with a name that contains neither
+`:` nor `@`. Set its target to one provider-qualified string for a model
+available in the local catalog. LLMDB uses that model's provider, ID, and
+metadata.
+
+`LLMDB.model/1` and `LLMDB.parse/2` return
+`{:error, {:unknown_model_alias, name}}` if the alias is missing. They return
+`{:error, {:invalid_model_alias, name, reason}}` if the config or target spec is invalid.
+
 ## Provider Model ID Prefixes
 
 Providers can declare model ID prefixes in their `extra` metadata:
