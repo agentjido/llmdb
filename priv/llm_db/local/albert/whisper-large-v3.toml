@@ -19,8 +19,17 @@ chat = false
 [capabilities.streaming]
 text = false
 
+[execution.transcription]
+supported = true
+family = "openai_transcription"
+wire_protocol = "openai_transcription"
+base_url = "https://albert.api.etalab.gouv.fr/v1"
+path = "/audio/transcriptions"
+
 [extra]
 type = "automatic-speech-recognition"
 license = "Apache-2.0"
 diarization = true
 max_audio_file_size_mb = 20
+endpoint = "/v1/audio/transcriptions"
+endpoint_doc = "https://guides.ia.numerique.gouv.fr/albert-api/api-reference/liste-des-endpoint/audio"

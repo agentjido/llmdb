@@ -66,6 +66,7 @@ defmodule LLMDB.ProviderRuntimeDataTest do
     assert albert.auth.type == "bearer"
     assert albert.auth.env == ["ALBERT_API_KEY"]
     assert albert.execution.rerank == "cohere_rerank_compatible"
+    assert albert.execution.transcription == "openai_transcription"
     assert Map.get(albert.execution, :text) == nil
     assert Map.get(albert.execution, :object) == nil
 

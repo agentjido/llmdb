@@ -78,32 +78,42 @@ defmodule LLMDB.AlbertDataTest do
     assert length(all_aliases) == length(Enum.uniq(all_aliases))
   end
 
-  test "only the reviewed rerank model gains an executable contract", %{models: models} do
-    reranker = models["bge-reranker-v2-m3"]
-    refute reranker.catalog_only
-    assert reranker.execution.rerank.supported
-    assert reranker.execution.rerank.family == "cohere_rerank_compatible"
-    assert reranker.execution.rerank.wire_protocol == "cohere_rerank"
-    assert reranker.execution.rerank.base_url == "https://albert.api.etalab.gouv.fr/v1"
-    assert reranker.execution.rerank.path == "/rerank"
-    assert reranker.execution.rerank.provider_model_id == "openweight-rerank"
-    assert reranker.provider_model_id == "openweight-rerank"
+  test "only reranking and transcription have executable contracts", %{models: models} do
+    contracts = [
+      {"bge-reranker-v2-m3", :rerank, "cohere_rerank_compatible", "cohere_rerank"},
+      {"whisper-large-v3", :transcription, "openai_transcription", "openai_transcription"}
+    ]
 
-    for {id, model} <- models, id != "bge-reranker-v2-m3" do
+    for {id, operation, family, wire_protocol} <- contracts do
+      model = models[id]
+      refute model.catalog_only
+      assert %{^operation => contract} = model.execution
+      assert contract.supported
+      assert contract.family == family
+      assert contract.wire_protocol == wire_protocol
+      assert (Map.get(contract, :provider_model_id) || model.provider_model_id || model.id) == id
+      assert map_size(model.execution) == 1
+    end
+
+    for {id, model} <- models, id not in ["bge-reranker-v2-m3", "whisper-large-v3"] do
       assert model.catalog_only
       assert model.execution == nil
     end
   end
 
-  test "rerank path composes with the default and explicitly configured provider base URL", %{
+  test "operation paths compose with the default and explicitly configured provider base URL", %{
     provider: provider,
     models: models
   } do
-    rerank = models["bge-reranker-v2-m3"].execution.rerank
+    operations = [
+      {models["bge-reranker-v2-m3"].execution.rerank, "/rerank"},
+      {models["whisper-large-v3"].execution.transcription, "/audio/transcriptions"}
+    ]
 
-    for base_url <- [rerank.base_url, provider.runtime.base_url] do
-      assert String.trim_trailing(base_url, "/") <> rerank.path ==
-               "https://albert.api.etalab.gouv.fr/v1/rerank"
+    for {contract, path} <- operations,
+        base_url <- [contract.base_url, provider.runtime.base_url] do
+      assert String.trim_trailing(base_url, "/") <> contract.path ==
+               "https://albert.api.etalab.gouv.fr/v1" <> path
     end
   end
 
@@ -125,10 +135,7 @@ defmodule LLMDB.AlbertDataTest do
 
   test "embeddings and transcription retain descriptive metadata", %{models: models} do
     for id <- ["bge-m3", "qwen3-vl-embedding-8b", "whisper-large-v3"] do
-      model = models[id]
-      assert model.catalog_only
-      refute model.capabilities.chat
-      assert model.execution == nil
+      refute models[id].capabilities.chat
     end
 
     qwen = models["qwen3-vl-embedding-8b"]
