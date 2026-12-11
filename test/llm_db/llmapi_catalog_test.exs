@@ -148,15 +148,31 @@ defmodule LLMDB.LLMAPICatalogTest do
       assert model.execution == nil
     end
 
-    for id <- ~w(gpt-5 gpt-5-mini gpt-5-nano) do
-      assert {:ok, model} = LLMDB.model({:llmapi, id})
-      assert model.execution.text.supported
-      refute Map.has_key?(model.execution, :object)
-      refute "max_tokens" in model.extra["supported_parameters"]
-    end
-
     assert {:ok, model} = LLMDB.model("llmapi:kimi-k2.5")
     assert model.modalities.input == [:text]
     assert model.extra["reported_modalities"]["input_modalities"] == ["text", "image"]
+  end
+
+  test "GPT-5 chat contracts follow retirement at snapshot build time" do
+    assert {:ok, generated_at, _offset} =
+             DateTime.from_iso8601(Packaged.snapshot()["generated_at"])
+
+    retirement = ~U[2026-12-10 00:00:00Z]
+    retired? = DateTime.compare(generated_at, retirement) != :lt
+
+    for id <- ~w(gpt-5 gpt-5-mini gpt-5-nano) do
+      assert {:ok, model} = LLMDB.model({:llmapi, id})
+      assert model.lifecycle.retires_at == DateTime.to_iso8601(retirement)
+      assert model.retired == retired?
+      assert model.catalog_only == retired?
+      refute "max_tokens" in model.extra["supported_parameters"]
+
+      if retired? do
+        assert model.execution == nil
+      else
+        assert %{text: %{supported: true}} = model.execution
+        refute Map.has_key?(model.execution, :object)
+      end
+    end
   end
 end
