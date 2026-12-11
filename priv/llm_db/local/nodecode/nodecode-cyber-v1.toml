@@ -1,0 +1,57 @@
+# Verified 2026-12-10 against https://nodecode.ai/docs/cyber and https://api.nodecode.ai/v1/models.
+id = "nodecode-cyber-v1"
+provider_model_id = "nodecode-cyber-v1"
+catalog_only = false
+doc_url = "https://nodecode.ai/docs/cyber"
+
+[execution.text]
+supported = true
+family = "openai_chat_compatible"
+wire_protocol = "openai_chat"
+transport = "http_request"
+path = "/chat/completions"
+
+[execution.object]
+supported = true
+family = "openai_chat_compatible"
+wire_protocol = "openai_chat"
+transport = "http_request"
+path = "/chat/completions"
+
+[capabilities]
+chat = true
+embeddings = false
+rerank = false
+
+[capabilities.reasoning]
+enabled = true
+
+[capabilities.reasoning.effort]
+supported = true
+values = ["none", "low", "medium", "high", "max"]
+
+[capabilities.reasoning.thinking]
+supported = true
+disable_supported = true
+raw_output_supported = true
+
+[capabilities.tools]
+enabled = true
+streaming = true
+strict = true
+parallel = true
+
+[capabilities.json]
+native = true
+schema = true
+strict = true
+
+[capabilities.caching]
+type = "implicit"
+
+[capabilities.streaming]
+text = true
+tool_calls = true
+
+[extra]
+supported_endpoints = ["/v1/chat/completions", "/v1/responses", "/v1/messages"]
