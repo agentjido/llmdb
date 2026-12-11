@@ -12,10 +12,10 @@ typed records offline. These are its modules:
 | Typed data | `LLMDB.Model`, `LLMDB.Provider`, `LLMDB.ModelJSON`, `LLMDB.Pricing`, `LLMDB.Schema.Pricing` |
 | ReqLLM compatibility spike | `LLMDB.Catalog`, `LLMDB.Loader`, `LLMDB.Store`, `LLMDB.Enrich`, `LLMDB.ReqLLMCompat.Catalog`, `LLMDB.ReqLLMCompat.Loader` |
 | Bounded provider and modality names | `LLMDB.Generated.ProviderRegistry`, `LLMDB.Generated.ProviderRegistry.Source`, `LLMDB.Generated.ValidModalities` |
-| Single-offer installation | `LLMDB.ModelMetadata`, `LLMDB.InstalledModels`, `Mix.Tasks.LlmDb.Model.Install` |
+| Single-offer fetch and installation | `LLMDB.Application`, `LLMDB.ModelMetadata`, `LLMDB.InstalledModels`, `Mix.Tasks.LlmDb.Model.Install` |
 
-The direct runtime dependencies are `zoi`, `jason`, and `req`.
-The checkout uses `toml`, `dotenvy`, `plug`, `meck`, `ex_doc`,
+The direct runtime dependencies are `zoi`, `jason`, and `finch`.
+The checkout uses `req`, `toml`, `dotenvy`, `plug`, `meck`, `ex_doc`,
 `git_ops`, `git_hooks`, `dialyxir`, `credo`, and `usage_rules`.
 
 ## Full catalog and history

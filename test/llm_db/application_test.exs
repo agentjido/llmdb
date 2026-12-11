@@ -1,10 +1,9 @@
 defmodule LLMDB.ApplicationTest do
   use ExUnit.Case, async: false
 
-  test "the application has no supervisor or long-running processes" do
+  test "the application starts its Finch instance" do
     assert {:ok, _} = Application.ensure_all_started(:llm_db)
-    assert Application.spec(:llm_db, :mod) in [nil, []]
-    refute Process.whereis(LLMDB.Supervisor)
+    assert is_pid(Process.whereis(LLMDB.Finch))
   end
 
   test "concurrent first queries establish a usable catalog" do

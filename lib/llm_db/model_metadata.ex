@@ -33,7 +33,7 @@ defmodule LLMDB.ModelMetadata do
          {:ok, {provider, id}} <- Spec.parse_registered_spec(spec),
          {:ok, ^provider} <- ProviderRegistry.fetch(Atom.to_string(provider)),
          {:ok, path} <- encode_path(id),
-         {:ok, body} <- request("#{origin}/#{provider}/#{path}#{query}", timeout, opts[:plug]) do
+         {:ok, body} <- request("#{origin}/#{provider}/#{path}#{query}", timeout) do
       {:ok, {provider, id}, body}
     else
       false -> {:error, :invalid_timeout}
@@ -52,39 +52,23 @@ defmodule LLMDB.ModelMetadata do
     end
   end
 
-  defp request(url, timeout, plug) do
-    options = [
-      retry: false,
-      redirect: false,
-      raw: true,
-      compressed: false,
-      connect_options: [timeout: timeout],
-      receive_timeout: timeout,
-      headers: [accept: "application/json"],
-      into: fn {:data, chunk}, {request, response} ->
-        receive_chunk(request, response, chunk)
-      end
-    ]
+  defp request(url, timeout) do
+    request = Finch.build(:get, url, [{"accept", "application/json"}])
 
-    options = if plug, do: Keyword.put(options, :plug, plug), else: options
-
-    case request_with_timeout(url, options, timeout) do
-      {:ok, %{body: :response_too_large}} ->
+    case request_with_timeout(request, timeout) do
+      {:ok, {_status, :response_too_large}} ->
         {:error, :response_too_large}
 
-      {:ok, %{status: 200, body: body}} when is_binary(body) and byte_size(body) <= @max_bytes ->
+      {:ok, {200, body}} ->
         {:ok, body}
 
-      {:ok, %{status: 200}} ->
-        {:error, :response_too_large}
-
-      {:ok, %{status: 404}} ->
+      {:ok, {404, _body}} ->
         {:error, :not_found}
 
-      {:ok, %{status: status}} ->
+      {:ok, {status, _body}} ->
         {:error, {:unexpected_status, status}}
 
-      {:error, %Req.TransportError{reason: :timeout}} ->
+      {:error, :timeout} ->
         {:error, :timeout}
 
       {:error, reason} ->
@@ -92,11 +76,17 @@ defmodule LLMDB.ModelMetadata do
     end
   end
 
-  defp request_with_timeout(url, options, timeout) do
+  defp request_with_timeout(request, timeout) do
     task =
       Task.async(fn ->
         try do
-          Req.get(url, options)
+          case Finch.stream_while(request, LLMDB.Finch, {nil, ""}, &receive_chunk/2,
+                 receive_timeout: timeout
+               ) do
+            {:ok, _response} = result -> result
+            {:error, %{reason: :timeout}, _response} -> {:error, :timeout}
+            {:error, reason, _response} -> {:error, reason}
+          end
         rescue
           error -> {:error, error}
         catch
@@ -110,19 +100,21 @@ defmodule LLMDB.ModelMetadata do
 
       nil ->
         Task.shutdown(task, :brutal_kill)
-        {:error, %Req.TransportError{reason: :timeout}}
+        {:error, :timeout}
     end
   end
 
-  defp receive_chunk(request, response, chunk) do
-    current = response.body || ""
+  defp receive_chunk({:status, status}, {_status, body}), do: {:cont, {status, body}}
 
-    if byte_size(current) + byte_size(chunk) > @max_bytes do
-      {:halt, {request, %{response | body: :response_too_large}}}
+  defp receive_chunk({:data, chunk}, {status, body}) do
+    if byte_size(body) + byte_size(chunk) > @max_bytes do
+      {:halt, {status, :response_too_large}}
     else
-      {:cont, {request, %{response | body: current <> chunk}}}
+      {:cont, {status, body <> chunk}}
     end
   end
+
+  defp receive_chunk(_event, response), do: {:cont, response}
 
   defp decode(body, provider, id) do
     with {:ok,
