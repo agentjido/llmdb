@@ -1,2 +1,12 @@
 id = "scaleway"
 base_url = "https://api.scaleway.ai/v1"
+
+[runtime]
+base_url = "https://api.scaleway.ai/v1"
+
+[runtime.auth]
+type = "bearer"
+env = ["SCALEWAY_API_KEY"]
+
+[runtime.execution]
+transcription = "openai_transcription"
