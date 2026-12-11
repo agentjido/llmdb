@@ -1,7 +1,7 @@
-defmodule LLMDB.NPM.ExporterTest do
+defmodule LLMDB.Maintenance.NPMExportTest do
   use ExUnit.Case, async: true
 
-  alias LLMDB.NPM.Exporter
+  alias LLMDB.Maintenance.NPMExport
   alias LLMDB.Snapshot
 
   test "exports provider shards that retain canonical snapshot identity" do
@@ -13,7 +13,7 @@ defmodule LLMDB.NPM.ExporterTest do
 
     on_exit(fn -> File.rm_rf!(output_dir) end)
 
-    manifest = Exporter.export!(output_dir)
+    manifest = NPMExport.export!(output_dir)
     openai = output_dir |> Path.join("providers/openai.json") |> File.read!() |> Jason.decode!()
 
     assert manifest["snapshot_id"] ==
@@ -30,7 +30,7 @@ defmodule LLMDB.NPM.ExporterTest do
   end
 
   test "rejects unsafe output directories" do
-    assert_raise ArgumentError, fn -> Exporter.export!(Path.expand(".")) end
+    assert_raise ArgumentError, fn -> NPMExport.export!(Path.expand(".")) end
   end
 
   test "does not replace a populated directory that it does not own" do
@@ -46,7 +46,7 @@ defmodule LLMDB.NPM.ExporterTest do
     on_exit(fn -> File.rm_rf!(output_dir) end)
 
     assert_raise ArgumentError, ~r/without an ownership marker/, fn ->
-      Exporter.export!(output_dir)
+      NPMExport.export!(output_dir)
     end
 
     assert File.read!(important_path) == "keep"
@@ -60,7 +60,7 @@ defmodule LLMDB.NPM.ExporterTest do
 
     write_single_provider_snapshot!(source_path, "foo-bar")
 
-    manifest = Exporter.export!(output_dir, source: source_path)
+    manifest = NPMExport.export!(output_dir, source: source_path)
 
     assert manifest["provider_count"] == 1
     assert manifest["providers"]["foo-bar"]["id"] == "foo-bar"
@@ -76,7 +76,7 @@ defmodule LLMDB.NPM.ExporterTest do
     write_single_provider_snapshot!(source_path, "foo:bar")
 
     assert_raise RuntimeError, ~r/not safe for a cross-platform NPM subpath/, fn ->
-      Exporter.export!(output_dir, source: source_path)
+      NPMExport.export!(output_dir, source: source_path)
     end
   end
 
@@ -86,13 +86,13 @@ defmodule LLMDB.NPM.ExporterTest do
     output_dir = Path.join(test_dir, "export")
     on_exit(fn -> File.rm_rf!(test_dir) end)
 
-    Exporter.export!(output_dir)
+    NPMExport.export!(output_dir)
     prior_manifest = File.read!(Path.join(output_dir, "manifest.json"))
 
     write_single_provider_snapshot!(source_path, "foo_bar", &Map.delete(&1, "generated_at"))
 
     assert_raise KeyError, fn ->
-      Exporter.export!(output_dir, source: source_path)
+      NPMExport.export!(output_dir, source: source_path)
     end
 
     assert File.read!(Path.join(output_dir, "manifest.json")) == prior_manifest

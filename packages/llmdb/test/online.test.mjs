@@ -4,6 +4,7 @@ import { test } from "node:test";
 import { fetchModel } from "@agentjido/llmdb/online";
 import { createCatalogFromSnapshot } from "@agentjido/llmdb";
 import snapshot from "@agentjido/llmdb/snapshot";
+import definition from "../../../test/fixtures/model-definition.json" with { type: "json" };
 
 const id = "openai/gpt-3.5-turbo-0613";
 const provider = "openrouter";
@@ -22,6 +23,22 @@ test("fetches only exact display metadata", async () => {
     },
   });
   assert.deepEqual(model, { id, provider, retired: true });
+});
+
+test("imports a model definition locally while the online client returns display metadata", async () => {
+  const { model } = definition;
+  assert.equal(model.provider_model_id, "example/new-model-2026-12");
+  assert.equal(model.limits.context, 128_000);
+  assert.equal(model.pricing.components[0].rate, 0);
+
+  const metadata = await fetchModel(
+    { providerId: model.provider, modelId: model.id },
+    { fetch: async () => Response.json(definition) },
+  );
+  assert.deepEqual(metadata.limits, model.limits);
+  assert.deepEqual(metadata.lifecycle, model.lifecycle);
+  assert.equal(metadata.provider_model_id, undefined);
+  assert.equal(metadata.execution, undefined);
 });
 
 test("rejects mismatched IDs and large responses", async () => {

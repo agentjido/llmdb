@@ -1,7 +1,8 @@
 defmodule LLMDB.XAIDeprecationsTest do
   use ExUnit.Case, async: false
 
-  alias LLMDB.{Loader, Model, Normalize, Pricing, Provider}
+  alias LLMDB.{Loader, Model, Pricing, Provider}
+  alias LLMDB.Build.Normalize
   alias LLMDB.Snapshot.Builder
   alias LLMDB.Sources.Local
 

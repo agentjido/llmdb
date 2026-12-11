@@ -1,7 +1,8 @@
 defmodule LLMDB.MiniMaxConditionalPricingTest do
   use ExUnit.Case, async: true
 
-  alias LLMDB.{Model, Normalize, Pricing}
+  alias LLMDB.{Model, Pricing}
+  alias LLMDB.Build.Normalize
   alias LLMDB.Sources.Local
 
   setup_all do
@@ -73,12 +74,12 @@ defmodule LLMDB.MiniMaxConditionalPricingTest do
 
   test "cost enrichment retains tariff conditions and never introduces a flat fallback",
        %{model: model} do
-    [enriched] = Pricing.apply_cost_components([model])
+    enriched = Pricing.apply_offer_pricing(model, nil)
 
     assert Enum.sort_by(enriched.pricing.components, & &1.id) ==
              Enum.sort_by(model.pricing.components, & &1.id)
 
-    assert Pricing.apply_cost_components([enriched]) == [enriched]
+    assert Pricing.apply_offer_pricing(enriched, nil) == enriched
 
     assert Pricing.components_for(enriched, input_tokens: 900_000, service_tier: "standard").components ==
              []

@@ -1,9 +1,9 @@
 defmodule LLMDB do
   @moduledoc """
-  Fast, persistent_term-backed LLM model metadata catalog.
+  Fast, offline LLM model metadata catalog.
 
   Provides a simple, capability-aware API for querying LLM model metadata.
-  All queries are backed by `:persistent_term` for O(1), lock-free access.
+  Packaged lookups use a CDB index to read the relevant records from disk.
 
   ## Model Specs
 
@@ -14,18 +14,6 @@ defmodule LLMDB do
 
   See the [Model Spec Formats](guides/model-spec-formats.md) guide for detailed information
   on when to use each format.
-
-  ## Two Phases
-
-  **Phase 1 - Build Time** (Mix tasks):
-  - `mix llm_db.pull` - Pull remote sources into local caches
-  - `mix llm_db.build` - Run ETL and build a canonical snapshot artifact
-  - This is a development/CI operation that builds the complete catalog
-
-  **Phase 2 - Runtime** (Consumer library):
-  - `load/1` - Load packaged snapshot into Store with optional filtering
-  - Query functions to select models by capabilities
-  - All queries operate on the filtered catalog loaded in Store
 
   ## Providers
 
@@ -38,12 +26,13 @@ defmodule LLMDB do
   - `models/1` - Get all models for a provider
   - `model/1` - Resolve a colon, @, or tuple model spec
   - `model/2` - Get a specific model by provider and ID
+  - `model/3` - Get a canonical model with optional source revision
 
   ## Selection and Policy
 
   - `select/1` - Select first model matching capability requirements
   - `candidates/1` - Get all models matching capability requirements
-  - `allowed?/1` - Check if a model is in the filtered catalog
+  - `allowed?/1` - Check if a model is in the offline catalog
   - `capabilities/1` - Get capabilities map for a model
 
   ## Utilities
@@ -80,106 +69,16 @@ defmodule LLMDB do
       true = LLMDB.allowed?({:openai, "gpt-4o-mini"})
   """
 
-  alias LLMDB.{Catalog, Loader, Model, Provider, Query, Spec, Store}
+  alias LLMDB.{Model, PackagedLookup, Provider, Query, Spec}
+
+  @doc false
+  defdelegate load(opts \\ []), to: LLMDB.ReqLLMCompat.Catalog
 
   @type provider :: atom()
   @type provider_input :: provider() | String.t()
   @type model_id :: String.t()
+  @type catalog_revision :: %{snapshot_id: String.t(), generated_at: String.t() | nil}
   @type model_spec :: {provider(), model_id()} | String.t() | Model.t()
-
-  # Lifecycle
-
-  @doc """
-  Loads or reloads the LLM model catalog.
-
-  Phase 2 operation: Loads the packaged snapshot into runtime Store with
-  optional filtering and customization based on consumer configuration.
-
-  This function is idempotent - calling it multiple times with the same
-  configuration will not reload the catalog unnecessarily.
-
-  ## Options
-
-  Consumer configuration options (override `config :llm_db, ...` settings):
-
-  - `:allow` - `:all`, list of providers `[:openai]`, or map `%{openai: :all | [patterns]}`
-  - `:deny` - List of providers `[:provider]` or map `%{provider: [patterns]}`
-  - `:prefer` - List of provider atoms in preference order
-  - `:custom` - Map with provider IDs as keys, provider configs (with models) as values
-
-  ## Returns
-
-  - `{:ok, snapshot}` - Successfully loaded the catalog
-  - `{:error, :no_snapshot}` - No packaged snapshot available
-  - `{:error, term}` - Other loading errors
-
-  ## Examples
-
-      # Load with default configuration from app env
-      {:ok, _snapshot} = LLMDB.load()
-
-      # Load with provider filter
-      {:ok, _snapshot} = LLMDB.load(allow: [:openai, :anthropic])
-
-      # Load with model pattern filters
-      {:ok, _snapshot} = LLMDB.load(
-        allow: %{openai: ["gpt-4*"], anthropic: :all},
-        deny: %{openai: ["gpt-4-0613"]},
-        prefer: [:anthropic, :openai]
-      )
-
-      # Load with custom providers/models
-      {:ok, _snapshot} = LLMDB.load(
-        custom: %{
-          local: [
-            name: "Local Provider",
-            base_url: "http://localhost:8080",
-            models: %{
-              "llama-3" => %{capabilities: %{chat: true}},
-              "mistral-7b" => %{capabilities: %{chat: true, tools: %{enabled: true}}}
-            }
-          ]
-        }
-      )
-  """
-  @spec load(keyword()) :: {:ok, map()} | {:error, term()}
-  def load(opts \\ []) do
-    Catalog.load(fn -> __lazy_load__(opts) end)
-  end
-
-  @doc false
-  @spec __lazy_load__(keyword()) :: {:ok, map()} | {:error, term()}
-  def __lazy_load__(opts) do
-    case Loader.load(opts) do
-      {:ok, snapshot} ->
-        maybe_store_snapshot(snapshot, opts)
-
-      {:error, :no_snapshot} ->
-        load_empty(opts)
-
-      {:error, _} = error ->
-        error
-    end
-  end
-
-  @doc """
-  Loads an empty catalog with no providers or models.
-
-  Used as a fallback when no packaged snapshot is available,
-  allowing the application to start successfully. The catalog can
-  later be populated via `load/1` once a snapshot is available.
-
-  ## Examples
-
-      LLMDB.load_empty()
-      #=> {:ok, %{providers: [], models: %{}, ...}}
-  """
-  @spec load_empty(keyword()) :: {:ok, map()}
-  def load_empty(opts \\ []) do
-    {:ok, snapshot} = Loader.load_empty(opts)
-    Store.put!(snapshot, opts)
-    {:ok, snapshot}
-  end
 
   # Providers
 
@@ -192,7 +91,12 @@ defmodule LLMDB do
       #=> [%LLMDB.Provider{id: :anthropic, ...}, ...]
   """
   @spec providers() :: [Provider.t()]
-  defdelegate providers(), to: Store
+  def providers do
+    case PackagedLookup.providers() do
+      {:ok, providers} -> providers
+      {:error, reason} -> raise LLMDB.LoadError, reason: reason
+    end
+  end
 
   @doc """
   Returns a specific provider by ID.
@@ -211,12 +115,14 @@ defmodule LLMDB do
       {:ok, provider} = LLMDB.provider(:openai)
   """
   @spec provider(provider()) :: {:ok, Provider.t()} | {:error, term()}
-  defdelegate provider(provider), to: Store
+  def provider(provider) when is_atom(provider) do
+    PackagedLookup.resolve_provider(provider)
+  end
 
   # Models
 
   @doc """
-  Returns all models across all providers (filtered).
+  Returns all models across all providers .
 
   ## Examples
 
@@ -225,12 +131,14 @@ defmodule LLMDB do
   """
   @spec models() :: [Model.t()]
   def models do
-    providers()
-    |> Enum.flat_map(fn p -> Store.models(p.id) end)
+    case PackagedLookup.with_models(fn providers, models -> Enum.flat_map(providers, models) end) do
+      {:ok, models} -> models
+      {:error, reason} -> raise LLMDB.LoadError, reason: reason
+    end
   end
 
   @doc """
-  Returns all models for a specific provider (filtered).
+  Returns all models for a specific provider .
 
   ## Parameters
 
@@ -246,7 +154,12 @@ defmodule LLMDB do
       #=> [%LLMDB.Model{id: "gpt-4o", ...}, ...]
   """
   @spec models(provider()) :: [Model.t()]
-  defdelegate models(provider), to: Store
+  def models(provider) when is_atom(provider) do
+    case PackagedLookup.with_models(fn _providers, models -> models.(provider) end) do
+      {:ok, models} -> models
+      {:error, reason} -> raise LLMDB.LoadError, reason: reason
+    end
+  end
 
   @doc """
   Parses a model spec and returns the model.
@@ -276,20 +189,18 @@ defmodule LLMDB do
           {:ok, Model.t()} | {:error, term()}
   def model({provider, model_id})
       when (is_atom(provider) or is_binary(provider)) and is_binary(model_id) do
-    with {:ok, {normalized_provider, normalized_model_id}} <-
-           Spec.parse_spec({provider, model_id}) do
-      model(normalized_provider, normalized_model_id)
-    end
+    read_model({provider, model_id})
   end
 
-  def model(spec) when is_binary(spec) do
-    with {:ok, {p, id}} <- Spec.parse_spec(spec) do
-      model(p, id)
-    end
-  end
+  def model(spec) when is_binary(spec), do: read_model(spec)
 
   @doc """
-  Returns a specific model by provider and ID (filtered).
+  Returns a specific model by provider and ID .
+
+  The two-argument form also accepts a qualified spec and keyword options.
+  Use `format: :colon` or `format: :at` to choose the spec separator.
+  Use `request: true` to apply the provider request prefix and receive
+  `{:error, {:not_found, provider, model_id}}` for a missing model.
 
   ## Parameters
 
@@ -306,7 +217,52 @@ defmodule LLMDB do
       {:ok, model} = LLMDB.model(:openai, "gpt-4o-mini")
   """
   @spec model(provider(), model_id()) :: {:ok, Model.t()} | {:error, term()}
-  defdelegate model(provider, model_id), to: Store
+  @spec model(String.t() | {provider_input(), model_id()}, keyword()) ::
+          {:ok, Model.t()} | {:error, term()}
+  def model(provider, id) when is_atom(provider) and is_binary(id),
+    do: read_model({provider, id})
+
+  def model(spec, opts)
+      when (is_binary(spec) or is_tuple(spec)) and is_list(opts) do
+    read_model(spec, Keyword.validate!(opts, [:format, request: false]))
+  end
+
+  defp read_model(spec, opts \\ []) do
+    request? = Keyword.get(opts, :request, false)
+
+    case PackagedLookup.resolve(spec, opts) do
+      {:error, {:not_found, _, _}} when not request? ->
+        {:error, :not_found}
+
+      {:error, :unknown_provider} when is_tuple(spec) and is_atom(elem(spec, 0)) ->
+        if request?,
+          do: {:error, {:not_found, elem(spec, 0), elem(spec, 1)}},
+          else: {:error, :not_found}
+
+      result ->
+        result
+    end
+  end
+
+  @doc "Returns the source revision of the offline catalog."
+  @spec loaded_catalog_revision() :: catalog_revision()
+  def loaded_catalog_revision, do: unwrap!(PackagedLookup.revision())
+
+  @doc """
+  Looks up the exact canonical ID. Pass `:with_revision` to include its source revision.
+  Pass `catalog: :base` to search the bundled CDB only.
+  """
+  @spec model(provider(), model_id(), keyword()) ::
+          {:ok, Model.t()} | {:ok, Model.t(), catalog_revision()} | {:error, term()}
+  def model(provider, id, opts) when is_atom(provider) and is_binary(id) do
+    opts = Keyword.validate!(opts, [:match, catalog: :loaded, with_revision: false])
+
+    unless opts[:match] == :exact and opts[:catalog] in [:loaded, :base] do
+      raise ArgumentError, "expected match: :exact and catalog: :loaded or :base"
+    end
+
+    PackagedLookup.exact_model(provider, id, opts)
+  end
 
   @doc """
   Fetches display and pricing metadata for an exact provider-model ID from LLMCatalog.
@@ -410,7 +366,7 @@ defmodule LLMDB do
   @doc """
   Returns true if the model is allowed by current filters.
 
-  Checks if the model is present in the filtered snapshot loaded in Store.
+  Checks if the model is present in the filtered snapshot in the catalog.
 
   ## Parameters
 
@@ -418,7 +374,7 @@ defmodule LLMDB do
 
   ## Returns
 
-  `true` if model is in filtered catalog, `false` otherwise
+  `true` if model is in offline catalog, `false` otherwise
 
   ## Examples
 
@@ -431,16 +387,9 @@ defmodule LLMDB do
   @spec allowed?(model_spec()) :: boolean()
   def allowed?(%Model{provider: p, id: id}), do: allowed?({p, id})
 
-  def allowed?({provider, model_id}) when is_atom(provider) and is_binary(model_id) do
-    case Store.model(provider, model_id) do
+  def allowed?(spec) when is_binary(spec) or is_tuple(spec) do
+    case model(spec) do
       {:ok, _} -> true
-      _ -> false
-    end
-  end
-
-  def allowed?(spec) when is_binary(spec) do
-    case Spec.parse_spec(spec) do
-      {:ok, tuple} -> allowed?(tuple)
       _ -> false
     end
   end
@@ -539,27 +488,6 @@ defmodule LLMDB do
   @spec build(String.t() | {provider(), model_id()}, keyword()) :: String.t()
   def build(input, opts \\ []), do: Spec.build_spec(input, opts)
 
-  # Internal (Store access)
-
-  @doc false
-  @spec snapshot() :: map()
-  defdelegate snapshot(), to: Store
-
-  @doc false
-  @spec epoch() :: non_neg_integer()
-  defdelegate epoch(), to: Store
-
-  # Private: idempotent storage - only update Store if snapshot changed
-  defp maybe_store_snapshot(snapshot, opts) do
-    prev = Store.snapshot()
-    prev_digest = get_in(prev, [:meta, :digest])
-    new_digest = get_in(snapshot, [:meta, :digest])
-
-    if prev_digest == new_digest do
-      {:ok, prev}
-    else
-      Store.put!(snapshot, opts)
-      {:ok, snapshot}
-    end
-  end
+  defp unwrap!({:ok, result}), do: result
+  defp unwrap!({:error, reason}), do: raise(LLMDB.LoadError, reason: reason)
 end

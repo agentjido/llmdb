@@ -4,8 +4,12 @@ aliases = [
   "claude-opus-4-5"
 ]
 
+# Source checked 2026-12-07: https://platform.claude.com/docs/en/about-claude/model-deprecations
 [lifecycle]
-status = "active"
+status = "deprecated"
+deprecated_at = "2026-11-23"
+retires_at = "2027-01-22"
+replacement = "claude-opus-5-5"
 
 [cost]
 input = 5.0

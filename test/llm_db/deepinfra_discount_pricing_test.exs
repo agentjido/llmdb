@@ -1,7 +1,9 @@
 defmodule LLMDB.DeepinfraDiscountPricingTest do
   use ExUnit.Case, async: true
 
-  alias LLMDB.{Merge, Model, Normalize, Pricing}
+  alias LLMDB.Maintenance.Pricing, as: PricingValidation
+  alias LLMDB.{Merge, Model, Pricing}
+  alias LLMDB.Build.Normalize
   alias LLMDB.Sources.{Local, ModelsDev, Remote}
 
   @expected %{
@@ -29,7 +31,7 @@ defmodule LLMDB.DeepinfraDiscountPricingTest do
       |> Merge.merge_models(Normalize.normalize_models(local["deepinfra"].models), %{})
       |> Enum.filter(&Map.has_key?(@expected, &1.id))
       |> Enum.map(&Model.new!/1)
-      |> Pricing.apply_cost_components()
+      |> Enum.map(&Pricing.apply_offer_pricing(&1, nil))
       |> Map.new(&{&1.id, &1})
 
     %{models: models}
@@ -43,8 +45,8 @@ defmodule LLMDB.DeepinfraDiscountPricingTest do
       assert selected.unresolved == []
       assert length(selected.components) == 3
       assert rates(selected.components) == cost
-      assert Pricing.validate_components(model.pricing.components) == :ok
-      assert Pricing.apply_cost_components([model]) == [model]
+      assert PricingValidation.validate_components(model.pricing.components) == :ok
+      assert Pricing.apply_offer_pricing(model, nil) == model
       assert length(model.extra.pricing.source_urls) == 3
     end
 
@@ -88,7 +90,7 @@ defmodule LLMDB.DeepinfraDiscountPricingTest do
     refute Map.has_key?(model["extra"]["pricing"], "discount")
     refute Map.has_key?(model["extra"]["pricing"], "discount_already_applied")
     refute Map.has_key?(model["extra"]["pricing"], "discount_ends_at")
-    [model] = Pricing.apply_cost_components([model])
+    model = Pricing.apply_offer_pricing(model, nil)
     selected = Pricing.components_for(model)
     assert selected.unresolved == []
     assert length(selected.components) == 3

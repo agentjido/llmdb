@@ -1,7 +1,12 @@
 defmodule LLMDB.ModelResolver do
   @moduledoc false
 
-  alias LLMDB.ModelResolver.Defaults
+  @prefix_rules %{amazon_bedrock: ~w(us. eu. ap. apac. ca. au. jp. us-gov. global.)}
+
+  @provider_aliases %{google_vertex_anthropic: :google_vertex}
+
+  @doc false
+  def provider_alias_of(provider, default), do: Map.get(@provider_aliases, provider, default)
 
   @type resolution :: {atom(), String.t(), map()}
   @type mode :: :canonical | :alias
@@ -10,7 +15,7 @@ defmodule LLMDB.ModelResolver do
 
   @spec prefix_rules([map()]) :: prefix_rules()
   def prefix_rules(providers) do
-    Enum.reduce(providers, Defaults.prefix_rules(), fn provider, rules ->
+    Enum.reduce(providers, @prefix_rules, fn provider, rules ->
       extra = field(provider, :extra) || %{}
 
       case field(extra, :model_id_prefixes) do
@@ -122,6 +127,67 @@ defmodule LLMDB.ModelResolver do
       end
     end)
   end
+
+  def route_model(model, id, prefixes) do
+    case strip_prefix(id, prefixes) do
+      {_base, nil} ->
+        model
+
+      {_base, prefix} ->
+        {api_id, _rest} = strip_prefix(model.provider_model_id || id, prefixes)
+        %{model | provider_model_id: prefix <> api_id}
+    end
+  end
+
+  @doc false
+  def index_models(models) do
+    Map.new(models, &{{field(&1, :provider), field(&1, :id)}, &1})
+  end
+
+  @doc false
+  def index_aliases(models) do
+    models
+    |> Enum.flat_map(fn model ->
+      provider = field(model, :provider)
+      canonical_id = field(model, :id)
+
+      Enum.map(field(model, :aliases) || [], fn alias_name ->
+        {{provider, alias_name}, canonical_id}
+      end)
+    end)
+    |> Map.new()
+  end
+
+  @doc false
+  def index_provider_lookup_ids(providers) do
+    provider_ids_by_name =
+      Map.new(providers, fn provider ->
+        provider_id = field(provider, :id)
+        {to_string(provider_id), provider_id}
+      end)
+
+    Enum.reduce(providers, %{}, fn provider, acc ->
+      provider_id = field(provider, :id)
+      alias_of = normalize_provider_id(field(provider, :alias_of), provider_ids_by_name)
+      acc = Map.put_new(acc, provider_id, [provider_id])
+
+      if is_atom(alias_of) do
+        Map.update(acc, alias_of, [alias_of, provider_id], fn ids ->
+          Enum.uniq(ids ++ [provider_id])
+        end)
+      else
+        acc
+      end
+    end)
+  end
+
+  defp normalize_provider_id(provider_id, _provider_ids_by_name) when is_atom(provider_id),
+    do: provider_id
+
+  defp normalize_provider_id(provider_id, provider_ids_by_name) when is_binary(provider_id),
+    do: Map.get(provider_ids_by_name, provider_id)
+
+  defp normalize_provider_id(_provider_id, _provider_ids_by_name), do: nil
 
   defp field(map, key), do: Map.get(map, key) || Map.get(map, Atom.to_string(key))
 end

@@ -24,7 +24,7 @@ defmodule LLMDB.Sources.LLMAPITest do
       [data] = transform(source)
       assert data.extra.pricing_input_split_required
       assert data.cost.input == 0.3
-      [model] = data |> Model.new!() |> List.wrap() |> Pricing.apply_cost_components()
+      model = data |> Model.new!() |> Pricing.apply_offer_pricing(nil)
       refute Enum.any?(model.pricing.components, &(&1.id == "token.input"))
       assert model.modalities.input == [:text, :audio]
 
@@ -44,7 +44,7 @@ defmodule LLMDB.Sources.LLMAPITest do
         })
 
       [data] = transform(source)
-      [model] = data |> Model.new!() |> List.wrap() |> Pricing.apply_cost_components()
+      model = data |> Model.new!() |> Pricing.apply_offer_pricing(nil)
 
       for {ttl, expected} <- [{"5m", 3.75}, {"1h", 6.0}] do
         selection = Pricing.components_for(model, cache_ttl: ttl)
@@ -69,7 +69,7 @@ defmodule LLMDB.Sources.LLMAPITest do
 
       [data] = transform(source)
       assert data.extra.unmapped_pricing["input_cache_write_1h"] == "unknown"
-      [model] = data |> Model.new!() |> List.wrap() |> Pricing.apply_cost_components()
+      model = data |> Model.new!() |> Pricing.apply_offer_pricing(nil)
       selection = Pricing.components_for(model, cache_ttl: "1h")
       refute Enum.any?(selection.components, &String.starts_with?(&1.id, "token.cache_write"))
     end
@@ -77,7 +77,7 @@ defmodule LLMDB.Sources.LLMAPITest do
     test "zero and hour-only prices remain explicit rather than becoming default-duration prices" do
       source = Map.put(chat("hour-only"), "pricing", %{"input_cache_write_1h" => "0"})
       [data] = transform(source)
-      [model] = data |> Model.new!() |> List.wrap() |> Pricing.apply_cost_components()
+      model = data |> Model.new!() |> Pricing.apply_offer_pricing(nil)
       assert [%{rate: rate}] = Pricing.components_for(model, cache_ttl: "1h").components
       assert rate == 0.0
       assert [] == Pricing.components_for(model, cache_ttl: "5m").components

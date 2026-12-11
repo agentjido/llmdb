@@ -1,7 +1,8 @@
 defmodule LLMDB.ZAICodingPlanPricingTest do
   use ExUnit.Case, async: true
 
-  alias LLMDB.{Model, Normalize, Pricing}
+  alias LLMDB.{Model, Pricing}
+  alias LLMDB.Build.Normalize
   alias LLMDB.Sources.Local
 
   @rates %{
@@ -23,7 +24,7 @@ defmodule LLMDB.ZAICodingPlanPricingTest do
       |> Normalize.normalize_models()
       |> Enum.filter(&Map.has_key?(@rates, &1.id))
       |> Enum.map(&Model.new!(Map.put(&1, :cost, @legacy_cost)))
-      |> Pricing.apply_cost_components()
+      |> Enum.map(&Pricing.apply_offer_pricing(&1, nil))
       |> Map.new(&{&1.id, &1})
 
     %{models: models}
@@ -93,7 +94,7 @@ defmodule LLMDB.ZAICodingPlanPricingTest do
       assert length(model.pricing.components) == 6
       assert Enum.all?(model.pricing.components, &(&1.rate > 0))
       refute Enum.any?(model.pricing.components, &(&1.meter == "cache_write_tokens"))
-      assert Pricing.apply_cost_components([model]) == [model]
+      assert Pricing.apply_offer_pricing(model, nil) == model
     end
   end
 

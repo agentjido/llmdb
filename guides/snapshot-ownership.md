@@ -53,27 +53,14 @@ not fall back to an unrelated `latest` artifact.
 
 ## Bootstrap and consumer boundary
 
-The tracked snapshot remains present before Elixir compilation. That preserves
-the existing order for a fresh clone and for Git, path, and Hex dependencies:
+A source checkout contains the canonical JSON snapshot. Source compilation
+uses it to build the bounded provider registry and the standalone CDB. Hex
+consumers compile the provider registry from the CDB bundled in the archive.
+LLMDB verifies that CDB on first use, without a network request.
 
-1. dependency files are installed from the lock or package manifest;
-2. the trusted packaged snapshot compiles the bounded provider registry;
-3. `LLMDB.Packaged` either records the snapshot as an external resource or
-   embeds it when `compile_embed: true`;
-4. the first catalog query verifies and loads that same snapshot without a
-   provider network request or credentials.
-
-Provider registry compilation now fails if the trusted snapshot is absent,
-malformed, has an unsafe provider ID, or exceeds the provider limit. Runtime
-JSON still cannot create provider atoms. In pull-request CI, the effective
-snapshot is installed before the final compile/test pass, so a newly added
-provider reaches the final compiled registry.
-
-Hex continues to contain compact `priv/llm_db/snapshot.json`. The NPM exporter
-continues to derive deterministic provider shards and its manifest from that
-same strict snapshot. Both therefore carry the same semantic `snapshot_id` for
-a release. No consumer compilation or query downloads an artifact, resolves a
-floating `latest`, or contacts provider APIs.
+Hex and NPM carry the same source `snapshot_id`. Hex uses a CDB for offline
+lookup. The NPM exporter builds deterministic shards from the same verified
+source snapshot. Runtime files cannot add provider atoms.
 
 ## Reproducibility and time
 

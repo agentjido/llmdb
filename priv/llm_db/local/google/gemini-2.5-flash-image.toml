@@ -67,7 +67,8 @@ top_p = 0.95
 version = "2.0"
 supported_generation_methods = ["generateContent", "countTokens", "batchGenerateContent"]
 
+# Source checked 2026-12-07: https://ai.google.dev/gemini-api/docs/deprecations
 [lifecycle]
 status = "deprecated"
-retires_at = "2026-10-02"
-replacement = "gemini-3.1-flash-image"
+retires_at = "2027-03-15"
+replacement = "gemini-3.1-flash-lite-image"

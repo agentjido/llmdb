@@ -1,10 +1,14 @@
 # Sources and Engine
 
+Build the catalog from an LLMDB source checkout in the default `dev` Mix
+environment. The checkout provides `LLMDB.Engine`, `LLMDB.Source`, and
+`LLMDB.Snapshot.Builder`.
+
 `LLMDB.Engine` is the build-time ETL pipeline. It loads only the sources passed
 to it (or returned by `LLMDB.Config.sources!/0`), normalizes and validates their
 data, merges the source layers, enriches the result, and emits a canonical
-snapshot. Consumer runtime loading is separate: `LLMDB.load/1` reads a packaged
-or explicitly configured snapshot, then applies consumer filters and indexes.
+snapshot. The catalog compiler uses the verified snapshot to build the CDB.
+Consumers query that CDB through `LLMDB`.
 
 ## Source Behaviour
 
@@ -48,6 +52,8 @@ validation happens in the Engine.
 ## Built-in Sources
 
 ### Remote cached sources
+
+Use these built-in adapters from an LLMDB source checkout.
 
 Models.dev, OpenRouter, OpenAI, Anthropic, Google, Meta, xAI, ZenMux, LLM API,
 Inference.net, and Llmfit have source adapters. Run `mix llm_db.pull` to refresh
@@ -127,7 +133,7 @@ The Superlinked source reads the account-visible Superlinked Inference Engine
 catalog from `https://api.superlinked.com/v1/models`. Set `SIE_API_KEY` or
 `SUPERLINKED_API_KEY`, run
 `mix llm_db.pull --source superlinked`, and then run
-`mix llm_db.build --install`. The source keeps earlier models when an
+`mix llm_db.build`. The source keeps earlier models when an
 account-specific reply omits them. Token-output models get the OpenAI Chat
 Completions contract. Dense-output models get the OpenAI Embeddings contract.
 Score output records rerank capability. Native sparse, multivector, extraction,
@@ -170,8 +176,8 @@ snapshot.
 5. **Finalize** — enrich records and nest models beneath providers.
 6. **Ensure viable** — warn when the resulting catalog is empty.
 
-Allow/deny filters, provider preferences, custom runtime overlays, and runtime
-indexes are `LLMDB.load/1` concerns, not Engine stages.
+Consumers pass filters and preferences to `LLMDB.candidates/1` and
+`LLMDB.select/1`. `mix llm_db.model.install` adds complete offers to an app.
 
 ## Supported Maintainer Tasks
 

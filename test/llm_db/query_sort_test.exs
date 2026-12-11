@@ -2,10 +2,10 @@ defmodule LLMDB.QuerySortTest do
   use ExUnit.Case, async: false
 
   alias LLMDB.{Catalog, Model, Provider}
+  alias LLMDB.Test.Index
 
   setup do
-    Catalog.clear!()
-    on_exit(&Catalog.clear!/0)
+    on_exit(&Index.clear!/0)
 
     providers = [
       Provider.new!(%{id: :google_vertex, name: "Google Vertex"}),
@@ -27,7 +27,7 @@ defmodule LLMDB.QuerySortTest do
         digest: "query-sort-test"
       )
 
-    Catalog.put!(catalog, source: :test)
+    Index.put!(catalog, [])
     :ok
   end
 
@@ -36,7 +36,7 @@ defmodule LLMDB.QuerySortTest do
              {:google_vertex, "claude-model"}
            ]
 
-    assert LLMDB.candidates(sort_by: :total_parameters) == [
+    assert LLMDB.candidates(sort_by: :total_parameters, prefer: [:google_vertex]) == [
              {:google_vertex, "claude-model"},
              {:google_vertex_anthropic, "claude-model"}
            ]

@@ -104,8 +104,8 @@ The implementation work should be planned around these existing boundaries:
   the pricing component shape and must be updated with model-level pricing.
 - `lib/llm_db/pricing.ex` converts legacy `cost` maps into
   `pricing.components` and merges provider defaults at load time.
-- `lib/llm_db/sources/openai.ex` maps OpenAI's direct `/v1/models` inventory.
-- `lib/llm_db/sources/anthropic.ex` maps Anthropic's direct `/v1/models`
+- `maintainer/llm_db/sources/openai.ex` maps OpenAI's direct `/v1/models` inventory.
+- `maintainer/llm_db/sources/anthropic.ex` maps Anthropic's direct `/v1/models`
   inventory, limits, modalities, and a small subset of capabilities.
 - `priv/llm_db/local/<provider>/*.toml` should remain the place for official
   docs-only facts such as pricing and lifecycle.
@@ -662,22 +662,13 @@ LLMDB.Pricing.components_for(model,
   cache_ttl: "1h",
   inference_geo: "us"
 )
-
-LLMDB.Pricing.select_components(model,
-  api: "batch",
-  input_tokens: 900_000,
-  cache_ttl: "1h",
-  inference_geo: "us"
-)
 ```
 
 This keeps `%LLMDB.Model{}` as metadata and lets billing logic evolve
 independently.
 
-The compatible helper should return both selected components and unresolved
-modifiers when conditions are incomplete. The strict helper should also validate
-component roles, references, conditions, and rate-group cardinality. Silent best
-guesses are worse than explicit errors for billing.
+The runtime helper returns selected and unresolved components. The checkout
+validates component roles, references, conditions, and rate groups.
 
 ## Backward Compatibility Plan
 

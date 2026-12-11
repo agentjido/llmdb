@@ -340,12 +340,44 @@ LLMDB.model({:openrouter, "openai/gpt-3.5-turbo-0613"})
 LLMDB.fetch_model({:openrouter, "openai/gpt-3.5-turbo-0613"}, timeout: 5_000)
 ```
 
-For bulk use, download `catalog-full.json` and `catalog-manifest.json` from the
-GitHub release that matches your dependency version. Compare the manifest's
-release version, snapshot ID, byte count, and SHA-256 with the download before
-loading it. Pass the verified file to `LLMDB.load/1` from an application that
-needs to use the complete catalog offline.
+### Install one offer
+
+Update your catalog data while keeping your application's dependency lockfile.
+Set the application name once in `config/config.exs`:
 
 ```elixir
-LLMDB.load(snapshot_source: {:file, "/path/to/catalog-full.json"})
+config :llm_db, installed_models: :my_app
 ```
+
+From the application directory, install an exact offer that your base catalog
+does not yet include:
+
+```sh
+mix llm_db.model.install albert:gpt-oss-120b
+```
+
+The task fetches the same definition available from **Download model JSON**
+on LLMCatalog. Commit the file it reports under `priv/llm_db/models/`. The app
+reads installed offers from its release directory and applies its usual model
+filters. This lookup uses local files:
+
+```elixir
+{:ok, model} = LLMDB.model("albert:gpt-oss-120b")
+```
+
+An installed offer must use a provider supported by the base catalog. Requests
+also require a compatible provider adapter and the application's credentials.
+If a dependency update adds the same canonical offer, the first model lookup
+fails and names the file to remove. Remove it, commit the deletion, and
+rebuild to use the bundled offer. The task preserves any existing file when
+an install fails.
+
+### Load a complete catalog
+
+Download `catalog-full.json` and `catalog-manifest.json` from the matching
+GitHub release. Check the manifest's release version, byte count, SHA-256, and
+snapshot ID before use.
+
+The full catalog groups offers under `providers[provider_id].models[model_id]`.
+History checkpoints are published separately. Each checkpoint release contains
+a matching metadata file and archive with model history in `events/*.ndjson`.

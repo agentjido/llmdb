@@ -1,7 +1,8 @@
 defmodule LLMDB.ReflectionMetadataTest do
   use ExUnit.Case, async: true
 
-  alias LLMDB.{ExecutionContract, Model, Normalize, Packaged, Provider}
+  alias LLMDB.{ExecutionContract, Model, Packaged, Provider}
+  alias LLMDB.Build.Normalize
   alias LLMDB.Sources.Local
 
   @model_id "Beam-1.0-501B-A23B"

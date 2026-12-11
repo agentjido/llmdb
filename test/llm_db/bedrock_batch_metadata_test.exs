@@ -1,7 +1,8 @@
 defmodule LLMDB.BedrockBatchMetadataTest do
   use ExUnit.Case, async: true
 
-  alias LLMDB.{Model, Normalize}
+  alias LLMDB.{Model}
+  alias LLMDB.Build.Normalize
   alias LLMDB.Sources.Local
 
   test "Nova Lite and Nova Pro declare batch inference support" do

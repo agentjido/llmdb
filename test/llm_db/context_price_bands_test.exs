@@ -59,7 +59,7 @@ defmodule LLMDB.ContextPriceBandsTest do
                Keyword.merge(context, input_tokens: last_short, output_tokens: 100_000)
              ) == short
 
-      [enriched] = Pricing.apply_cost_components([model])
+      enriched = Pricing.apply_offer_pricing(model, nil)
 
       assert Enum.sort_by(enriched.pricing.components, & &1.id) ==
                Enum.sort_by(model.pricing.components, & &1.id)

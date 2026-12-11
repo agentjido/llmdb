@@ -5,10 +5,47 @@ through the same integrity, structural validation, bounded atom-decoding, and
 catalog construction boundaries. They produce the same `LLMDB.Provider` and
 `LLMDB.Model` values.
 
-The packaged `priv/llm_db/snapshot.json`, normal `mix llm_db.build` output, and
+The checked-in `priv/llm_db/snapshot.json`, normal `mix llm_db.build` output, and
 published GitHub Release snapshots remain schema v1 in this minor release.
 `LLMDB.Snapshot.schema_version/0` therefore continues to return `1`.
 `LLMDB.Snapshot.sparse_schema_version/0` returns `2`.
+
+## Identity and historical providers
+
+New snapshots use the canonical model row ID as the key in the provider's
+`models` map. A model row with no `provider` field inherits the containing
+provider's ID. Publication checks both parts of the offer key.
+
+Readers preserve support for older snapshots. If a model row ID differs from
+its map key, Elixir uses the row ID. npm accepts the row ID when the existing
+lookup paths miss. Raw JSON and npm's raw model keys preserve the input.
+
+Elixir compiles a bounded registry from the package's snapshot and the
+checked-in historical provider registry. The historical entries refer to
+verified release snapshots. When a provider disappears from the packaged
+snapshot, record its ID and the published snapshot ID that contains it in
+`maintainer/historical_providers.json`. Arbitrary runtime files
+cannot create provider atoms.
+
+## Packaged catalog
+
+A Git or path dependency builds `priv/llm_db/catalog.cdb` during `mix compile`.
+`mix hex.build` also runs that compiler. The Hex package contains the CDB,
+which has the source snapshot ID, providers, model records, and lookup tables.
+The checked-in JSON supplies the build and the NPM export.
+
+On first use, LLMDB checks the whole CDB against the SHA-256 digest recorded
+during compilation. It keeps the verified bytes and shared dictionary in
+memory. Each lookup checks the record CRC and decodes only the required entries.
+The CDB stores repeated terms once and compresses records separately with
+DEFLATE. The builder selects shared terms from each snapshot and puts the
+preset DEFLATE dictionary from `maintainer/catalog.deflate-dict` inside the
+CDB. The packaged reader uses the BEAM runtime for both operations.
+
+Install a new offer with `mix llm_db.model.install provider:model`. LLMDB
+loads the application's installed files with the catalog. An installed
+definition with the same provider and canonical model ID as a bundled record
+raises a load error and shows the file to remove.
 
 ## Sparse encoding rules
 
@@ -47,7 +84,7 @@ mix llm_db.build --schema-version 2
 
 The default output is `_build/llm_db/snapshot-v2/snapshot.json`. Use
 `--output-dir` to select another local directory. The task rejects
-`--schema-version 2 --install`, and `mix llm_db.snapshot.publish` continues to
+`--schema-version 2 --install-source`, and `mix llm_db.snapshot.publish` continues to
 publish v1. This prevents an older consumer from receiving a representation it
 cannot decode.
 

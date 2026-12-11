@@ -5,6 +5,24 @@ defmodule LLMDB.ModelMetadataTest do
 
   @spec_id {:openrouter, "openai/gpt-3.5-turbo-0613"}
 
+  test "fetches only the requested canonical definition" do
+    definition = File.read!(Path.expand("../fixtures/model-definition.json", __DIR__))
+
+    plug = fn conn ->
+      assert conn.request_path == "/api/v1/models/openrouter/example/new-model"
+      assert conn.query_string == "format=definition"
+      send_resp(conn, 200, definition)
+    end
+
+    assert {:ok, %LLMDB.Model{provider_model_id: "example/new-model-2026-12"}, _, ^definition} =
+             LLMDB.ModelMetadata.fetch_definition("openrouter:example/new-model", plug: plug)
+
+    assert {:error, :unexpected_offer_identity} =
+             LLMDB.ModelMetadata.fetch_definition(@spec_id,
+               plug: &send_resp(&1, 200, definition)
+             )
+  end
+
   test "validates display metadata and drops remote execution fields" do
     plug = fn conn ->
       assert conn.request_path == "/api/v1/models/openrouter/openai/gpt-3.5-turbo-0613"
@@ -15,6 +33,7 @@ defmodule LLMDB.ModelMetadataTest do
         envelope(%{
           id: "openai/gpt-3.5-turbo-0613",
           provider: "openrouter",
+          provider_model_id: "provider-routed-id",
           modalities: %{input: ["text"]},
           base_url: "https://example.invalid",
           execution: %{text: "invalid"},
@@ -26,6 +45,7 @@ defmodule LLMDB.ModelMetadataTest do
     assert {:ok,
             %LLMDB.Model{
               provider: :openrouter,
+              provider_model_id: nil,
               modalities: %{input: [:text]},
               base_url: nil,
               execution: nil,
@@ -56,13 +76,13 @@ defmodule LLMDB.ModelMetadataTest do
   end
 
   test "parses a known string spec without reading or updating the local catalog" do
-    LLMDB.Store.clear!()
-    assert LLMDB.snapshot() == nil
+    LLMDB.PackagedLookup.clear()
+    refute :persistent_term.get({LLMDB.PackagedLookup, :catalog}, nil)
     id = "openai/gpt-3.5-turbo-0613"
     plug = fn conn -> send_resp(conn, 200, envelope(%{id: id, provider: "openrouter"})) end
 
     assert {:ok, %LLMDB.Model{id: ^id}} = LLMDB.fetch_model("openrouter:" <> id, plug: plug)
-    assert LLMDB.snapshot() == nil
+    refute :persistent_term.get({LLMDB.PackagedLookup, :catalog}, nil)
   end
 
   test "uses the standard HTTP adapter and keeps the complete request within the deadline" do

@@ -1,0 +1,1465 @@
+{
+  "data": [
+    {
+      "architecture": {
+        "input_modalities": [
+          "text"
+        ],
+        "output_modalities": [
+          "embedding"
+        ],
+        "tokenizer": "GPT"
+      },
+      "context_length": 8192,
+      "family": "amazon",
+      "free": false,
+      "id": "amazon.titan-embed-text-v2:0",
+      "kind": "embedding",
+      "name": "Amazon Titan Embed Text v2",
+      "pricing": {
+        "completion": "",
+        "prompt": "0.00000002"
+      },
+      "providers": [
+        {
+          "contextSize": 8192,
+          "json_output": false,
+          "modelName": "amazon.titan-embed-text-v2:0",
+          "parallelToolCalls": false,
+          "providerId": "aws-bedrock",
+          "reasoning": false,
+          "streaming": false,
+          "structured_outputs": false,
+          "tools": false,
+          "vision": false
+        }
+      ],
+      "reasoning_levels": [],
+      "released_at": "2024-04-30",
+      "supported_parameters": null
+    },
+    {
+      "aliases": [
+        "claude-haiku-4.5"
+      ],
+      "architecture": {
+        "input_modalities": [
+          "text",
+          "image"
+        ],
+        "output_modalities": [
+          "text"
+        ],
+        "tokenizer": "GPT"
+      },
+      "context_length": 200000,
+      "family": "anthropic",
+      "free": false,
+      "id": "claude-haiku-4-5",
+      "kind": "chat",
+      "name": "Claude Haiku 4.5",
+      "pricing": {
+        "completion": "0.000005",
+        "input_cache_read": "0.0000001",
+        "input_cache_write": "0.00000125",
+        "input_cache_write_1h": "0.000002",
+        "prompt": "0.000001",
+        "web_search": "0.01"
+      },
+      "providers": [
+        {
+          "contextSize": 200000,
+          "json_output": true,
+          "modelName": "claude-haiku-4-5",
+          "parallelToolCalls": false,
+          "providerId": "anthropic",
+          "reasoning": false,
+          "streaming": true,
+          "structured_outputs": true,
+          "tools": true,
+          "vision": true
+        },
+        {
+          "contextSize": 200000,
+          "json_output": true,
+          "modelName": "anthropic.claude-haiku-4-5-20251001-v1:0",
+          "parallelToolCalls": false,
+          "providerId": "aws-bedrock",
+          "reasoning": false,
+          "streaming": true,
+          "structured_outputs": true,
+          "tools": true,
+          "vision": true
+        }
+      ],
+      "reasoning_levels": [
+        "low",
+        "medium",
+        "high",
+        "max"
+      ],
+      "released_at": "2025-10-15",
+      "supported_parameters": [
+        "temperature",
+        "max_tokens",
+        "top_p",
+        "frequency_penalty",
+        "presence_penalty",
+        "response_format",
+        "tools",
+        "tool_choice"
+      ]
+    },
+    {
+      "aliases": [
+        "claude-sonnet-4.6"
+      ],
+      "architecture": {
+        "input_modalities": [
+          "text",
+          "image"
+        ],
+        "output_modalities": [
+          "text"
+        ],
+        "tokenizer": "GPT"
+      },
+      "context_length": 1000000,
+      "family": "anthropic",
+      "free": false,
+      "id": "claude-sonnet-4-6",
+      "kind": "chat",
+      "name": "Claude Sonnet 4.6",
+      "pricing": {
+        "completion": "0.000015",
+        "input_cache_read": "0.0000003",
+        "input_cache_write": "0.00000375",
+        "input_cache_write_1h": "0.000006",
+        "prompt": "0.000003",
+        "web_search": "0.01"
+      },
+      "providers": [
+        {
+          "contextSize": 1000000,
+          "json_output": true,
+          "modelName": "claude-sonnet-4-6",
+          "parallelToolCalls": false,
+          "providerId": "anthropic",
+          "reasoning": true,
+          "streaming": true,
+          "structured_outputs": true,
+          "tools": true,
+          "vision": true
+        },
+        {
+          "contextSize": 1000000,
+          "json_output": true,
+          "modelName": "anthropic.claude-sonnet-4-6",
+          "parallelToolCalls": false,
+          "providerId": "aws-bedrock",
+          "reasoning": true,
+          "streaming": true,
+          "structured_outputs": true,
+          "tools": true,
+          "vision": true
+        }
+      ],
+      "reasoning_levels": [
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ],
+      "released_at": "2026-02-17",
+      "supported_parameters": [
+        "temperature",
+        "max_tokens",
+        "top_p",
+        "frequency_penalty",
+        "presence_penalty",
+        "response_format",
+        "tools",
+        "tool_choice",
+        "reasoning"
+      ]
+    },
+    {
+      "architecture": {
+        "input_modalities": [
+          "text"
+        ],
+        "output_modalities": [
+          "text"
+        ],
+        "tokenizer": "GPT"
+      },
+      "context_length": 1048576,
+      "family": "deepseek",
+      "free": false,
+      "id": "deepseek-v4-flash",
+      "kind": "chat",
+      "name": "DeepSeek V4 Flash (Apr 23)",
+      "pricing": {
+        "completion": "0.00000051",
+        "input_cache_read": "0.000000028",
+        "prompt": "0.00000019"
+      },
+      "providers": [
+        {
+          "contextSize": 1048576,
+          "json_output": true,
+          "modelName": "DeepSeek-V4-Flash",
+          "parallelToolCalls": false,
+          "providerId": "azure",
+          "reasoning": true,
+          "streaming": true,
+          "structured_outputs": false,
+          "tools": true,
+          "vision": false
+        }
+      ],
+      "reasoning_levels": [],
+      "released_at": "2026-04-25",
+      "supported_parameters": [
+        "temperature",
+        "max_tokens",
+        "top_p",
+        "frequency_penalty",
+        "presence_penalty",
+        "response_format",
+        "tools",
+        "tool_choice",
+        "reasoning"
+      ]
+    },
+    {
+      "aliases": [
+        "deepseek-v4.1-flash"
+      ],
+      "architecture": {
+        "input_modalities": [
+          "text",
+          "image"
+        ],
+        "output_modalities": [
+          "text"
+        ],
+        "tokenizer": "GPT"
+      },
+      "context_length": 1000000,
+      "family": "deepseek-flash",
+      "free": false,
+      "id": "deepseek/deepseek-v4.1-flash",
+      "kind": "chat",
+      "name": "DeepSeek V4.1 Flash",
+      "pricing": {
+        "completion": "0.0000012",
+        "input_cache_read": "0.000000006",
+        "prompt": "0.0000003"
+      },
+      "providers": [
+        {
+          "contextSize": 1000000,
+          "json_output": true,
+          "modelName": "deepseek/deepseek-v4.1-flash-1017",
+          "parallelToolCalls": false,
+          "providerId": "novita",
+          "reasoning": true,
+          "streaming": true,
+          "structured_outputs": true,
+          "tools": true,
+          "vision": true
+        },
+        {
+          "contextSize": 1000000,
+          "json_output": true,
+          "modelName": "deepseek-v4.1-flash-1017",
+          "parallelToolCalls": false,
+          "providerId": "melious",
+          "reasoning": true,
+          "streaming": true,
+          "structured_outputs": false,
+          "tools": true,
+          "vision": true
+        },
+        {
+          "contextSize": 1000000,
+          "json_output": true,
+          "modelName": "deepseek-v4.1-flash-1017",
+          "parallelToolCalls": false,
+          "providerId": "alibaba",
+          "reasoning": true,
+          "streaming": true,
+          "structured_outputs": true,
+          "tools": true,
+          "vision": true
+        },
+        {
+          "contextSize": 1000000,
+          "json_output": true,
+          "modelName": "deepseek-flash",
+          "parallelToolCalls": false,
+          "providerId": "deepseek",
+          "reasoning": true,
+          "streaming": true,
+          "structured_outputs": false,
+          "tools": true,
+          "vision": true
+        },
+        {
+          "contextSize": 1048576,
+          "json_output": true,
+          "modelName": "deepseek/deepseek-v4.1-flash-1017",
+          "parallelToolCalls": false,
+          "providerId": "boundless",
+          "reasoning": true,
+          "streaming": true,
+          "structured_outputs": true,
+          "tools": true,
+          "vision": true
+        },
+        {
+          "contextSize": 1000000,
+          "json_output": true,
+          "modelName": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+          "parallelToolCalls": false,
+          "providerId": "togetherai",
+          "reasoning": true,
+          "streaming": true,
+          "structured_outputs": true,
+          "tools": true,
+          "vision": true
+        }
+      ],
+      "reasoning_levels": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "released_at": "2026-09-10",
+      "supported_parameters": [
+        "frequency_penalty",
+        "logit_bias",
+        "logprobs",
+        "max_completion_tokens",
+        "max_tokens",
+        "min_p",
+        "parallel_tool_calls",
+        "presence_penalty",
+        "reasoning",
+        "reasoning_effort",
+        "repetition_penalty",
+        "response_format",
+        "seed",
+        "stop",
+        "structured_outputs",
+        "temperature",
+        "tool_choice",
+        "tools",
+        "top_k",
+        "top_logprobs",
+        "top_p",
+        "stream"
+      ]
+    },
+    {
+      "architecture": {
+        "input_modalities": [
+          "text",
+          "image",
+          "audio"
+        ],
+        "output_modalities": [
+          "text"
+        ],
+        "tokenizer": "GPT"
+      },
+      "context_length": 1048576,
+      "family": "google",
+      "free": false,
+      "id": "gemini-2.5-flash",
+      "kind": "chat",
+      "name": "Gemini 2.5 Flash",
+      "pricing": {
+        "audio_input": "0.000001",
+        "completion": "0.0000025",
+        "input_cache_read": "0.00000003",
+        "prompt": "0.0000003"
+      },
+      "providers": [
+        {
+          "audio_input": true,
+          "contextSize": 1048576,
+          "json_output": true,
+          "modelName": "gemini-2.5-flash",
+          "parallelToolCalls": false,
+          "providerId": "google-ai-studio",
+          "reasoning": true,
+          "streaming": true,
+          "structured_outputs": false,
+          "tools": true,
+          "vision": true
+        },
+        {
+          "audio_input": true,
+          "contextSize": 1048576,
+          "json_output": true,
+          "modelName": "gemini-2.5-flash",
+          "parallelToolCalls": false,
+          "providerId": "google-vertex",
+          "reasoning": true,
+          "streaming": true,
+          "structured_outputs": false,
+          "tools": true,
+          "vision": true
+        }
+      ],
+      "reasoning_levels": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "released_at": "2025-05-20",
+      "supported_parameters": [
+        "temperature",
+        "max_tokens",
+        "top_p",
+        "response_format",
+        "tools",
+        "tool_choice",
+        "reasoning"
+      ]
+    },
+    {
+      "architecture": {
+        "input_modalities": [
+          "text",
+          "image",
+          "audio"
+        ],
+        "output_modalities": [
+          "text"
+        ],
+        "tokenizer": "GPT"
+      },
+      "context_length": 1048576,
+      "family": "google",
+      "free": false,
+      "id": "gemini-2.5-flash-lite",
+      "kind": "chat",
+      "name": "Gemini 2.5 Flash Lite",
+      "pricing": {
+        "audio_input": "0.0000003",
+        "completion": "0.0000004",
+        "input_cache_read": "0.00000001",
+        "prompt": "0.0000001"
+      },
+      "providers": [
+        {
+          "audio_input": true,
+          "contextSize": 1048576,
+          "json_output": true,
+          "modelName": "gemini-2.5-flash-lite",
+          "parallelToolCalls": false,
+          "providerId": "google-ai-studio",
+          "reasoning": false,
+          "streaming": true,
+          "structured_outputs": false,
+          "tools": true,
+          "vision": true
+        }
+      ],
+      "reasoning_levels": [],
+      "released_at": "2025-05-20",
+      "supported_parameters": [
+        "temperature",
+        "max_tokens",
+        "top_p",
+        "response_format",
+        "tools",
+        "tool_choice"
+      ]
+    },
+    {
+      "architecture": {
+        "input_modalities": [
+          "text",
+          "image",
+          "audio"
+        ],
+        "output_modalities": [
+          "text"
+        ],
+        "tokenizer": "GPT"
+      },
+      "context_length": 1048576,
+      "family": "google",
+      "free": false,
+      "id": "gemini-3-flash-preview",
+      "kind": "chat",
+      "name": "Gemini 3 Flash (Preview)",
+      "pricing": {
+        "audio_input": "0.000001",
+        "completion": "0.000003",
+        "input_cache_read": "0.00000005",
+        "prompt": "0.0000005"
+      },
+      "providers": [
+        {
+          "audio_input": true,
+          "contextSize": 1048576,
+          "json_output": true,
+          "modelName": "gemini-3-flash-preview",
+          "parallelToolCalls": false,
+          "providerId": "google-ai-studio",
+          "reasoning": true,
+          "streaming": true,
+          "structured_outputs": false,
+          "tools": true,
+          "vision": true
+        },
+        {
+          "audio_input": true,
+          "contextSize": 1048576,
+          "json_output": true,
+          "modelName": "gemini-3-flash-preview",
+          "parallelToolCalls": false,
+          "providerId": "google-vertex",
+          "reasoning": true,
+          "streaming": true,
+          "structured_outputs": false,
+          "tools": true,
+          "vision": true
+        }
+      ],
+      "reasoning_levels": [
+        "minimal",
+        "low",
+        "medium",
+        "high"
+      ],
+      "released_at": "2025-12-17",
+      "supported_parameters": [
+        "temperature",
+        "max_tokens",
+        "top_p",
+        "response_format",
+        "tools",
+        "tool_choice",
+        "reasoning"
+      ]
+    },
+    {
+      "architecture": {
+        "input_modalities": [
+          "text",
+          "image",
+          "audio"
+        ],
+        "output_modalities": [
+          "text"
+        ],
+        "tokenizer": "GPT"
+      },
+      "context_length": 1048576,
+      "family": "google",
+      "free": false,
+      "id": "gemini-3.1-flash-lite",
+      "kind": "chat",
+      "name": "Gemini 3.1 Flash Lite",
+      "pricing": {
+        "audio_input": "0.0000005",
+        "completion": "0.0000015",
+        "input_cache_read": "0.000000025",
+        "prompt": "0.00000025"
+      },
+      "providers": [
+        {
+          "audio_input": true,
+          "contextSize": 1048576,
+          "json_output": true,
+          "modelName": "gemini-3.1-flash-lite",
+          "parallelToolCalls": false,
+          "providerId": "google-ai-studio",
+          "reasoning": true,
+          "streaming": true,
+          "structured_outputs": false,
+          "tools": true,
+          "vision": true
+        },
+        {
+          "audio_input": true,
+          "contextSize": 1048576,
+          "json_output": true,
+          "modelName": "gemini-3.1-flash-lite",
+          "parallelToolCalls": false,
+          "providerId": "google-vertex",
+          "reasoning": true,
+          "streaming": true,
+          "structured_outputs": false,
+          "tools": true,
+          "vision": true
+        }
+      ],
+      "reasoning_levels": [
+        "minimal",
+        "low",
+        "medium",
+        "high"
+      ],
+      "released_at": "2026-05-07",
+      "supported_parameters": [
+        "temperature",
+        "max_tokens",
+        "top_p",
+        "response_format",
+        "tools",
+        "tool_choice",
+        "reasoning"
+      ]
+    },
+    {
+      "architecture": {
+        "input_modalities": [
+          "text",
+          "image"
+        ],
+        "output_modalities": [
+          "text"
+        ],
+        "tokenizer": "GPT"
+      },
+      "context_length": 1000000,
+      "family": "openai",
+      "free": false,
+      "id": "gpt-4.1-mini",
+      "kind": "chat",
+      "name": "GPT-4.1 Mini",
+      "pricing": {
+        "completion": "0.0000016",
+        "input_cache_read": "0.0000001",
+        "prompt": "0.0000004"
+      },
+      "providers": [
+        {
+          "contextSize": 1000000,
+          "json_output": true,
+          "modelName": "gpt-4.1-mini",
+          "parallelToolCalls": false,
+          "providerId": "openai",
+          "reasoning": false,
+          "streaming": true,
+          "structured_outputs": true,
+          "tools": true,
+          "vision": true
+        }
+      ],
+      "reasoning_levels": [],
+      "released_at": "2025-04-14",
+      "supported_parameters": [
+        "temperature",
+        "max_tokens",
+        "top_p",
+        "frequency_penalty",
+        "presence_penalty",
+        "response_format",
+        "tools",
+        "tool_choice"
+      ]
+    },
+    {
+      "architecture": {
+        "input_modalities": [
+          "text",
+          "image"
+        ],
+        "output_modalities": [
+          "text"
+        ],
+        "tokenizer": "GPT"
+      },
+      "context_length": 128000,
+      "family": "openai",
+      "free": false,
+      "id": "gpt-4o-mini",
+      "kind": "chat",
+      "name": "GPT-4o Mini",
+      "pricing": {
+        "completion": "0.0000006",
+        "input_cache_read": "0.000000075",
+        "prompt": "0.00000015",
+        "web_search": "0.01"
+      },
+      "providers": [
+        {
+          "contextSize": 128000,
+          "json_output": true,
+          "modelName": "gpt-4o-mini",
+          "parallelToolCalls": false,
+          "providerId": "openai",
+          "reasoning": false,
+          "streaming": true,
+          "structured_outputs": true,
+          "tools": true,
+          "vision": true
+        }
+      ],
+      "reasoning_levels": [],
+      "released_at": "2024-07-18",
+      "supported_parameters": [
+        "temperature",
+        "max_tokens",
+        "top_p",
+        "frequency_penalty",
+        "presence_penalty",
+        "response_format",
+        "tools",
+        "tool_choice"
+      ]
+    },
+    {
+      "architecture": {
+        "input_modalities": [
+          "text",
+          "image"
+        ],
+        "output_modalities": [
+          "text"
+        ],
+        "tokenizer": "GPT"
+      },
+      "context_length": 400000,
+      "deactivated_at": "2026-12-10T00:00:00Z",
+      "family": "openai",
+      "free": false,
+      "id": "gpt-5",
+      "kind": "chat",
+      "name": "GPT-5",
+      "pricing": {
+        "completion": "0.00001",
+        "input_cache_read": "0.000000125",
+        "prompt": "0.00000125",
+        "web_search": "0.01"
+      },
+      "providers": [
+        {
+          "contextSize": 400000,
+          "json_output": true,
+          "modelName": "gpt-5",
+          "parallelToolCalls": false,
+          "providerId": "azure",
+          "reasoning": true,
+          "streaming": true,
+          "structured_outputs": true,
+          "tools": true,
+          "vision": true
+        },
+        {
+          "contextSize": 400000,
+          "json_output": true,
+          "modelName": "gpt-5",
+          "parallelToolCalls": false,
+          "providerId": "openai",
+          "reasoning": true,
+          "streaming": true,
+          "structured_outputs": true,
+          "tools": true,
+          "vision": true
+        }
+      ],
+      "reasoning_levels": [
+        "minimal",
+        "low",
+        "medium",
+        "high"
+      ],
+      "released_at": "2025-08-07",
+      "supported_parameters": [
+        "temperature",
+        "reasoning",
+        "top_p",
+        "frequency_penalty",
+        "presence_penalty",
+        "response_format",
+        "tools",
+        "tool_choice"
+      ]
+    },
+    {
+      "architecture": {
+        "input_modalities": [
+          "text",
+          "image"
+        ],
+        "output_modalities": [
+          "text"
+        ],
+        "tokenizer": "GPT"
+      },
+      "context_length": 400000,
+      "deactivated_at": "2026-12-10T00:00:00Z",
+      "family": "gpt-mini",
+      "free": false,
+      "id": "gpt-5-mini",
+      "kind": "chat",
+      "name": "GPT-5 Mini",
+      "pricing": {
+        "completion": "0.000002",
+        "input_cache_read": "0.000000025",
+        "prompt": "0.00000025",
+        "web_search": "0.01"
+      },
+      "providers": [
+        {
+          "contextSize": 400000,
+          "json_output": true,
+          "modelName": "gpt-5-mini",
+          "parallelToolCalls": false,
+          "providerId": "azure",
+          "reasoning": true,
+          "streaming": true,
+          "structured_outputs": true,
+          "tools": true,
+          "vision": true
+        },
+        {
+          "contextSize": 400000,
+          "json_output": true,
+          "modelName": "gpt-5-mini",
+          "parallelToolCalls": false,
+          "providerId": "openai",
+          "reasoning": true,
+          "streaming": true,
+          "structured_outputs": true,
+          "tools": true,
+          "vision": true
+        }
+      ],
+      "reasoning_levels": [
+        "minimal",
+        "low",
+        "medium",
+        "high"
+      ],
+      "released_at": "2025-08-07",
+      "supported_parameters": [
+        "temperature",
+        "reasoning",
+        "top_p",
+        "frequency_penalty",
+        "presence_penalty",
+        "response_format",
+        "tools",
+        "tool_choice"
+      ]
+    },
+    {
+      "architecture": {
+        "input_modalities": [
+          "text",
+          "image"
+        ],
+        "output_modalities": [
+          "text"
+        ],
+        "tokenizer": "GPT"
+      },
+      "context_length": 400000,
+      "deactivated_at": "2026-12-10T00:00:00Z",
+      "family": "openai",
+      "free": false,
+      "id": "gpt-5-nano",
+      "kind": "chat",
+      "name": "GPT-5 Nano",
+      "pricing": {
+        "completion": "0.0000004",
+        "input_cache_read": "0.000000005",
+        "prompt": "0.00000005",
+        "web_search": "0.01"
+      },
+      "providers": [
+        {
+          "contextSize": 400000,
+          "json_output": true,
+          "modelName": "gpt-5-nano",
+          "parallelToolCalls": false,
+          "providerId": "azure",
+          "reasoning": true,
+          "streaming": true,
+          "structured_outputs": true,
+          "tools": true,
+          "vision": true
+        },
+        {
+          "contextSize": 400000,
+          "json_output": true,
+          "modelName": "gpt-5-nano",
+          "parallelToolCalls": false,
+          "providerId": "openai",
+          "reasoning": true,
+          "streaming": true,
+          "structured_outputs": true,
+          "tools": true,
+          "vision": true
+        }
+      ],
+      "reasoning_levels": [
+        "minimal",
+        "low",
+        "medium",
+        "high"
+      ],
+      "released_at": "2025-08-07",
+      "supported_parameters": [
+        "temperature",
+        "reasoning",
+        "top_p",
+        "frequency_penalty",
+        "presence_penalty",
+        "response_format",
+        "tools",
+        "tool_choice"
+      ]
+    },
+    {
+      "architecture": {
+        "input_modalities": [
+          "text",
+          "image"
+        ],
+        "output_modalities": [
+          "text"
+        ],
+        "tokenizer": "GPT"
+      },
+      "context_length": 400000,
+      "deactivated_at": "2026-12-10T00:00:00Z",
+      "family": "openai",
+      "free": false,
+      "id": "gpt-5-pro",
+      "kind": "chat",
+      "name": "GPT-5 Pro",
+      "pricing": {
+        "completion": "0.00012",
+        "prompt": "0.000015",
+        "web_search": "0.01"
+      },
+      "providers": [
+        {
+          "contextSize": 400000,
+          "json_output": true,
+          "modelName": "gpt-5-pro",
+          "parallelToolCalls": false,
+          "providerId": "azure",
+          "reasoning": true,
+          "responsesOnly": true,
+          "streaming": false,
+          "structured_outputs": true,
+          "tools": true,
+          "vision": true
+        },
+        {
+          "contextSize": 400000,
+          "json_output": true,
+          "modelName": "gpt-5-pro",
+          "parallelToolCalls": false,
+          "providerId": "openai",
+          "reasoning": true,
+          "responsesOnly": true,
+          "streaming": true,
+          "structured_outputs": true,
+          "tools": true,
+          "vision": true
+        }
+      ],
+      "reasoning_levels": [
+        "none",
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ],
+      "released_at": "2025-08-07",
+      "supported_parameters": [
+        "temperature",
+        "max_tokens",
+        "top_p",
+        "frequency_penalty",
+        "presence_penalty",
+        "response_format",
+        "tools",
+        "tool_choice",
+        "reasoning"
+      ]
+    },
+    {
+      "architecture": {
+        "input_modalities": [
+          "text",
+          "image"
+        ],
+        "output_modalities": [
+          "text"
+        ],
+        "tokenizer": "GPT"
+      },
+      "context_length": 1050000,
+      "family": "gpt-sol",
+      "free": false,
+      "id": "gpt-5.6-sol",
+      "kind": "chat",
+      "name": "GPT-5.6 Sol",
+      "pricing": {
+        "completion": "0.00002",
+        "input_cache_read": "0.0000004",
+        "input_cache_write": "0.000005",
+        "prompt": "0.000004",
+        "web_search": "0.014"
+      },
+      "providers": [
+        {
+          "contextSize": 1050000,
+          "json_output": true,
+          "modelName": "gpt-5.6-sol",
+          "parallelToolCalls": false,
+          "providerId": "azure",
+          "reasoning": true,
+          "responsesOnly": true,
+          "streaming": true,
+          "structured_outputs": true,
+          "tools": true,
+          "vision": true
+        },
+        {
+          "contextSize": 1050000,
+          "json_output": true,
+          "modelName": "gpt-5.6-sol",
+          "parallelToolCalls": false,
+          "providerId": "openai",
+          "reasoning": true,
+          "responsesOnly": true,
+          "streaming": true,
+          "structured_outputs": true,
+          "tools": true,
+          "vision": true
+        },
+        {
+          "contextSize": 1050000,
+          "json_output": true,
+          "modelName": "pa/gpt-5.6-sol",
+          "parallelToolCalls": false,
+          "providerId": "novita",
+          "reasoning": true,
+          "streaming": true,
+          "structured_outputs": true,
+          "tools": true,
+          "vision": true
+        }
+      ],
+      "reasoning_levels": [
+        "none",
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "released_at": "2026-07-09",
+      "supported_parameters": [
+        "temperature",
+        "top_p",
+        "top_k",
+        "max_tokens",
+        "min_p",
+        "max_completion_tokens",
+        "frequency_penalty",
+        "presence_penalty",
+        "repetition_penalty",
+        "structured_outputs",
+        "tools",
+        "response_format",
+        "tool_choice",
+        "parallel_tool_calls",
+        "reasoning",
+        "reasoning_effort",
+        "seed",
+        "stop",
+        "stream",
+        "stream_options",
+        "logit_bias",
+        "logprobs",
+        "top_logprobs",
+        "n"
+      ]
+    },
+    {
+      "architecture": {
+        "input_modalities": [
+          "text",
+          "image"
+        ],
+        "output_modalities": [
+          "text"
+        ],
+        "tokenizer": "GPT"
+      },
+      "context_length": 1000000,
+      "family": "xai",
+      "free": false,
+      "id": "grok-4.3",
+      "kind": "chat",
+      "name": "Grok 4.3",
+      "pricing": {
+        "completion": "0.0000025",
+        "input_cache_read": "0.0000002",
+        "prompt": "0.00000125"
+      },
+      "providers": [
+        {
+          "contextSize": 1000000,
+          "json_output": true,
+          "modelName": "grok-4.3",
+          "parallelToolCalls": false,
+          "providerId": "azure",
+          "reasoning": true,
+          "streaming": true,
+          "structured_outputs": true,
+          "tools": true,
+          "vision": true
+        },
+        {
+          "contextSize": 1000000,
+          "json_output": true,
+          "modelName": "grok-4.3",
+          "parallelToolCalls": false,
+          "providerId": "xai",
+          "reasoning": true,
+          "streaming": true,
+          "structured_outputs": true,
+          "tools": true,
+          "vision": true
+        }
+      ],
+      "reasoning_levels": [
+        "none",
+        "low",
+        "medium",
+        "high"
+      ],
+      "released_at": "2026-04-30",
+      "supported_parameters": [
+        "temperature",
+        "max_tokens",
+        "top_p",
+        "response_format",
+        "tools",
+        "tool_choice",
+        "reasoning_effort"
+      ]
+    },
+    {
+      "architecture": {
+        "input_modalities": [
+          "text",
+          "image"
+        ],
+        "output_modalities": [
+          "text"
+        ],
+        "tokenizer": "GPT"
+      },
+      "context_length": 262144,
+      "family": "moonshot",
+      "free": false,
+      "id": "kimi-k2.5",
+      "kind": "chat",
+      "name": "Kimi K2.5",
+      "pricing": {
+        "completion": "0.00000198",
+        "input_cache_read": "0.000000225",
+        "prompt": "0.00000035625"
+      },
+      "providers": [
+        {
+          "contextSize": 262144,
+          "json_output": true,
+          "modelName": "moonshotai/kimi-k2.5",
+          "parallelToolCalls": false,
+          "providerId": "embercloud",
+          "reasoning": false,
+          "streaming": true,
+          "structured_outputs": false,
+          "tools": true,
+          "vision": false
+        }
+      ],
+      "reasoning_levels": [],
+      "released_at": "2025-09-01",
+      "supported_parameters": [
+        "max_tokens",
+        "response_format",
+        "tools",
+        "tool_choice"
+      ]
+    },
+    {
+      "architecture": {
+        "input_modalities": [
+          "text"
+        ],
+        "output_modalities": [
+          "text"
+        ],
+        "tokenizer": "GPT"
+      },
+      "context_length": 131072,
+      "family": "meta",
+      "free": false,
+      "id": "llama-3.3-70b-instruct",
+      "kind": "chat",
+      "name": "Llama 3.3 70B Instruct",
+      "pricing": {
+        "completion": "0.0000004",
+        "prompt": "0.000000135"
+      },
+      "providers": [
+        {
+          "contextSize": 131072,
+          "json_output": false,
+          "modelName": "meta-llama/llama-3.3-70b-instruct",
+          "parallelToolCalls": false,
+          "providerId": "novita",
+          "reasoning": false,
+          "streaming": true,
+          "structured_outputs": false,
+          "tools": true,
+          "vision": false
+        }
+      ],
+      "reasoning_levels": [],
+      "released_at": "2024-12-06",
+      "supported_parameters": [
+        "temperature",
+        "max_tokens",
+        "top_p",
+        "frequency_penalty",
+        "presence_penalty",
+        "response_format",
+        "tools",
+        "tool_choice"
+      ]
+    },
+    {
+      "architecture": {
+        "input_modalities": [
+          "text",
+          "image"
+        ],
+        "output_modalities": [
+          "text"
+        ],
+        "tokenizer": "GPT"
+      },
+      "context_length": 262144,
+      "family": "mistral",
+      "free": false,
+      "id": "ministral-8b-2512",
+      "kind": "chat",
+      "name": "Ministral 8B",
+      "pricing": {
+        "completion": "0.00000015",
+        "prompt": "0.00000015"
+      },
+      "providers": [
+        {
+          "contextSize": 262144,
+          "json_output": true,
+          "modelName": "ministral-8b-2512",
+          "parallelToolCalls": false,
+          "providerId": "mistral",
+          "reasoning": false,
+          "streaming": true,
+          "structured_outputs": true,
+          "tools": true,
+          "vision": true
+        }
+      ],
+      "reasoning_levels": [],
+      "released_at": "2025-12-01",
+      "supported_parameters": [
+        "temperature",
+        "max_tokens",
+        "top_p",
+        "frequency_penalty",
+        "presence_penalty",
+        "response_format",
+        "tools",
+        "tool_choice"
+      ]
+    },
+    {
+      "architecture": {
+        "input_modalities": [
+          "text",
+          "image",
+          "audio",
+          "video"
+        ],
+        "output_modalities": [
+          "text"
+        ],
+        "tokenizer": "GPT"
+      },
+      "context_length": 1000000,
+      "family": "qwen",
+      "free": false,
+      "id": "qwen/qwen3.8-omni-flash",
+      "kind": "chat",
+      "name": "Qwen 3.8 Omni Flash",
+      "pricing": {
+        "audio_input": "0.00000381",
+        "completion": "0.00000166",
+        "image": "0.00000078",
+        "prompt": "0.00000043"
+      },
+      "providers": [
+        {
+          "audio_input": true,
+          "contextSize": 1000000,
+          "json_output": true,
+          "modelName": "qwen3.8-omni-flash",
+          "parallelToolCalls": false,
+          "providerId": "alibaba",
+          "reasoning": true,
+          "streaming": true,
+          "structured_outputs": true,
+          "tools": true,
+          "video_input": true,
+          "vision": true
+        }
+      ],
+      "reasoning_levels": [],
+      "released_at": "2026-09-17",
+      "supported_parameters": [
+        "max_tokens",
+        "top_p",
+        "frequency_penalty",
+        "presence_penalty",
+        "response_format",
+        "tools",
+        "tool_choice",
+        "logprobs",
+        "top_logprobs"
+      ]
+    },
+    {
+      "architecture": {
+        "input_modalities": [
+          "text",
+          "image"
+        ],
+        "output_modalities": [
+          "image"
+        ],
+        "tokenizer": ""
+      },
+      "family": "image",
+      "free": false,
+      "id": "gpt-image-2.5-flare",
+      "kind": "image",
+      "name": "GPT Image 2.5 Flare",
+      "pricing": {
+        "completion": "0",
+        "image": "0.000008",
+        "image_cache_read": "0.000002",
+        "image_generation": "0.22",
+        "image_output": "0.00003",
+        "input_cache_read": "0.00000125",
+        "prompt": "0.000005"
+      },
+      "providers": [
+        {
+          "json_output": false,
+          "modelName": "gpt-image-2.5-flare",
+          "parallelToolCalls": false,
+          "providerId": "azure",
+          "reasoning": false,
+          "streaming": true,
+          "structured_outputs": false,
+          "tools": false,
+          "vision": true
+        },
+        {
+          "json_output": false,
+          "modelName": "gpt-image-2.5-flare",
+          "parallelToolCalls": false,
+          "providerId": "computebase",
+          "reasoning": false,
+          "streaming": true,
+          "structured_outputs": false,
+          "tools": false,
+          "vision": true
+        }
+      ],
+      "reasoning_levels": [],
+      "released_at": "2026-09-08",
+      "supported_parameters": [
+        "prompt",
+        "n",
+        "size",
+        "quality",
+        "output_format",
+        "response_format",
+        "background",
+        "moderation",
+        "image",
+        "output_compression",
+        "stream",
+        "partial_images"
+      ]
+    },
+    {
+      "architecture": {
+        "input_modalities": [
+          "text"
+        ],
+        "output_modalities": [
+          "video"
+        ],
+        "tokenizer": ""
+      },
+      "family": "video",
+      "free": false,
+      "id": "ltx-2.3-t2v",
+      "kind": "video",
+      "name": "LTX 2.3 Text-to-Video",
+      "pricing": {
+        "completion": "0",
+        "prompt": "0",
+        "video_output_per_second": "0.04"
+      },
+      "providers": [
+        {
+          "json_output": false,
+          "modelName": "ltx-2.3-t2v",
+          "parallelToolCalls": false,
+          "providerId": "muapi",
+          "reasoning": false,
+          "streaming": false,
+          "structured_outputs": false,
+          "tools": false,
+          "vision": false
+        }
+      ],
+      "reasoning_levels": [],
+      "released_at": "2025-05-01",
+      "supported_parameters": [
+        "prompt",
+        "seconds",
+        "size"
+      ]
+    }
+  ]
+}

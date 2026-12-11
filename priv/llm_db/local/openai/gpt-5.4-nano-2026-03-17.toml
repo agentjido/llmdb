@@ -2,3 +2,10 @@ id = "gpt-5.4-nano-2026-03-17"
 
 [extra.wire]
 protocol = "openai_responses"
+
+# Source checked 2026-12-07: https://developers.openai.com/api/docs/deprecations
+[lifecycle]
+status = "deprecated"
+deprecated_at = "2026-10-01"
+retires_at = "2027-04-01"
+replacement = "gpt-6-luna"

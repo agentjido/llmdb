@@ -73,7 +73,7 @@ New component metadata should set one of these roles:
 | `modifier` | `multiplier`, non-empty `applies_to` | `rate`, `per`, `meter`, `derives_from`, rate-group fields |
 
 The declared role enables strict schema checks. Existing components without a
-role remain valid. `LLMDB.Pricing.component_role/1` infers their role from
+role remain valid. The checkout validator infers their role from
 `rate`, `derives_from`, or `applies_to`. Strict validation rejects a legacy
 component when it contains more than one of those signatures.
 
@@ -286,23 +286,8 @@ The helper does not calculate invoices. It preserves the distinction between
 base rates, conditional rates, derived rates, and stackable modifiers so billing
 logic can make provider-specific choices explicitly.
 
-For new billing consumers, use the strict selector:
-
-```elixir
-case LLMDB.Pricing.select_components(model, context) do
-  {:ok, %{components: components, errors: []}} ->
-    components
-
-  {:error, %{unresolved: unresolved, errors: errors}} ->
-    {:cannot_price, unresolved, errors}
-end
-```
-
-`select_components/2` keeps the selected components unchanged, but it also
-validates roles, numeric comparisons, unique IDs, derived-rate dependencies,
-modifier targets, and rate-group cardinality. It rejects unresolved selection.
-`components_for/2` retains its existing return shape and selection behavior for
-backward compatibility.
+Use `components_for/2` for runtime selection. The catalog checkout keeps strict
+checks for component roles, references, and rate groups.
 
 ### Curated conditional pricing
 
@@ -594,8 +579,26 @@ stays unresolved rather than choosing the cheaper price.
 
 ### Using selected components in a billing consumer
 
-The selectors return metadata; they do not produce final rates or validate all
-provider request combinations. For the curated overlays above:
+Call `LLMDB.Pricing.resolve/2` when you need effective rates for specific
+meters. Pass confirmed facts as `:context` and meter keys as `:meters`.
+
+```elixir
+LLMDB.Pricing.resolve(model,
+  meters: ["cache_write_tokens"],
+  context: %{api: "batch", cache_ttl: "1h", inference_geo: "global"}
+)
+```
+
+The resolver returns the currency and one rate per requested meter, with its
+denominator, unit, charge scope, component ID, and applied modifier IDs. It
+derives rates before applying modifiers. Missing facts, missing rates,
+overlapping rates, and unsupported rules return errors. If one response uses
+two cache durations, call the resolver for each duration with the same total
+prompt length. The caller still supplies usage quantities and calculates totals.
+
+For callers that inspect raw rules, `components_for/2` returns the matching
+components and unresolved conditions. If you calculate rates from these raw
+rules, use the following steps:
 
 1. Supply known request/response context, including explicit defaults. Missing
    or `nil` values remain unknown. Inspect `selection.unresolved` before pricing
@@ -709,80 +712,11 @@ or suppress provider defaults. For a separately denominated subscription tariff,
 use `merge = "replace"` as well to avoid mixing provider-default monetary fees
 into credits.
 
-## Custom Providers with Pricing
+## Pricing for an inline model
 
-When defining custom providers at runtime, you can include `pricing_defaults`:
-
-```elixir
-{:ok, _} = LLMDB.load(
-  custom: %{
-    my_provider: [
-      name: "My Provider",
-      base_url: "https://api.example.com/v1",
-      pricing_defaults: %{
-        currency: "USD",
-        components: [
-          %{id: "tool.custom_search", kind: "tool", tool: "custom_search", unit: "call", per: 1000, rate: 5.0},
-          %{id: "storage.vectors", kind: "storage", unit: "gb_day", per: 1, rate: 0.05}
-        ]
-      },
-      models: %{
-        "my-model" => %{
-          name: "My Model",
-          capabilities: %{chat: true, tools: %{enabled: true}},
-          cost: %{input: 1.0, output: 2.0}
-        }
-      }
-    ]
-  }
-)
-
-# The model inherits provider pricing_defaults
-{:ok, model} = LLMDB.model("my_provider:my-model")
-model.pricing.components
-# => [
-#   %{id: "token.input", ...},
-#   %{id: "token.output", ...},
-#   %{id: "tool.custom_search", ...},
-#   %{id: "storage.vectors", ...}
-# ]
-```
-
-### Model-Level Pricing Overrides
-
-```elixir
-{:ok, _} = LLMDB.load(
-  custom: %{
-    my_provider: [
-      name: "My Provider",
-      pricing_defaults: %{
-        currency: "USD",
-        components: [
-          %{id: "tool.search", kind: "tool", tool: "search", unit: "call", per: 1000, rate: 10.0}
-        ]
-      },
-      models: %{
-        "basic-model" => %{
-          capabilities: %{chat: true},
-          cost: %{input: 1.0, output: 2.0}
-          # Inherits tool.search at $10/1000
-        },
-        "premium-model" => %{
-          capabilities: %{chat: true},
-          cost: %{input: 5.0, output: 15.0},
-          pricing: %{
-            merge: "merge_by_id",
-            components: [
-              # Free search for premium tier
-              %{id: "tool.search", kind: "tool", tool: "search", unit: "call", per: 1000, rate: 0.0}
-            ]
-          }
-        }
-      }
-    ]
-  }
-)
-```
+An inline model can carry explicit prices for that request. The caller can use
+`LLMDB.Pricing.components_for/2` to select the applicable components. To change
+provider pricing defaults in a catalog release, edit the build inputs.
 
 ## Next Steps
 

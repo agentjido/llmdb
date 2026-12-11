@@ -1,11 +1,6 @@
 defmodule LLMDB.JevGatewayCatalogTest do
   use ExUnit.Case, async: false
 
-  setup do
-    {:ok, _snapshot} = LLMDB.load()
-    :ok
-  end
-
   test "finds gateway Jev listings by evaluation capability" do
     assert Enum.sort(LLMDB.candidates(require: [evaluate: true], scope: :openrouter)) == [
              {:openrouter, "typesafe/jev-1.13"},
@@ -17,10 +12,7 @@ defmodule LLMDB.JevGatewayCatalogTest do
              scope: :cloudflare_workers_ai
            )
 
-    assert {:vercel, "typesafe-ai/jev"} in LLMDB.candidates(
-             require: [evaluate: true],
-             scope: :vercel
-           )
+    assert {:error, :not_found} = LLMDB.model("vercel:typesafe-ai/jev")
   end
 
   test "keeps the OpenRouter moving ID distinct from its pinned target" do

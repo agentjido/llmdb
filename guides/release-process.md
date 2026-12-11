@@ -2,51 +2,17 @@
 
 ## Snapshot-Based Model Data
 
-LLM Models packages a pre-built snapshot at `priv/llm_db/snapshot.json`.
-
-### Snapshot Structure
-
-V2 schema uses nested providers with embedded models:
-
-```json
-{
-  "version": 2,
-  "generated_at": "2025-11-06T14:23:45.123456Z",
-  "providers": {
-    "openai": {
-      "id": "openai",
-      "name": "OpenAI",
-      "base_url": "https://api.openai.com/v1",
-      "models": {
-        "gpt-4": {
-          "id": "gpt-4",
-          "provider": "openai",
-          "name": "GPT-4",
-          "capabilities": {...},
-          "limits": {...},
-          "cost": {...}
-        }
-      }
-    }
-  }
-}
-```
-
-### Runtime Loading
+The Hex package includes `priv/llm_db/catalog.cdb`. The compiler builds the
+CDB from the verified source snapshot and records its checksum in the
+application metadata. Hex consumers compile against the packaged CDB.
 
 ```elixir
-# Reads from priv/llm_db/snapshot.json
-{:ok, _} = LLMDB.load()
+{:ok, model} = LLMDB.model("openai:gpt-4o-mini")
 ```
 
-Compile-time embed (zero runtime IO):
-
-```elixir
-# config/config.exs
-config :llm_db, compile_embed: true
-```
-
-Snapshot is inlined into BEAM bytecode during compilation. Requires recompilation on snapshot changes.
+Pass query options to `LLMDB.candidates/1` or `LLMDB.select/1` to filter results.
+Read `catalog-full.json` and `catalog-manifest.json` from the matching GitHub
+release for the complete catalog.
 
 ## Updating Model Data
 
@@ -69,7 +35,7 @@ $ mix llm_db.build --install-source
 
 1. `_build/llm_db/snapshot/snapshot.json` - Canonical snapshot artifact
 2. `_build/llm_db/snapshot/snapshot-meta.json` - Snapshot metadata
-3. `priv/llm_db/snapshot.json` - Installed packaged snapshot when `--install-source` is used
+3. `priv/llm_db/snapshot.json` - Installed source snapshot when `--install-source` is used
 
 ### 3. Publish Snapshot Catalog Assets
 
@@ -83,6 +49,10 @@ This publishes immutable snapshot releases and complete immutable generations.
 `snapshot-index.json`. `history-latest-<generation>` contains versioned forms
 of `history.tar.gz` and `history-meta.json`. The publisher keeps the two latest
 complete releases for each type.
+
+When a published snapshot exists, the publication report compares the candidate
+with that snapshot. If LLMDB cannot verify the published snapshot, publication
+stops. Use `mix llm_db.snapshot.publish --report PATH` to select the report path.
 
 ## Versioning and Tagging
 
@@ -121,7 +91,9 @@ $ gh workflow run release.yml --ref main \
 The preparation run validates the source, creates the release commit and tag,
 and pushes both. It then dispatches a second run from the release commit. The
 second run publishes Hex.pm first, publishes NPM with trusted publishing, and
-creates the GitHub release.
+creates the GitHub release. The Hex package includes the full JSON snapshot
+and its lookup index. The release checks both files against the verified
+source catalog. Applications use indexed lookup by default.
 
 ## Snapshot Format
 
@@ -158,11 +130,8 @@ creates the GitHub release.
 }
 ```
 
-**Runtime-only indexes** (rebuilt during `LLMDB.load/1`):
-- `providers_by_id`
-- `models_by_key`
-- `models_by_provider`
-- `aliases_by_key`
+The CDB compiler builds indexes for provider IDs, exact model IDs, aliases, and
+models grouped by provider. The runtime reads these indexes from the CDB.
 
 ## Release Triggers
 
