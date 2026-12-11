@@ -2,6 +2,7 @@ defmodule LLMDB.ProviderRuntimeDataTest do
   use ExUnit.Case, async: true
 
   alias LLMDB.Provider
+  alias LLMDB.Snapshot.Builder
   alias LLMDB.Sources.Local
 
   @openai_compatible [
@@ -65,6 +66,7 @@ defmodule LLMDB.ProviderRuntimeDataTest do
     assert albert.auth.type == "bearer"
     assert albert.auth.env == ["ALBERT_API_KEY"]
     assert albert.execution.rerank == "cohere_rerank_compatible"
+    assert albert.execution.transcription == "openai_transcription"
     assert Map.get(albert.execution, :text) == nil
     assert Map.get(albert.execution, :object) == nil
 
@@ -80,6 +82,29 @@ defmodule LLMDB.ProviderRuntimeDataTest do
     assert typesafe.execution.evaluate == "typesafe_systemone"
     assert Map.get(typesafe.execution, :text) == nil
     assert Map.get(typesafe.execution, :object) == nil
+  end
+
+  test "Scaleway Whisper has a transcription contract with the documented request model ID" do
+    assert {:ok, artifact} = Builder.build()
+    provider = artifact.snapshot["providers"]["scaleway"]
+    model = provider["models"]["whisper-large-v3"]
+
+    refute provider["catalog_only"]
+    assert provider["runtime"]["auth"]["type"] == "bearer"
+    assert provider["runtime"]["auth"]["env"] == ["SCALEWAY_API_KEY"]
+
+    refute model["catalog_only"]
+
+    assert %{"transcription" => transcription} = model["execution"]
+    assert map_size(model["execution"]) == 1
+    assert transcription["supported"]
+    assert transcription["family"] == "openai_transcription"
+    assert transcription["wire_protocol"] == "openai_transcription"
+    wire_id = transcription["provider_model_id"] || model["provider_model_id"] || model["id"]
+    assert wire_id == "whisper-large-v3"
+
+    base_url = transcription["base_url"] || provider["runtime"]["base_url"]
+    assert base_url <> transcription["path"] == "https://api.scaleway.ai/v1/audio/transcriptions"
   end
 
   defp provider_runtime(providers, id) do
