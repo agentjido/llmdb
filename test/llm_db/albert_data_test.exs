@@ -80,18 +80,23 @@ defmodule LLMDB.AlbertDataTest do
 
   test "only reranking and transcription have executable contracts", %{models: models} do
     contracts = [
-      {"bge-reranker-v2-m3", :rerank, "cohere_rerank_compatible", "cohere_rerank"},
-      {"whisper-large-v3", :transcription, "openai_transcription", "openai_transcription"}
+      {"bge-reranker-v2-m3", :rerank, "cohere_rerank_compatible", "cohere_rerank",
+       "openweight-rerank"},
+      {"whisper-large-v3", :transcription, "openai_transcription", "openai_transcription",
+       "whisper-large-v3"}
     ]
 
-    for {id, operation, family, wire_protocol} <- contracts do
+    for {id, operation, family, wire_protocol, wire_id} <- contracts do
       model = models[id]
       refute model.catalog_only
       assert %{^operation => contract} = model.execution
       assert contract.supported
       assert contract.family == family
       assert contract.wire_protocol == wire_protocol
-      assert (Map.get(contract, :provider_model_id) || model.provider_model_id || model.id) == id
+
+      assert (Map.get(contract, :provider_model_id) || model.provider_model_id || model.id) ==
+               wire_id
+
       assert map_size(model.execution) == 1
     end
 
@@ -160,6 +165,8 @@ defmodule LLMDB.AlbertDataTest do
 
   test "reranking is executable while document OCR remains descriptive", %{models: models} do
     reranker = models["bge-reranker-v2-m3"]
+    assert reranker.provider_model_id == "openweight-rerank"
+    assert reranker.execution.rerank.provider_model_id == "openweight-rerank"
     refute reranker.capabilities.chat
     assert reranker.capabilities.rerank
     assert reranker.limits.context == 8192

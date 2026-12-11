@@ -94,14 +94,14 @@ defmodule LLMDB.ProviderRuntimeDataTest do
     assert provider["runtime"]["auth"]["env"] == ["SCALEWAY_API_KEY"]
 
     refute model["catalog_only"]
-    assert model["provider_model_id"] == "openai/whisper-large-v3"
 
     assert %{"transcription" => transcription} = model["execution"]
     assert map_size(model["execution"]) == 1
     assert transcription["supported"]
     assert transcription["family"] == "openai_transcription"
     assert transcription["wire_protocol"] == "openai_transcription"
-    assert transcription["provider_model_id"] == "openai/whisper-large-v3"
+    wire_id = transcription["provider_model_id"] || model["provider_model_id"] || model["id"]
+    assert wire_id == "whisper-large-v3"
 
     base_url = transcription["base_url"] || provider["runtime"]["base_url"]
     assert base_url <> transcription["path"] == "https://api.scaleway.ai/v1/audio/transcriptions"
