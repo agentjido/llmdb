@@ -209,10 +209,17 @@ defmodule LLMDB.Sources.ModelsDev do
   end
 
   # Map models.dev fields to canonical capabilities structure
+  defp map_capabilities(model, %{"type" => "embedding"}) do
+    Map.put(model, :capabilities, %{
+      embeddings: true,
+      chat: false,
+      streaming: %{text: false, tool_calls: false}
+    })
+  end
+
   defp map_capabilities(model, source_model) do
     capabilities =
       %{}
-      |> put_if_true(:embeddings, true, source_model["type"] == "embedding")
       |> put_if_true(:reasoning, %{enabled: true}, source_model["reasoning"])
       |> put_if_true(:tools, %{enabled: true}, source_model["tool_call"])
       |> put_if_true(:streaming, %{tool_calls: true}, source_model["tool_call"])

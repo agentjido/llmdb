@@ -36,6 +36,10 @@ snapshot. Existing ReqLLM applications can keep their model names. An entry
 with `catalog_only: true` describes a model and does not guarantee that a
 provider adapter supports requests.
 
+- Check model selection if you filter by capability or retirement status.
+  The catalog identifies embedding models from models.dev and applies the
+  retirement dates in the source data. An exact lookup can still return
+  a retired model.
 - Keep the application directory `priv/llm_db/` in the release. The Hex
   package now reads `catalog.cdb` from disk. The old `compile_embed` setting
   does not embed the new index. If you package an escript, test a lookup

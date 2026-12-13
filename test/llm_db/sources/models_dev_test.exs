@@ -184,7 +184,7 @@ defmodule LLMDB.Sources.ModelsDevTest do
   end
 
   describe "transform/1" do
-    test "marks models with the embedding type as embedding-capable" do
+    test "keeps embedding models out of chat and text streaming selection" do
       data = %{
         "mistral" => %{
           "id" => "mistral",
@@ -205,7 +205,9 @@ defmodule LLMDB.Sources.ModelsDevTest do
       models = data |> ModelsDev.transform() |> get_in(["mistral", :models])
       models = Map.new(models, &{&1.id, &1})
 
-      assert get_in(models, ["mistral-embed", :capabilities, :embeddings]) == true
+      assert %{embeddings: true, chat: false, streaming: %{text: false, tool_calls: false}} =
+               models["mistral-embed"].capabilities
+
       refute get_in(models, ["mistral-small-latest", :capabilities, :embeddings])
     end
   end
