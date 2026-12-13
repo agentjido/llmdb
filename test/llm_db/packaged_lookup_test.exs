@@ -63,6 +63,16 @@ defmodule LLMDB.PackagedLookupTest do
     assert [%Model{id: "gpt-4.1-mini"}] = LLMDB.models()
   end
 
+  test "preloading preserves normalized provider names and the full model ID on a miss" do
+    on_exit(&LLMDB.Store.clear!/0)
+    assert {:ok, _} = LLMDB.load(allow: [:amazon_bedrock, :openai])
+
+    for provider <- ["amazon.bedrock", "amazon-bedrock", "amazon_bedrock"] do
+      assert {:error, {:not_found, :amazon_bedrock, "openai:nonexistent-model-xyz"}} =
+               LLMDB.model("openai:nonexistent-model-xyz@" <> provider, request: true)
+    end
+  end
+
   test "default catalog resolves exact names, aliases, and misses in strict mode" do
     assert {:ok, %Model{provider: :openai, id: "gpt-6.2-sol"} = exact} =
              LLMDB.model("openai:gpt-6.2-sol")

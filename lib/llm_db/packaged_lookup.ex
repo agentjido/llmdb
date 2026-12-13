@@ -213,13 +213,6 @@ defmodule LLMDB.PackagedLookup do
       else: {:error, :unknown_provider}
   end
 
-  defp resolve_provider_atom(%{legacy: legacy} = db, input) when is_binary(input) do
-    case Enum.find(legacy.providers, &(Atom.to_string(&1.id) == input)) do
-      nil -> {:error, :unknown_provider}
-      provider -> resolve_provider_atom(db, provider.id)
-    end
-  end
-
   defp resolve_provider_atom(db, input) do
     with {:ok, key} <- Normalize.normalize_provider_id(input),
          do: resolve_provider_atom(db, key)
