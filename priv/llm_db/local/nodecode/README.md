@@ -13,9 +13,21 @@ model catalog:
 `NODECODE_API_KEY` is the existing LLMDB environment variable name imported from
 `models.dev`. This overlay promotes `:nodecode` and `nodecode-cyber-v1` from
 `catalog_only: true` to an executable OpenAI Chat Completions contract while
-preserving the imported limits, modalities, and pricing from `models.dev`.
+preserving the limits, modalities, and base prices from `models.dev`.
 
 Chat Completions text streaming, strict JSON Schema / JSON object outputs,
 streaming parallel strict tool calls, and `reasoning_effort` (`none`, `low`,
 `medium`, `high`, `max`) were verified live against `https://api.nodecode.ai/v1`
 on 2026-12-10.
+
+## Pricing
+
+On 2026-12-13 we checked the [published rates](https://nodecode.ai/docs/pricing#what-a-call-costs).
+The legacy `cost` fields give the weekday rates for up to 262,144 input tokens.
+Use `LLMDB.Pricing.select_components/2` for the applicable rates in USD per
+million tokens.
+
+| Request start in Europe/Amsterdam | Uncached input | Cached input up to 262,144 total input tokens | Cached input above 262,144 total input tokens | Output |
+| --- | ---: | ---: | ---: | ---: |
+| Monday through Friday | $0.33 | $0.009 | $0.036 | $1.32 |
+| Saturday and Sunday | $0.165 | $0.0045 | $0.018 | $0.66 |
