@@ -10,3 +10,10 @@ protocol = "openai_responses"
 token_limit_key = "max_completion_tokens"
 temperature = "unsupported"
 reasoning_effort = "required"
+
+# Source checked 2026-12-07: https://developers.openai.com/api/docs/deprecations
+[lifecycle]
+status = "deprecated"
+deprecated_at = "2026-06-11"
+retires_at = "2026-12-11"
+replacement = "gpt-6-luna"

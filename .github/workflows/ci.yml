@@ -246,6 +246,10 @@ jobs:
       - name: Build the effective catalog from checked-out inputs
         run: MIX_ENV=dev mix llm_db.build --install-source
 
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+
       - name: Compile project
         run: mix compile --warnings-as-errors
 
@@ -300,6 +304,10 @@ jobs:
 
       - name: Build the exact checked-out catalog
         run: mix llm_db.build --install-source
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
 
       - name: Verify fresh offline consumer compilation and cold lookup
         run: .github/workflows/scripts/verify_consumer_builds.sh

@@ -34,14 +34,14 @@ defmodule LLMDB.Enrich.AzureWireProtocolTest do
 
       plug = make_plug(fn conn -> Plug.Conn.send_resp(conn, 429, "Too Many Requests") end)
 
-      assert :noop = AzureWireProtocol.pull(%{req_opts: [plug: plug]})
+      assert :noop = AzureWireProtocol.Pull.pull(%{req_opts: [plug: plug]})
     end
 
     test "returns error on HTTP 429 when cache is missing" do
       plug = make_plug(fn conn -> Plug.Conn.send_resp(conn, 429, "Too Many Requests") end)
 
       assert {:error, {:http_status, 429}} =
-               AzureWireProtocol.pull(%{req_opts: [plug: plug]})
+               AzureWireProtocol.Pull.pull(%{req_opts: [plug: plug]})
     end
   end
 

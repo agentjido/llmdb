@@ -1,14 +1,10 @@
 defmodule LLMDB.AzureDecisionsCatalogTest do
   use ExUnit.Case, async: false
 
-  setup do
-    {:ok, _snapshot} = LLMDB.load()
-    :ok
-  end
-
   test "resolves the Foundry model name and discovers it for evaluation only" do
     assert {:ok, model} = LLMDB.model("azure:microsoft-decision-1")
     assert {:ok, ^model} = LLMDB.model("azure:Microsoft-Decision-1")
+    assert model.catalog_only
 
     assert {:azure, model.id} in LLMDB.candidates(require: [evaluate: true], scope: :azure)
     refute {:azure, model.id} in LLMDB.candidates(require: [chat: true], scope: :azure)
@@ -29,7 +25,7 @@ defmodule LLMDB.AzureDecisionsCatalogTest do
            } = model.execution
   end
 
-  test "preserves the context limit and free output pricing in the packaged catalog" do
+  test "preserves the context limit and free output pricing in the offline catalog" do
     assert {:ok, model} = LLMDB.model("azure:microsoft-decision-1")
     assert model.limits.context == 32_768
     assert model.cost.input == 0.042

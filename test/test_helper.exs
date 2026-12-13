@@ -1,5 +1,5 @@
-LLMDB.Test.GitHistoryFixture.clear_environment()
+Code.require_file("../maintainer/build_catalog.exs", __DIR__)
 
-{:ok, _snapshot} = LLMDB.load()
+LLMDB.Test.GitHistoryFixture.clear_environment()
 
 ExUnit.start(capture_log: true, exclude: [:external])

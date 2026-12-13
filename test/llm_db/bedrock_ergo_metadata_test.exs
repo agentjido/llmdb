@@ -1,7 +1,8 @@
 defmodule LLMDB.BedrockErgoMetadataTest do
   use ExUnit.Case, async: true
 
-  alias LLMDB.{Model, Normalize}
+  alias LLMDB.{Model}
+  alias LLMDB.Build.Normalize
   alias LLMDB.Sources.Local
 
   test "Amazon Ergo 1.0 is listed on its Global and US cross-Region profiles" do

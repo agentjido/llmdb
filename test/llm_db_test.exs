@@ -1,7 +1,7 @@
 defmodule LLMDBTest do
   use ExUnit.Case, async: false
 
-  alias LLMDB.Store
+  alias LLMDB.Test.Index, as: Store
 
   setup do
     reset_test_state!()
@@ -77,54 +77,6 @@ defmodule LLMDBTest do
     }
   end
 
-  describe "lifecycle functions" do
-    test "load/1 runs engine and stores snapshot" do
-      {:ok, snapshot} = load_with_test_data(%{overrides: minimal_test_data()})
-
-      assert is_map(snapshot)
-      assert Map.has_key?(snapshot, :providers_by_id)
-      assert Map.has_key?(snapshot, :models_by_key)
-      assert Map.has_key?(snapshot, :aliases_by_key)
-      assert Map.has_key?(snapshot, :models)
-      assert Map.has_key?(snapshot, :filters)
-      assert Map.has_key?(snapshot, :meta)
-
-      assert Store.snapshot() == snapshot
-    end
-
-    test "reload/0 uses last opts" do
-      {:ok, _} = load_with_test_data(%{overrides: minimal_test_data()})
-      epoch1 = LLMDB.epoch()
-
-      # reload is just calling load again
-      {:ok, _} = LLMDB.load()
-      epoch2 = LLMDB.epoch()
-
-      assert epoch2 > epoch1
-    end
-
-    test "snapshot/0 returns current snapshot" do
-      {:ok, snapshot} = load_with_test_data(%{overrides: minimal_test_data()})
-      assert LLMDB.snapshot() == snapshot
-    end
-
-    test "snapshot/0 returns nil when not loaded" do
-      assert LLMDB.snapshot() == nil
-    end
-
-    test "epoch/0 returns current epoch" do
-      {:ok, _} = load_with_test_data(%{overrides: minimal_test_data()})
-      epoch = LLMDB.epoch()
-
-      assert is_integer(epoch)
-      assert epoch > 0
-    end
-
-    test "epoch/0 returns 0 when not loaded" do
-      assert LLMDB.epoch() == 0
-    end
-  end
-
   describe "provider listing and lookup" do
     setup do
       {:ok, _} = load_with_test_data(%{overrides: minimal_test_data()})
@@ -141,11 +93,6 @@ defmodule LLMDBTest do
       assert provider_ids == Enum.sort(provider_ids)
     end
 
-    test "provider/0 returns empty list when not loaded" do
-      Store.clear!()
-      assert LLMDB.providers() == []
-    end
-
     test "provider/1 returns provider metadata" do
       providers = LLMDB.providers()
       provider_id = hd(providers).id
@@ -158,11 +105,6 @@ defmodule LLMDBTest do
 
     test "provider/1 returns :error for unknown provider" do
       assert {:error, :not_found} = LLMDB.provider(:nonexistent)
-    end
-
-    test "provider/1 returns :error when not loaded" do
-      Store.clear!()
-      assert {:error, :not_found} = LLMDB.provider(:openai)
     end
   end
 
@@ -250,11 +192,6 @@ defmodule LLMDBTest do
         end)
       end
     end
-
-    test "models/1 returns empty list when not loaded" do
-      Store.clear!()
-      assert LLMDB.models(:openai) == []
-    end
   end
 
   describe "model lookup" do
@@ -301,11 +238,6 @@ defmodule LLMDBTest do
 
     test "model/2 returns :error for unknown model" do
       assert {:error, :not_found} = LLMDB.model(:openai, "nonexistent-model")
-    end
-
-    test "model/2 returns :error when not loaded" do
-      Store.clear!()
-      assert {:error, :not_found} = LLMDB.model(:openai, "gpt-4")
     end
   end
 
@@ -356,11 +288,6 @@ defmodule LLMDBTest do
 
     test "capabilities/1 returns nil for unknown model" do
       assert LLMDB.capabilities({:openai, "nonexistent"}) == nil
-    end
-
-    test "capabilities/1 returns nil when not loaded" do
-      Store.clear!()
-      assert LLMDB.capabilities({:openai, "gpt-4"}) == nil
     end
   end
 
@@ -425,11 +352,6 @@ defmodule LLMDBTest do
       {:ok, _} = load_with_test_data(config)
 
       assert LLMDB.allowed?("test_provider:test-model") == true
-    end
-
-    test "allowed?/1 returns false when not loaded" do
-      Store.clear!()
-      assert LLMDB.allowed?({:openai, "gpt-4"}) == false
     end
   end
 
@@ -586,11 +508,6 @@ defmodule LLMDBTest do
       {:ok, _} = load_with_test_data(config)
 
       assert {:error, :no_match} = LLMDB.select(require: [tools: true])
-    end
-
-    test "select/1 returns :no_match when not loaded" do
-      Store.clear!()
-      assert {:error, :no_match} = LLMDB.select(require: [chat: true])
     end
   end
 
@@ -915,92 +832,6 @@ defmodule LLMDBTest do
   end
 
   describe "integration tests" do
-    test "full pipeline: load, list, get, select" do
-      config = %{
-        overrides: %{
-          providers: [
-            %{id: :provider_a, name: "Provider A"},
-            %{id: :provider_b, name: "Provider B"}
-          ],
-          models: [
-            %{
-              id: "model-a1",
-              provider: :provider_a,
-              capabilities: %{
-                chat: true,
-                tools: %{enabled: true, streaming: false},
-                json: %{native: true}
-              },
-              aliases: ["model-a1-alias"]
-            },
-            %{
-              id: "model-a2",
-              provider: :provider_a,
-              capabilities: %{chat: true, embeddings: true}
-            },
-            %{
-              id: "model-b1",
-              provider: :provider_b,
-              capabilities: %{
-                chat: true,
-                tools: %{enabled: true, streaming: true},
-                json: %{native: true}
-              }
-            }
-          ],
-          exclude: %{}
-        },
-        overrides_module: nil,
-        allow: :all,
-        deny: %{},
-        prefer: [:provider_a, :provider_b]
-      }
-
-      {:ok, snapshot} = load_with_test_data(config)
-
-      assert is_map(snapshot)
-
-      providers = LLMDB.providers()
-      provider_ids = Enum.map(providers, & &1.id)
-      assert :provider_a in provider_ids
-      assert :provider_b in provider_ids
-
-      {:ok, provider_a} = LLMDB.provider(:provider_a)
-      assert provider_a.name == "Provider A"
-
-      models_a = LLMDB.models(:provider_a)
-      assert length(models_a) == 2
-
-      {:ok, model} = LLMDB.model(:provider_a, "model-a1")
-      assert model.id == "model-a1"
-
-      {:ok, model_via_alias} = LLMDB.model(:provider_a, "model-a1-alias")
-      assert model_via_alias.id == "model-a1"
-
-      caps = LLMDB.capabilities({:provider_a, "model-a1"})
-      assert caps.chat == true
-      assert caps.tools.enabled == true
-
-      assert LLMDB.allowed?({:provider_a, "model-a1"}) == true
-
-      {:ok, {provider, model_id}} =
-        LLMDB.select(
-          require: [chat: true, tools: true],
-          prefer: [:provider_a, :provider_b]
-        )
-
-      assert provider == :provider_a
-      assert model_id == "model-a1"
-
-      {:ok, resolved_model} = LLMDB.model("provider_a:model-a1")
-      assert resolved_model.provider == :provider_a
-      assert resolved_model.id == "model-a1"
-
-      # reload is just calling load again
-      {:ok, _} = LLMDB.load()
-      assert LLMDB.epoch() > 0
-    end
-
     test "filters work with deny patterns" do
       config = %{
         overrides: %{
@@ -1058,18 +889,6 @@ defmodule LLMDBTest do
 
       assert {:error, :invalid_format} = LLMDB.model("invalid")
     end
-
-    test "handles snapshot not loaded" do
-      Store.clear!()
-
-      assert LLMDB.providers() == []
-      assert LLMDB.provider(:openai) == {:error, :not_found}
-      assert LLMDB.models(:openai) == []
-      assert LLMDB.model(:openai, "gpt-4") == {:error, :not_found}
-      assert LLMDB.capabilities({:openai, "gpt-4"}) == nil
-      assert LLMDB.allowed?({:openai, "gpt-4"}) == false
-      assert {:error, :no_match} = LLMDB.select(require: [chat: true])
-    end
   end
 
   defp build_aliases_index(models) do
@@ -1088,7 +907,6 @@ defmodule LLMDBTest do
 
   describe "packaged catalog regressions" do
     setup do
-      {:ok, _snapshot} = LLMDB.load()
       :ok
     end
 

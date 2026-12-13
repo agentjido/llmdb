@@ -1,7 +1,8 @@
 defmodule LLMDB.OpenAISearchPricingTest do
   use ExUnit.Case, async: true
 
-  alias LLMDB.{Model, Normalize, Pricing}
+  alias LLMDB.{Model, Pricing}
+  alias LLMDB.Build.Normalize
   alias LLMDB.Sources.Local
 
   @local_dir "priv/llm_db/local"
@@ -17,7 +18,7 @@ defmodule LLMDB.OpenAISearchPricingTest do
       assert model.cost.cache_read == 0.125
       assert model.cost.output == 10.0
 
-      [priced_model] = Pricing.apply_cost_components([model])
+      priced_model = Pricing.apply_offer_pricing(model, nil)
       components = Map.new(priced_model.pricing.components, &{&1.id, &1.rate})
 
       assert components["token.input"] == 1.25

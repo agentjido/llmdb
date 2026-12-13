@@ -5,7 +5,7 @@ defmodule LLMDB.ReleaseAutomationTest do
   @integration_workflow_path ".github/workflows/integrate-snapshot.yml"
   @metadata_workflow_path ".github/workflows/build-metadata.yml"
   @ci_workflow_path ".github/workflows/ci.yml"
-  @config_path "config/config.exs"
+  @config_path "maintainer/config.exs"
   @changelog_path "CHANGELOG.md"
 
   test "publishing starts in a new run at the exact release tag" do
@@ -49,6 +49,29 @@ defmodule LLMDB.ReleaseAutomationTest do
     assert workflow =~ ~s(node: ["22.14", "24"])
   end
 
+  test "Hex preparation, publication, and verification use the same standalone CDB" do
+    [prepare, publish_hex, verification] =
+      @workflow_path
+      |> File.read!()
+      |> String.split(["\n  publish_hex:\n", "\n  verify_release:\n"])
+
+    compile = "mix compile --warnings-as-errors"
+    {prepare_compile, _} = :binary.match(prepare, compile)
+    {prepare_package, _} = :binary.match(prepare, "mix hex.build")
+    assert prepare_compile < prepare_package
+
+    {verify_source, _} = :binary.match(publish_hex, "mix llm_db.build --check --install-source")
+    {publish_compile, _} = :binary.match(publish_hex, compile)
+    {publish_package, _} = :binary.match(publish_hex, "mix hex.publish --yes")
+    assert verify_source < publish_compile
+    assert publish_compile < publish_package
+
+    assert verification =~ "Verify published Hex catalog bytes"
+    assert verification =~ "needs.publish_hex.outputs.catalog_sha256"
+    assert verification =~ "priv/llm_db/catalog.cdb"
+    assert verification =~ "sha256sum -c -"
+  end
+
   test "all workflow actions use immutable commits" do
     uses =
       Path.wildcard(".github/workflows/*.yml")
@@ -86,11 +109,12 @@ defmodule LLMDB.ReleaseAutomationTest do
   end
 
   test "snapshot publication records the exact source commit" do
-    task = File.read!("lib/mix/tasks/llm_db.snapshot.publish.ex")
+    task = File.read!("maintainer/mix/tasks/llm_db.snapshot.publish.ex")
 
     assert task =~ ~S|put_in(artifact, [:metadata, "source_commit"], source_commit!())|
     assert task =~ ~S|System.cmd("git", ["status", "--porcelain"|
     assert task =~ ~S|System.cmd("git", ["rev-parse", "HEAD"]|
+    assert task =~ "config lib maintainer"
   end
 
   test "metadata automation checks the NPM package before commits and publication" do
@@ -113,6 +137,30 @@ defmodule LLMDB.ReleaseAutomationTest do
     {rebase, _} = :binary.match(integration, "git rebase origin/main")
     {install, _} = :binary.match(integration, "npm ci")
     assert rebase < install
+  end
+
+  test "metadata publication downloads and verifies the published history bundle" do
+    builder = "scripts/build_sqlite_catalog.sh"
+    script = File.read!(Path.join(".github/workflows", builder))
+
+    {check, _} = :binary.match(script, "mix llm_db.history.check\n")
+    {sync, _} = :binary.match(script, ~s(mix llm_db.history.sync --output-dir "$history_dir"))
+
+    {check_download, _} =
+      :binary.match(script, ~s(mix llm_db.history.check --output-dir "$history_dir"))
+
+    {export, _} = :binary.match(script, "mix llm_db.snapshot.sqlite ")
+
+    assert check < sync and sync < check_download and check_download < export
+    refute script =~ "--allow-missing"
+
+    for path <- [@metadata_workflow_path, @integration_workflow_path] do
+      workflow = File.read!(path)
+      {publish, _} = :binary.match(workflow, "mix llm_db.history.rebuild --publish")
+      {build, _} = :binary.match(workflow, "#{builder} --sync-history")
+      {upload, _} = :binary.match(workflow, "name: catalog-sqlite\n")
+      assert publish < build and build < upload
+    end
   end
 
   test "git_ops reads the previous version from the changelog" do

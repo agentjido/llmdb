@@ -187,8 +187,11 @@ supported = true
 [capabilities.code_execution]
 supported = true
 
+# Source checked 2026-12-07: https://ai.google.dev/gemini-api/docs/deprecations
+# Requests route to the replacement from 2026-12-15.
 [lifecycle]
-status = "active"
+status = "deprecated"
+replacement = "gemini-4-carbon"
 
 [extra]
 availability = "general"

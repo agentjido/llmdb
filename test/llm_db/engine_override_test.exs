@@ -1,7 +1,8 @@
 defmodule LLMDB.EngineOverrideTest do
   use ExUnit.Case, async: false
 
-  alias LLMDB.{Config, Engine, Store}
+  alias LLMDB.{Config, Engine}
+  alias LLMDB.Test.Index, as: Store
 
   setup do
     Store.clear!()

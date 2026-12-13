@@ -3,6 +3,7 @@ defmodule LLMDB.NodecodeCatalogTest do
 
   alias LLMDB.{Catalog, Loader, Pricing, Snapshot}
   alias LLMDB.Generated.ProviderRegistry
+  alias LLMDB.Maintenance.Pricing, as: MaintenancePricing
   alias LLMDB.Snapshot.Builder
   alias LLMDB.Sources.{Config, Local, ModelsDev, Remote}
 
@@ -109,7 +110,7 @@ defmodule LLMDB.NodecodeCatalogTest do
     assert schedule["timezone"] == "Europe/Amsterdam"
     assert schedule["billing_timestamp"] == "request_start"
     assert schedule["weekend"] == [6, 7]
-    assert Pricing.apply_cost_components([model]) == [model]
+    assert Pricing.apply_offer_pricing(model, nil) == model
 
     for {period, tokens, input, cached, output} <- [
           {"weekday", 262_144, 0.33, 0.009, 1.32},
@@ -118,7 +119,7 @@ defmodule LLMDB.NodecodeCatalogTest do
           {"weekend", 262_145, 0.165, 0.018, 0.66}
         ] do
       assert {:ok, %{components: rates}} =
-               Pricing.select_components(model,
+               MaintenancePricing.select_components(model,
                  pricing_period: period,
                  input_tokens: tokens,
                  cache_read_tokens: 200_000
@@ -137,12 +138,15 @@ defmodule LLMDB.NodecodeCatalogTest do
 
   test "incomplete billing data cannot select the legacy summary", %{model: model} do
     assert {:error, %{components: [], unresolved: [_ | _]}} =
-             Pricing.select_components(model, input_tokens: 262_145)
+             MaintenancePricing.select_components(model, input_tokens: 262_145)
 
     assert {:error, %{unresolved: [_, _]}} =
-             Pricing.select_components(model, pricing_period: "weekday")
+             MaintenancePricing.select_components(model, pricing_period: "weekday")
 
     assert {:error, %{components: []}} =
-             Pricing.select_components(model, pricing_period: "unknown", input_tokens: 1)
+             MaintenancePricing.select_components(model,
+               pricing_period: "unknown",
+               input_tokens: 1
+             )
   end
 end

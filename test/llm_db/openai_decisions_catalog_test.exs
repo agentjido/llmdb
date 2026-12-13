@@ -2,7 +2,6 @@ defmodule LLMDB.OpenAIDecisionsCatalogTest do
   use ExUnit.Case, async: false
 
   setup do
-    {:ok, _snapshot} = LLMDB.load()
     :ok
   end
 

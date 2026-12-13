@@ -6,8 +6,9 @@ provider = "google"
 input = 2.0
 output = 12.0
 
+# Source checked 2026-12-07: https://ai.google.dev/gemini-api/docs/deprecations
 [lifecycle]
-status = "deprecated"
+status = "retired"
 deprecated_at = "2026-05-28"
 retires_at = "2026-06-25"
 replacement = "gemini-3-pro-image"

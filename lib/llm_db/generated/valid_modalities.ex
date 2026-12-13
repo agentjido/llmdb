@@ -40,7 +40,7 @@ defmodule LLMDB.Generated.ValidModalities do
   def member?(atom), do: atom in @modalities
 
   @doc false
-  @spec fetch(String.t() | atom()) :: {:ok, atom()} | :error
+  @spec fetch(term()) :: {:ok, atom()} | :error
   def fetch(modality) when is_atom(modality) do
     if member?(modality), do: {:ok, modality}, else: :error
   end
@@ -48,4 +48,6 @@ defmodule LLMDB.Generated.ValidModalities do
   def fetch(modality) when is_binary(modality) do
     Map.fetch(@modalities_by_name, modality)
   end
+
+  def fetch(_other), do: :error
 end

@@ -1,0 +1,21 @@
+{
+  "$schema": "https://llmcatalog.dev/schemas/model/v1.json",
+  "schema_version": 1,
+  "snapshot_id": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+  "model": {
+    "id": "example/new-model",
+    "provider": "openrouter",
+    "provider_model_id": "example/new-model-2026-12",
+    "limits": {"context": 128000, "output": 4096},
+    "modalities": {"input": ["text"], "output": ["text"]},
+    "capabilities": {"chat": true},
+    "lifecycle": {"status": "active", "retires_at": "2027-05-31T00:00:00Z"},
+    "pricing": {
+      "currency": "USD",
+      "components": [{"id": "token.input", "kind": "token", "unit": "token", "per": 1000000, "rate": 0}]
+    },
+    "execution": {
+      "text": {"supported": true, "family": "openai_chat_compatible", "wire_protocol": "openai_chat", "path": "/chat/completions"}
+    }
+  }
+}

@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 
 import {
   createLLMDB,
+  createCatalogFromSnapshot,
   createProviderCatalog,
   formatModelSpec,
   InvalidModelSpecError,
@@ -12,6 +14,7 @@ import {
   parseModelSpec,
   ProviderNotFoundError,
 } from "@agentjido/llmdb";
+import bedrock from "@agentjido/llmdb/providers/amazon_bedrock";
 import openai from "@agentjido/llmdb/providers/openai";
 
 test("loads one provider through the default lazy API", async () => {
@@ -124,6 +127,72 @@ test("gives model aliases precedence over deprecated canonical stubs", () => {
   });
 
   assert.equal(provider.get("legacy-model").id, "current-model");
+});
+
+test("resolves canonical row IDs and existing keys in a legacy snapshot", () => {
+  const fixture = new URL(
+    "../../../test/fixtures/snapshots/catalog-identity.json",
+    import.meta.url,
+  );
+  const snapshot = JSON.parse(readFileSync(fixture, "utf8"));
+  const catalog = createCatalogFromSnapshot(snapshot);
+  const expected = snapshot.providers.openai.models["legacy-wire-key"];
+
+  assert.equal(catalog.get("openai:gateway/model:beta"), expected);
+  assert.equal(catalog.get("gateway/model:beta@openai"), expected);
+  assert.equal(catalog.get("openai:gateway/latest:beta"), expected);
+  assert.equal(catalog.get("openai:legacy-wire-key"), expected);
+  assert.equal(catalog.find("openai:upstream-model:v1"), undefined);
+  assert.equal(catalog.get("openai:gpt-4-deprecated").id, "gpt-4-demo");
+  assert.deepEqual(catalog.provider("mistral").modelIds, []);
+  assert.equal(catalog.manifest.snapshot_id, snapshot.snapshot_id);
+});
+
+test("resolves Bedrock canonical IDs and aliases across catalog entry points", async () => {
+  const { catalog } = await import("@agentjido/llmdb/full");
+  const { snapshot } = await import("@agentjido/llmdb/snapshot");
+  const models = Object.entries(snapshot.providers.amazon_bedrock.models);
+  const ids = new Map(models);
+  const aliases = new Map(
+    models.flatMap(([, model]) =>
+      (model.aliases ?? []).map((alias) => [alias, model]),
+    ),
+  );
+  const prefix = /^(?:us|eu|ap|apac|ca|au|jp|us-gov|global)\./;
+
+  for (const id of new Set([...ids.keys(), ...aliases.keys()])) {
+    const baseId = id.replace(prefix, "");
+    const expected =
+      aliases.get(baseId) ?? ids.get(baseId) ?? aliases.get(id) ?? ids.get(id);
+    const spec = `amazon_bedrock:${id}`;
+
+    assert.deepEqual(bedrock.get(id), expected, spec);
+    assert.deepEqual(await llmdb.get(spec), expected, spec);
+    assert.deepEqual(catalog.get(spec), expected, spec);
+  }
+
+  for (const region of ["us", "global"]) {
+    const id = `${region}.amazon.ergo-1.0`;
+    assert.equal(bedrock.get(id).id, id);
+  }
+});
+
+test("keeps a Bedrock base alias ahead of regional IDs and aliases", () => {
+  const current = { id: "current", aliases: ["legacy"] };
+  const regional = { id: "us.legacy", aliases: ["eu.legacy", "us.exact"] };
+  const provider = createProviderCatalog({
+    id: "amazon_bedrock",
+    models: {
+      current,
+      legacy: { id: "legacy" },
+      "us.legacy": regional,
+      "us.exact": { id: "us.exact" },
+    },
+  });
+
+  assert.equal(provider.get("us.legacy"), current);
+  assert.equal(provider.get("eu.legacy"), current);
+  assert.equal(provider.get("us.exact"), regional);
 });
 
 test("provides an explicit synchronous full catalog", async () => {

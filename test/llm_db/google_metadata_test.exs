@@ -1,33 +1,33 @@
 defmodule LLMDB.GoogleMetadataTest do
   use ExUnit.Case, async: true
 
-  alias LLMDB.{ExecutionContract, Model, Normalize, Pricing, Provider, Validate}
+  alias LLMDB.Maintenance.Pricing, as: PricingValidation
+  alias LLMDB.{ExecutionContract, Model, Pricing, Provider, Validate}
+  alias LLMDB.Build.Normalize
   alias LLMDB.Sources.Local
 
   @local_dir "priv/llm_db/local"
 
   @retired_lifecycle %{
-    "gemini-2.0-flash" => {"2026-06-01", "gemini-3.5-flash"},
-    "gemini-2.0-flash-001" => {"2026-06-01", "gemini-3.5-flash"},
+    "gemini-2.0-flash" => {"2026-06-01", "gemini-3.6-flash"},
+    "gemini-2.0-flash-001" => {"2026-06-01", "gemini-3.6-flash"},
     "gemini-2.0-flash-lite" => {"2026-06-01", "gemini-3.1-flash-lite"},
     "gemini-2.0-flash-lite-001" => {"2026-06-01", "gemini-3.1-flash-lite"},
     "gemini-3-pro-preview" => {"2026-03-09", "gemini-3.1-pro-preview"},
     "gemini-3.1-flash-lite-preview" => {"2026-05-25", "gemini-3.1-flash-lite"},
-    "gemini-robotics-er-1.5-preview" => {"2026-04-30", "gemini-robotics-er-1.6-preview"}
+    "gemini-3.1-flash-image-preview" => {"2026-06-25", "gemini-nano-banana-2.1"},
+    "gemini-3-pro-image-preview" => {"2026-06-25", "gemini-3-pro-image"},
+    "gemini-robotics-er-1.5-preview" => {"2026-04-30", "gemini-robotics-er-2-preview"},
+    "imagen-4.0-fast-generate-001" => {"2026-08-17", "gemini-nano-banana-2.1"},
+    "imagen-4.0-generate-001" => {"2026-08-17", "gemini-nano-banana-2.1"},
+    "imagen-4.0-ultra-generate-001" => {"2026-08-17", "gemini-nano-banana-2.1"}
   }
 
   @deprecated_lifecycle %{
-    "gemini-2.5-flash" => {"2026-10-16", "gemini-3.5-flash"},
-    "gemini-2.5-flash-image" => {"2026-10-02", "gemini-3.1-flash-image"},
-    "gemini-2.5-flash-lite" => {"2026-10-16", "gemini-3.1-flash-lite"},
-    "gemini-2.5-pro" => {"2026-10-16", "gemini-3.1-pro-preview"},
-    "gemini-3.1-flash-image-preview" => {"2026-06-25", "gemini-3.1-flash-image"},
-    "gemini-3-pro-image-preview" => {"2026-06-25", "gemini-3-pro-image"},
-    "gemini-3.1-flash-lite" => {"2027-05-07", nil},
-    "gemini-embedding-001" => {"2026-07-14", "gemini-embedding-2"},
-    "imagen-4.0-fast-generate-001" => {"2026-06-24", nil},
-    "imagen-4.0-generate-001" => {"2026-06-24", nil},
-    "imagen-4.0-ultra-generate-001" => {"2026-06-24", nil}
+    "gemini-2.5-flash" => {nil, "gemini-3.5-flash-lite"},
+    "gemini-2.5-flash-image" => {"2027-03-15", "gemini-3.1-flash-lite-image"},
+    "gemini-2.5-pro" => {nil, "gemini-3.8-flash"},
+    "gemini-4-argon" => {nil, "gemini-4-carbon"}
   }
 
   test "Google provider metadata points at Gemini API docs and accepted API key env vars" do
@@ -92,14 +92,14 @@ defmodule LLMDB.GoogleMetadataTest do
   test "Gemini Decision 1 charges only input tokens after provider pricing enrichment" do
     {provider, models} = google_provider_and_models()
     model = Map.fetch!(models, "gemini-decision-1")
-    [model] = Pricing.apply_cost_components([model])
-    [model] = Pricing.apply_provider_defaults([provider], [model])
+    model = Pricing.apply_offer_pricing(model, nil)
+    [model] = LLMDB.Archive.apply_catalog_pricing([provider], [model])
 
     assert model.cost.input == 0.10
     assert model.cost.output == 0.0
 
     assert {:ok, %{components: components, unresolved: [], errors: []}} =
-             Pricing.select_components(model)
+             PricingValidation.select_components(model)
 
     assert Enum.sort(Enum.map(components, & &1.id)) == ["token.input", "token.output"]
     assert pricing_component(model, "token.input").per == 1_000_000
@@ -114,22 +114,30 @@ defmodule LLMDB.GoogleMetadataTest do
       model = Map.fetch!(models, model_id)
 
       assert model.lifecycle.status == "retired"
-      assert model.lifecycle.retires_at == retires_at
+      assert Map.get(model.lifecycle, :retires_at) == retires_at
       assert model.lifecycle.replacement == replacement
       assert model.deprecated
       assert model.retired
-      assert Model.effective_status(model, ~U[2026-06-08 00:00:00Z]) == "retired"
+      assert Model.effective_status(model, ~U[2026-12-07 00:00:00Z]) == "retired"
     end)
 
     Enum.each(@deprecated_lifecycle, fn {model_id, {retires_at, replacement}} ->
       model = Map.fetch!(models, model_id)
 
       assert model.lifecycle.status == "deprecated"
-      assert model.lifecycle.retires_at == retires_at
+      assert Map.get(model.lifecycle, :retires_at) == retires_at
       assert Map.get(model.lifecycle, :replacement) == replacement
       assert model.deprecated
       refute model.retired
     end)
+
+    for model_id <- ~w(gemini-2.5-flash-lite gemini-3.1-flash-lite gemini-embedding-001) do
+      model = Map.fetch!(models, model_id)
+
+      assert model.lifecycle.status == "active"
+      assert is_nil(Map.get(model.lifecycle, :retires_at))
+      refute model.deprecated
+    end
   end
 
   test "local Google overrides capture docs-only image and embedding metadata" do
@@ -243,14 +251,14 @@ defmodule LLMDB.GoogleMetadataTest do
     assert model.capabilities.caching.type == "implicit"
     assert model.capabilities.batch.supported
     assert model.capabilities.code_execution.supported
-    assert model.lifecycle.status == "active"
+    assert model.lifecycle.status == "deprecated"
     assert model.extra.availability == "general"
     assert model.extra.long_decode
     assert model.extra.default_synchronous_output_limit == 65_536
     refute model.extra.explicit_caching
     refute model.extra.live_api
 
-    [priced_model] = Pricing.apply_cost_components([model])
+    priced_model = Pricing.apply_offer_pricing(model, nil)
 
     for {context, expected_modifier} <- [
           {[api: "generate_content", service_tier: "standard"], nil},
@@ -259,7 +267,7 @@ defmodule LLMDB.GoogleMetadataTest do
           {[api: "generate_content", service_tier: "priority"], "pricing.priority"}
         ] do
       assert {:ok, %{components: components, unresolved: [], errors: []}} =
-               Pricing.select_components(
+               PricingValidation.select_components(
                  priced_model,
                  Keyword.put(context, :pricing_period, "introductory")
                )
@@ -410,8 +418,8 @@ defmodule LLMDB.GoogleMetadataTest do
   test "Hydrogen selects standard, Batch, Flex, and Priority pricing" do
     {provider, models} = google_provider_and_models()
     model = Map.fetch!(models, "gemini-4-hydrogen")
-    [model] = Pricing.apply_cost_components([model])
-    [model] = Pricing.apply_provider_defaults([provider], [model])
+    model = Pricing.apply_offer_pricing(model, nil)
+    [model] = LLMDB.Archive.apply_catalog_pricing([provider], [model])
 
     for {context, factor} <- [
           {[api: "generate_content", service_tier: "standard"], 1.0},
@@ -419,7 +427,7 @@ defmodule LLMDB.GoogleMetadataTest do
           {[api: "generate_content", service_tier: "flex"], 0.5},
           {[api: "generate_content", service_tier: "priority"], 1.8}
         ] do
-      assert {:ok, selection} = Pricing.select_components(model, context)
+      assert {:ok, selection} = PricingValidation.select_components(model, context)
 
       tokens = Enum.filter(selection.components, &(&1.kind == "token"))
       assert length(tokens) == 3
@@ -446,8 +454,8 @@ defmodule LLMDB.GoogleMetadataTest do
   defp assert_gemini_4_price_periods(model_id) do
     {provider, models} = google_provider_and_models()
     model = Map.fetch!(models, model_id)
-    [model] = Pricing.apply_cost_components([model])
-    [model] = Pricing.apply_provider_defaults([provider], [model])
+    model = Pricing.apply_offer_pricing(model, nil)
+    [model] = LLMDB.Archive.apply_catalog_pricing([provider], [model])
 
     for {period, rates} <- [{"introductory", [2.0, 10.0, 0.1]}, {"standard", [4.0, 20.0, 0.2]}],
         {context, factor} <- [
@@ -457,7 +465,10 @@ defmodule LLMDB.GoogleMetadataTest do
           {[api: "generate_content", service_tier: "priority"], 1.8}
         ] do
       assert {:ok, selection} =
-               Pricing.select_components(model, Keyword.put(context, :pricing_period, period))
+               PricingValidation.select_components(
+                 model,
+                 Keyword.put(context, :pricing_period, period)
+               )
 
       tokens = Enum.filter(selection.components, &(&1.kind == "token"))
       assert length(tokens) == 3
@@ -488,12 +499,15 @@ defmodule LLMDB.GoogleMetadataTest do
     assert model.extra.pricing.maps_allowance_scope == "shared_across_gemini_3_and_newer"
 
     assert {:error, %{unresolved: unresolved}} =
-             Pricing.select_components(model, api: "generate_content", service_tier: "standard")
+             PricingValidation.select_components(model,
+               api: "generate_content",
+               service_tier: "standard"
+             )
 
     assert length(unresolved) == 6
 
     assert {:error, %{errors: errors}} =
-             Pricing.select_components(model,
+             PricingValidation.select_components(model,
                api: "generate_content",
                service_tier: "standard",
                pricing_period: "unknown"

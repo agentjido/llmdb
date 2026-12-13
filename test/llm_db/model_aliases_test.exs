@@ -3,22 +3,13 @@ defmodule LLMDB.ModelAliasesTest do
 
   setup do
     original = Application.fetch_env(:llm_db, :model_aliases)
-    catalog = LLMDB.Store.get()
 
     on_exit(fn ->
       case original do
         {:ok, value} -> Application.put_env(:llm_db, :model_aliases, value)
         :error -> Application.delete_env(:llm_db, :model_aliases)
       end
-
-      case catalog do
-        %{snapshot: snapshot, opts: opts} -> LLMDB.Store.put!(snapshot, opts)
-        nil -> LLMDB.Store.clear!()
-      end
     end)
-
-    assert {:ok, _} = LLMDB.load()
-    :ok
   end
 
   test "a local alias uses the configured provider and the target metadata" do

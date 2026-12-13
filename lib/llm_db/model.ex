@@ -289,6 +289,9 @@ defmodule LLMDB.Model do
   @doc """
   Creates a new Model struct from a map, validating with Zoi schema.
 
+  For a downloaded `model.json`, pass the decoded `"model"` map. The
+  constructor accepts its JSON keys and provider names known to this package.
+
   ## Examples
 
       iex> LLMDB.Model.new(%{id: "gpt-4", provider: :openai})
@@ -301,10 +304,25 @@ defmodule LLMDB.Model do
   def new(attrs) when is_map(attrs) do
     attrs =
       attrs
+      |> normalize_json_model()
       |> sync_id_model_fields()
       |> normalize_execution_attrs()
 
     Zoi.parse(@schema, attrs)
+  end
+
+  @doc """
+  Validates explicit model attributes and supplies the standard inline defaults.
+
+  Pass a map with atom keys. The constructor derives a missing family and
+  uses the model ID as the provider model ID when that field is absent. It
+  prepares legacy costs as pricing components for billing consumers.
+  """
+  @spec new_inline(map()) :: {:ok, t()} | {:error, term()}
+  def new_inline(attrs) when is_map(attrs) do
+    with {:ok, model} <- attrs |> enrich_attributes() |> new() do
+      {:ok, LLMDB.Pricing.apply_offer_pricing(model, nil)}
+    end
   end
 
   @doc """
@@ -322,6 +340,13 @@ defmodule LLMDB.Model do
       {:error, reason} -> raise ArgumentError, "Invalid model: #{inspect(reason)}"
     end
   end
+
+  defp normalize_json_model(%{"provider" => provider} = attrs)
+       when is_binary(provider) and not is_map_key(attrs, :provider) do
+    LLMDB.ModelJSON.normalize_json_model(attrs)
+  end
+
+  defp normalize_json_model(attrs), do: attrs
 
   defp sync_id_model_fields(attrs) do
     id_value = get_field_value(attrs, :id)
@@ -567,4 +592,43 @@ defmodule LLMDB.Model do
   @spec format_spec(t()) :: String.t()
   @spec format_spec(t(), atom() | nil) :: String.t()
   def format_spec(%__MODULE__{} = model, format \\ nil), do: spec(model, format)
+  @spec derive_family(String.t()) :: String.t() | nil
+  defp derive_family(model_id) when is_binary(model_id) do
+    parts = String.split(model_id, "-")
+
+    case parts do
+      [_single] ->
+        nil
+
+      parts when length(parts) >= 2 ->
+        parts
+        |> Enum.slice(0..-2//1)
+        |> Enum.join("-")
+    end
+  end
+
+  @doc false
+  @spec enrich_attributes(map()) :: map()
+  def enrich_attributes(model) when is_map(model) do
+    model
+    |> maybe_set_family()
+    |> maybe_set_provider_model_id()
+  end
+
+  # Private helpers
+
+  defp maybe_set_family(%{family: _} = model), do: model
+
+  defp maybe_set_family(%{id: id} = model) do
+    case derive_family(id) do
+      nil -> model
+      family -> Map.put(model, :family, family)
+    end
+  end
+
+  defp maybe_set_provider_model_id(%{provider_model_id: _} = model), do: model
+
+  defp maybe_set_provider_model_id(%{id: id} = model) do
+    Map.put(model, :provider_model_id, id)
+  end
 end

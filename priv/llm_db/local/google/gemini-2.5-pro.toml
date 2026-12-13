@@ -7,7 +7,8 @@ input = 1.25
 output = 10.0
 cache_read = 0.125
 
+# Source checked 2026-12-07: https://ai.google.dev/gemini-api/docs/deprecations
+# Requests route to the replacement from 2026-12-01.
 [lifecycle]
 status = "deprecated"
-retires_at = "2026-10-16"
-replacement = "gemini-3.1-pro-preview"
+replacement = "gemini-3.8-flash"

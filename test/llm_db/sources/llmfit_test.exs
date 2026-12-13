@@ -45,7 +45,7 @@ defmodule LLMDB.Sources.LlmfitTest do
           |> Plug.Conn.send_resp(200, Jason.encode!(body))
         end)
 
-      assert {:ok, cache_path} = Llmfit.pull(%{url: test_url, req_opts: [plug: plug]})
+      assert {:ok, cache_path} = Llmfit.Pull.pull(%{url: test_url, req_opts: [plug: plug]})
       assert File.exists?(cache_path)
 
       manifest_path = String.replace_suffix(cache_path, ".json", ".manifest.json")
@@ -54,12 +54,12 @@ defmodule LLMDB.Sources.LlmfitTest do
 
     test "returns :noop on 304 not modified" do
       plug = make_plug(fn conn -> Plug.Conn.send_resp(conn, 304, "") end)
-      assert :noop = Llmfit.pull(%{req_opts: [plug: plug]})
+      assert :noop = Llmfit.Pull.pull(%{req_opts: [plug: plug]})
     end
 
     test "returns error on non-200/304 status" do
       plug = make_plug(fn conn -> Plug.Conn.send_resp(conn, 404, "Not Found") end)
-      assert {:error, {:http_status, 404}} = Llmfit.pull(%{req_opts: [plug: plug]})
+      assert {:error, {:http_status, 404}} = Llmfit.Pull.pull(%{req_opts: [plug: plug]})
     end
   end
 

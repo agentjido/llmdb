@@ -1,11 +1,6 @@
 defmodule LLMDB.JevGatewayCatalogTest do
   use ExUnit.Case, async: false
 
-  setup do
-    {:ok, _snapshot} = LLMDB.load()
-    :ok
-  end
-
   test "finds gateway Jev listings by evaluation capability" do
     assert Enum.sort(LLMDB.candidates(require: [evaluate: true], scope: :openrouter)) == [
              {:openrouter, "typesafe/jev-1.13"},

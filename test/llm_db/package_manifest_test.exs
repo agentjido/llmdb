@@ -5,7 +5,7 @@ defmodule LLMDB.PackageManifestTest do
     config
     guides
     lib
-    priv/llm_db/snapshot.json
+    priv/llm_db/catalog.cdb
     mix.exs
     LICENSE
     README.md
@@ -16,8 +16,10 @@ defmodule LLMDB.PackageManifestTest do
     package_files = Mix.Project.config() |> Keyword.fetch!(:package) |> Keyword.fetch!(:files)
 
     assert package_files == @expected_files
+    assert File.regular?("priv/llm_db/catalog.cdb")
     refute "AGENTS.md" in package_files
     refute "usage-rules.md" in package_files
     refute ".formatter.exs" in package_files
+    refute "maintainer" in package_files
   end
 end

@@ -9,3 +9,9 @@ source_urls = [
   "https://github.com/agentjido/req_llm/issues/1096",
   "https://openrouter.ai/api/v1/models/mistralai/mistral-medium-3-5/endpoints"
 ]
+
+# Source checked 2026-12-07: https://openrouter.ai/docs/api/api-reference/models/list-all-models-and-their-properties
+# Expiration from the pinned first-party model feed: https://openrouter.ai/api/v1/models?output_modalities=all
+[lifecycle]
+status = "deprecated"
+retires_at = "2027-01-31"

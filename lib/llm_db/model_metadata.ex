@@ -1,7 +1,7 @@
 defmodule LLMDB.ModelMetadata do
   @moduledoc false
 
-  alias LLMDB.{Loader, Model, Spec}
+  alias LLMDB.{InstalledModels, Model, Spec}
   alias LLMDB.Generated.ProviderRegistry
 
   @origin "https://llmcatalog.dev/api/v1/models"
@@ -10,14 +10,31 @@ defmodule LLMDB.ModelMetadata do
              modalities capabilities tags deprecated retired lifecycle catalog_only aliases)
 
   def fetch(spec, opts, origin \\ @origin) do
+    with {:ok, {provider, id}, body} <- fetch_document(spec, opts, origin, "") do
+      decode(body, Atom.to_string(provider), id)
+    end
+  end
+
+  def fetch_definition(spec, opts \\ [], origin \\ @origin) do
+    with {:ok, {provider, id}, body} <- fetch_document(spec, opts, origin, "?format=definition"),
+         {:ok, %Model{provider: ^provider, id: ^id} = model, revision} <-
+           InstalledModels.decode(body) do
+      {:ok, model, revision, body}
+    else
+      {:ok, %Model{}, _revision} -> {:error, :unexpected_offer_identity}
+      {:error, _reason} = error -> error
+    end
+  end
+
+  defp fetch_document(spec, opts, origin, query) do
     timeout = Keyword.get(opts, :timeout, 5_000)
 
     with true <- is_integer(timeout) and timeout in 1..30_000,
          {:ok, {provider, id}} <- Spec.parse_registered_spec(spec),
          {:ok, ^provider} <- ProviderRegistry.fetch(Atom.to_string(provider)),
          {:ok, path} <- encode_path(id),
-         {:ok, body} <- request("#{origin}/#{provider}/#{path}", timeout, opts[:plug]) do
-      decode(body, Atom.to_string(provider), id)
+         {:ok, body} <- request("#{origin}/#{provider}/#{path}#{query}", timeout) do
+      {:ok, {provider, id}, body}
     else
       false -> {:error, :invalid_timeout}
       :error -> {:error, :unknown_provider}
@@ -35,39 +52,23 @@ defmodule LLMDB.ModelMetadata do
     end
   end
 
-  defp request(url, timeout, plug) do
-    options = [
-      retry: false,
-      redirect: false,
-      raw: true,
-      compressed: false,
-      connect_options: [timeout: timeout],
-      receive_timeout: timeout,
-      headers: [accept: "application/json"],
-      into: fn {:data, chunk}, {request, response} ->
-        receive_chunk(request, response, chunk)
-      end
-    ]
+  defp request(url, timeout) do
+    request = Finch.build(:get, url, [{"accept", "application/json"}])
 
-    options = if plug, do: Keyword.put(options, :plug, plug), else: options
-
-    case request_with_timeout(url, options, timeout) do
-      {:ok, %{body: :response_too_large}} ->
+    case request_with_timeout(request, timeout) do
+      {:ok, {_status, :response_too_large}} ->
         {:error, :response_too_large}
 
-      {:ok, %{status: 200, body: body}} when is_binary(body) and byte_size(body) <= @max_bytes ->
+      {:ok, {200, body}} ->
         {:ok, body}
 
-      {:ok, %{status: 200}} ->
-        {:error, :response_too_large}
-
-      {:ok, %{status: 404}} ->
+      {:ok, {404, _body}} ->
         {:error, :not_found}
 
-      {:ok, %{status: status}} ->
+      {:ok, {status, _body}} ->
         {:error, {:unexpected_status, status}}
 
-      {:error, %Req.TransportError{reason: :timeout}} ->
+      {:error, :timeout} ->
         {:error, :timeout}
 
       {:error, reason} ->
@@ -75,11 +76,17 @@ defmodule LLMDB.ModelMetadata do
     end
   end
 
-  defp request_with_timeout(url, options, timeout) do
+  defp request_with_timeout(request, timeout) do
     task =
       Task.async(fn ->
         try do
-          Req.get(url, options)
+          case Finch.stream_while(request, LLMDB.Finch, {nil, ""}, &receive_chunk/2,
+                 receive_timeout: timeout
+               ) do
+            {:ok, _response} = result -> result
+            {:error, %{reason: :timeout}, _response} -> {:error, :timeout}
+            {:error, reason, _response} -> {:error, reason}
+          end
         rescue
           error -> {:error, error}
         catch
@@ -93,19 +100,21 @@ defmodule LLMDB.ModelMetadata do
 
       nil ->
         Task.shutdown(task, :brutal_kill)
-        {:error, %Req.TransportError{reason: :timeout}}
+        {:error, :timeout}
     end
   end
 
-  defp receive_chunk(request, response, chunk) do
-    current = response.body || ""
+  defp receive_chunk({:status, status}, {_status, body}), do: {:cont, {status, body}}
 
-    if byte_size(current) + byte_size(chunk) > @max_bytes do
-      {:halt, {request, %{response | body: :response_too_large}}}
+  defp receive_chunk({:data, chunk}, {status, body}) do
+    if byte_size(body) + byte_size(chunk) > @max_bytes do
+      {:halt, {status, :response_too_large}}
     else
-      {:cont, {request, %{response | body: current <> chunk}}}
+      {:cont, {status, body <> chunk}}
     end
   end
+
+  defp receive_chunk(_event, response), do: {:cont, response}
 
   defp decode(body, provider, id) do
     with {:ok,
@@ -115,8 +124,7 @@ defmodule LLMDB.ModelMetadata do
             "model" => %{"provider" => ^provider, "id" => ^id} = model
           }} <- Jason.decode(body),
          true <- is_binary(snapshot_id) and Regex.match?(~r/\A[0-9a-f]{64}\z/, snapshot_id),
-         {:ok, attrs} <- Loader.normalize_metadata_model(Map.take(model, @fields)),
-         {:ok, %Model{} = validated} <- Model.new(attrs) do
+         {:ok, %Model{} = validated} <- Model.new(Map.take(model, @fields)) do
       {:ok, validated}
     else
       _ -> {:error, :invalid_model_metadata}

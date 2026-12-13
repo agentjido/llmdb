@@ -1,6 +1,7 @@
 defmodule LLMDB.Snapshot.ReleaseStoreTest do
   use ExUnit.Case, async: false
 
+  alias LLMDB.Maintenance.ReleasePublisher
   alias LLMDB.Snapshot.ReleaseStore
 
   test "creates snapshot, catalog, and history releases atomically with unique tags" do
@@ -27,7 +28,7 @@ defmodule LLMDB.Snapshot.ReleaseStoreTest do
     end)
 
     assert {:ok, snapshot_tag} =
-             ReleaseStore.ensure_snapshot_release(
+             ReleasePublisher.ensure_snapshot_release(
                snapshot_path,
                snapshot_meta_path,
                "abc",
@@ -37,12 +38,12 @@ defmodule LLMDB.Snapshot.ReleaseStoreTest do
     assert snapshot_tag =~ ~r/^snapshot-abc-\d+-\d+$/
 
     assert {:ok, catalog_tag} =
-             ReleaseStore.publish_snapshot_index([snapshot_index_path, latest_path])
+             ReleasePublisher.publish_snapshot_index([snapshot_index_path, latest_path], %{})
 
     assert catalog_tag =~ ~r/^catalog-index-\d+-\d+$/
 
     assert {:ok, history_tag} =
-             ReleaseStore.publish_history_release(
+             ReleasePublisher.publish_history_release(
                [history_archive_path, history_meta_path],
                "abc",
                history_entries: []
@@ -99,7 +100,7 @@ defmodule LLMDB.Snapshot.ReleaseStoreTest do
     }
 
     assert {:ok, "snapshot-abc-existing"} =
-             ReleaseStore.ensure_snapshot_release(
+             ReleasePublisher.ensure_snapshot_release(
                snapshot_path,
                snapshot_meta_path,
                "abc",
@@ -107,7 +108,7 @@ defmodule LLMDB.Snapshot.ReleaseStoreTest do
              )
 
     assert {:ok, history_tag} =
-             ReleaseStore.publish_history_release(
+             ReleasePublisher.publish_history_release(
                [history_archive_path, history_meta_path],
                "abc",
                history_entries: [existing_history_entry]
@@ -144,7 +145,7 @@ defmodule LLMDB.Snapshot.ReleaseStoreTest do
     end)
 
     assert {:ok, snapshot_tag} =
-             ReleaseStore.ensure_snapshot_release(
+             ReleasePublisher.ensure_snapshot_release(
                snapshot_path,
                snapshot_meta_path,
                "abc",
@@ -314,6 +315,54 @@ defmodule LLMDB.Snapshot.ReleaseStoreTest do
     refute_receive {:request, _path}
   end
 
+  @tag :tmp_dir
+  test "history sync reports the installed checkpoint and cleans up its download", %{tmp_dir: dir} do
+    meta = ~s({"to_snapshot_id":"installed","event_count":0})
+    archive_path = Path.join(dir, "checkpoint.tar.gz")
+
+    assert :ok =
+             :erl_tar.create(String.to_charlist(archive_path), [{~c"meta.json", meta}], [
+               :compressed
+             ])
+
+    archive = File.read!(archive_path)
+
+    previous = Req.default_options()
+    on_exit(fn -> Req.default_options(previous) end)
+
+    Req.default_options(
+      plug: fn conn ->
+        case conn.request_path do
+          "/repos/agentjido/llmdb/releases" ->
+            Req.Test.json(conn, [history_versioned_release("history-latest-0001", "0001")])
+
+          "/history/history-0001.tar.gz" ->
+            Plug.Conn.send_resp(conn, 200, archive)
+        end
+      end
+    )
+
+    temp = Path.join(dir, "tmp")
+    File.mkdir!(temp)
+    previous_tmp = System.get_env("TMPDIR")
+    System.put_env("TMPDIR", temp)
+
+    try do
+      output = Path.join(dir, "installed")
+
+      assert ExUnit.CaptureIO.capture_io(fn ->
+               Mix.Tasks.LlmDb.History.Sync.run(["--output-dir", output])
+             end) =~ "to snapshot:     installed"
+
+      assert File.read!(Path.join(output, "meta.json")) == meta
+      assert File.ls!(temp) == []
+    after
+      if previous_tmp,
+        do: System.put_env("TMPDIR", previous_tmp),
+        else: System.delete_env("TMPDIR")
+    end
+  end
+
   test "keeps the fixed history checkpoint release readable during migration" do
     test_pid = self()
 
@@ -361,9 +410,10 @@ defmodule LLMDB.Snapshot.ReleaseStoreTest do
     on_exit(fn -> System.put_env("PATH", original_path) end)
 
     assert {:error, "create failed"} =
-             ReleaseStore.publish_history_release(
+             ReleasePublisher.publish_history_release(
                [history_archive_path, history_meta_path],
-               "abc"
+               "abc",
+               %{}
              )
 
     log = File.read!(log_path)
@@ -392,7 +442,7 @@ defmodule LLMDB.Snapshot.ReleaseStoreTest do
     on_exit(fn -> System.put_env("PATH", original_path) end)
 
     assert {:ok, replacement_tag} =
-             ReleaseStore.publish_snapshot_index([snapshot_index_path, latest_path])
+             ReleasePublisher.publish_snapshot_index([snapshot_index_path, latest_path], %{})
 
     create_commands =
       log_path
@@ -430,9 +480,10 @@ defmodule LLMDB.Snapshot.ReleaseStoreTest do
     on_exit(fn -> System.put_env("PATH", original_path) end)
 
     assert {:ok, history_tag} =
-             ReleaseStore.publish_history_release(
+             ReleasePublisher.publish_history_release(
                [history_archive_path, history_meta_path],
-               "abc"
+               "abc",
+               %{}
              )
 
     log = File.read!(log_path)

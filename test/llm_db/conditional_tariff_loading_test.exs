@@ -38,7 +38,7 @@ defmodule LLMDB.ConditionalTariffLoadingTest do
     unknown = Pricing.components_for(model, input_tokens: 900_000, service_tier: "standard")
     assert unknown.components == []
     assert length(unknown.unresolved) == 6
-    [again] = Pricing.apply_cost_components([model])
+    again = Pricing.apply_offer_pricing(model, nil)
     assert again == model
   end
 
@@ -71,7 +71,7 @@ defmodule LLMDB.ConditionalTariffLoadingTest do
 
       assert Pricing.components_for(plan).components == []
       assert length(Pricing.components_for(plan).unresolved) == 6
-      assert Pricing.apply_cost_components([plan]) == [plan]
+      assert Pricing.apply_offer_pricing(plan, nil) == plan
     end
   end
 end

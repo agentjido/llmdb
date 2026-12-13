@@ -2,7 +2,6 @@ import Config
 
 # Test configuration
 config :llm_db,
-  compile_embed: false,
   integrity_policy: :warn,
   skip_packaged_load: true,
   snapshot_path: "priv/llm_db/snapshot.json",

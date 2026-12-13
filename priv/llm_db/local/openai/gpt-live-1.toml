@@ -61,3 +61,10 @@ supported = false
 path = "/live/sessions"
 billing_unit = "second"
 backend_usage_billed_separately = true
+
+# Source checked 2026-12-07: https://developers.openai.com/api/docs/deprecations
+[lifecycle]
+status = "deprecated"
+deprecated_at = "2026-12-01"
+retires_at = "2027-06-01"
+replacement = "gpt-live-1.1"

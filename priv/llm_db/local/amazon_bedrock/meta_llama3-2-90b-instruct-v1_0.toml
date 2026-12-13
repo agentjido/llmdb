@@ -22,3 +22,9 @@ output = ["text"]
 [extra]
 aws_lifecycle = "legacy"
 eol_date = "2026-07-07"
+
+# Source checked 2026-12-07: https://docs.aws.amazon.com/bedrock/latest/userguide/model-lifecycle-legacy.html
+[lifecycle]
+status = "retired"
+deprecated_at = "2026-01-07"
+retires_at = "2026-07-07"

@@ -5,7 +5,6 @@ defmodule LLMDB.InferenceCatalogTest do
   alias LLMDB.Sources.InferenceNet
 
   setup do
-    {:ok, _catalog} = LLMDB.load()
     :ok
   end
 

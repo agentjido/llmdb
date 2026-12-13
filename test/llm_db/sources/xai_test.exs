@@ -53,7 +53,7 @@ defmodule LLMDB.Sources.XAITest do
 
     test "the inclusive prompt threshold selects one full-request rate per meter" do
       [model] = XAI.transform(%{"data" => [priced_model()]})["xai"].models
-      [model] = Pricing.apply_cost_components([Model.new!(model)])
+      model = Pricing.apply_offer_pricing(Model.new!(model), nil)
 
       # The official pricing table specifies < 200k / >= 200k prompt tokens:
       # https://docs.x.ai/developers/pricing
@@ -75,7 +75,7 @@ defmodule LLMDB.Sources.XAITest do
 
       assert Pricing.components_for(model).components == []
       assert length(Pricing.components_for(model).unresolved) == 6
-      assert Pricing.apply_cost_components([model]) == [model]
+      assert Pricing.apply_offer_pricing(model, nil) == model
     end
 
     test "older caches without tier fields preserve legacy prices" do
@@ -96,7 +96,7 @@ defmodule LLMDB.Sources.XAITest do
     test "missing long-context rates do not turn the short rate into an unrestricted fallback" do
       raw = Map.delete(priced_model(), "cached_prompt_text_token_price_long_context")
       [model] = XAI.transform(%{"data" => [raw]})["xai"].models
-      [model] = Pricing.apply_cost_components([Model.new!(model)])
+      model = Pricing.apply_offer_pricing(Model.new!(model), nil)
 
       selected = Pricing.components_for(model, input_tokens: 200_000)
       refute Enum.any?(selected.components, &(&1.meter == "cache_read_tokens"))
@@ -108,7 +108,7 @@ defmodule LLMDB.Sources.XAITest do
       [api_model] = XAI.transform(%{"data" => [raw]})["xai"].models
       aggregate = %{id: raw["id"], provider: :xai, cost: %{cache_read: 0.25}}
       [merged] = Merge.merge_models([aggregate], [api_model], %{})
-      [model] = Pricing.apply_cost_components([Model.new!(merged)])
+      model = Pricing.apply_offer_pricing(Model.new!(merged), nil)
 
       short = Pricing.components_for(model, input_tokens: 199_999)
       cache = Enum.find(short.components, &(&1.meter == "cache_read_tokens"))

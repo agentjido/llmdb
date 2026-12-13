@@ -1,7 +1,8 @@
 defmodule LLMDB.SpecTest do
   use ExUnit.Case, async: false
 
-  alias LLMDB.{Spec, Store}
+  alias LLMDB.{Spec}
+  alias LLMDB.Test.Index, as: Store
 
   setup do
     Store.clear!()
@@ -128,11 +129,6 @@ defmodule LLMDB.SpecTest do
       assert {:error, :bad_provider} = Spec.parse_provider(String.duplicate("a", 256))
       assert {:error, :bad_provider} = Spec.parse_provider("invalid@provider")
       assert {:error, :bad_provider} = Spec.parse_provider(123)
-    end
-
-    test "returns error when store is not initialized" do
-      Store.clear!()
-      assert {:error, :unknown_provider} = Spec.parse_provider(:openai)
     end
   end
 
@@ -612,13 +608,6 @@ defmodule LLMDB.SpecTest do
 
     test "returns error for empty string" do
       assert {:error, :not_found} = Spec.resolve("")
-    end
-
-    test "handles nil snapshot gracefully" do
-      Store.clear!()
-      assert {:error, :unknown_provider} = Spec.resolve("openai:gpt-4")
-      assert {:error, :not_found} = Spec.resolve({:openai, "gpt-4"})
-      assert {:error, :not_found} = Spec.resolve("gpt-4", scope: :openai)
     end
   end
 

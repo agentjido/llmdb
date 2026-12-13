@@ -1,7 +1,8 @@
 defmodule LLMDB.MiniMaxMetadataTest do
   use ExUnit.Case, async: true
 
-  alias LLMDB.{ExecutionContract, Model, Normalize, Provider}
+  alias LLMDB.{ExecutionContract, Model, Provider}
+  alias LLMDB.Build.Normalize
   alias LLMDB.Sources.Local
 
   @local_dir "priv/llm_db/local"

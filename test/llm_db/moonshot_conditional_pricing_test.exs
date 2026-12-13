@@ -1,7 +1,8 @@
 defmodule LLMDB.MoonshotConditionalPricingTest do
   use ExUnit.Case, async: true
 
-  alias LLMDB.{Loader, Model, Normalize, Pricing}
+  alias LLMDB.{Loader, Model, Pricing}
+  alias LLMDB.Build.Normalize
   alias LLMDB.Sources.Local
 
   setup_all do
@@ -13,7 +14,7 @@ defmodule LLMDB.MoonshotConditionalPricingTest do
       |> Enum.find(&(&1.id == "kimi-k3"))
       |> Model.new!()
 
-    [model] = Pricing.apply_cost_components([model])
+    model = Pricing.apply_offer_pricing(model, nil)
     %{model: model}
   end
 
@@ -61,7 +62,7 @@ defmodule LLMDB.MoonshotConditionalPricingTest do
     assert model.cost.cache_read == 0.3
     assert model.cost.cache_write == 3.0
     assert length(model.pricing.components) == 5
-    assert Pricing.apply_cost_components([model]) == [model]
+    assert Pricing.apply_offer_pricing(model, nil) == model
 
     writes = Enum.filter(model.pricing.components, &(&1.meter == "cache_write_tokens"))
     assert Enum.all?(writes, &is_map(&1.applies_when))

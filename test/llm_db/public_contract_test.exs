@@ -1,7 +1,8 @@
 defmodule LLMDB.PublicContractTest do
   use ExUnit.Case, async: false
 
-  alias LLMDB.{Model, Provider, Snapshot, Store}
+  alias LLMDB.{Model, Provider, Snapshot}
+  alias LLMDB.Test.Index, as: Store
 
   @model_fields [
     :aliases,
@@ -141,7 +142,6 @@ defmodule LLMDB.PublicContractTest do
       {"llm_db.build", Mix.Tasks.LlmDb.Build},
       {"llm_db.snapshot.fetch", Mix.Tasks.LlmDb.Snapshot.Fetch},
       {"llm_db.snapshot.publish", Mix.Tasks.LlmDb.Snapshot.Publish},
-      {"llm_db.history.backfill", Mix.Tasks.LlmDb.History.Backfill},
       {"llm_db.history.migrate_git", Mix.Tasks.LlmDb.History.MigrateGit},
       {"llm_db.history.rebuild", Mix.Tasks.LlmDb.History.Rebuild},
       {"llm_db.history.sync", Mix.Tasks.LlmDb.History.Sync},

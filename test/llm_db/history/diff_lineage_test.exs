@@ -1,7 +1,7 @@
 defmodule LLMDB.History.DiffLineageTest do
   use ExUnit.Case, async: true
 
-  alias LLMDB.History.{Backfill, Diff, Lineage}
+  alias LLMDB.History.{Diff, Lineage}
 
   test "classifies additions, removals, and lifecycle changes deterministically" do
     previous = %{
@@ -30,8 +30,6 @@ defmodule LLMDB.History.DiffLineageTest do
                ]
              }
            ] = Diff.models(previous, current)
-
-    assert apply(Backfill, :diff_models, [previous, current]) == Diff.models(previous, current)
   end
 
   test "normalization prevents alias and modality ordering noise" do

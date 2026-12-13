@@ -1,7 +1,8 @@
 defmodule LLMDB.XAIConditionalPricingTest do
   use ExUnit.Case, async: true
 
-  alias LLMDB.{Merge, Model, Normalize, Pricing}
+  alias LLMDB.{Merge, Model, Pricing}
+  alias LLMDB.Build.Normalize
   alias LLMDB.Sources.{Local, XAI}
 
   setup_all do
@@ -14,7 +15,7 @@ defmodule LLMDB.XAIConditionalPricingTest do
       |> Merge.merge_models(Normalize.normalize_models(local["xai"].models), %{})
       |> Enum.filter(&(&1.id in ~w(grok-4.3 grok-4.6 grok-4.7)))
       |> Enum.map(&Model.new!/1)
-      |> Pricing.apply_cost_components()
+      |> Enum.map(&Pricing.apply_offer_pricing(&1, nil))
       |> Map.new(&{&1.id, &1})
 
     %{models: models}
@@ -33,7 +34,7 @@ defmodule LLMDB.XAIConditionalPricingTest do
       expected = if id == "grok-4.3", do: [1.25, 0.2, 2.5], else: [2.0, 0.5, 6.0]
       multiplier = if tokens < 200_000, do: 1, else: 2
       assert_rates(selected.components, Enum.map(expected, &(&1 * multiplier)))
-      assert Pricing.apply_cost_components([model]) == [model]
+      assert Pricing.apply_offer_pricing(model, nil) == model
     end
   end
 

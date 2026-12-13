@@ -1,0 +1,60 @@
+{
+  "generated_at": "2026-12-05T00:00:00Z",
+  "providers": {
+    "anthropic": {
+      "id": "anthropic",
+      "models": {
+        "shared": {
+          "id": "shared",
+          "provider": "anthropic"
+        }
+      },
+      "name": "Anthropic"
+    },
+    "mistral": {
+      "id": "mistral",
+      "models": {},
+      "name": "Mistral"
+    },
+    "openai": {
+      "id": "openai",
+      "models": {
+        "gpt-4-demo": {
+          "aliases": [
+            "gpt-4-demo-latest",
+            "gpt-4-deprecated"
+          ],
+          "capabilities": {
+            "chat": true
+          },
+          "cost": {
+            "input": 2
+          },
+          "id": "gpt-4-demo",
+          "provider": "openai"
+        },
+        "gpt-4-deprecated": {
+          "deprecated": true,
+          "id": "gpt-4-deprecated",
+          "provider": "openai"
+        },
+        "legacy-wire-key": {
+          "aliases": [
+            "gateway/latest:beta"
+          ],
+          "id": "gateway/model:beta",
+          "provider": "openai",
+          "provider_model_id": "upstream-model:v1"
+        },
+        "shared": {
+          "id": "shared",
+          "provider": "openai"
+        }
+      },
+      "name": "OpenAI"
+    }
+  },
+  "schema_version": 1,
+  "snapshot_id": "8217a6571304077887f27196b46dae439444d2c95a04e6bcaeb7f91a01253684",
+  "version": 2
+}

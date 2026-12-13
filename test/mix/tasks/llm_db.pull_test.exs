@@ -1,6 +1,8 @@
 defmodule Mix.Tasks.LlmDb.PullTest do
   use ExUnit.Case, async: false
 
+  alias Mix.Tasks.LlmDb.Pull
+
   @dotenv_path Path.expand(".env")
   @runtime_path Path.expand("config/runtime.exs")
 
@@ -18,7 +20,7 @@ defmodule Mix.Tasks.LlmDb.PullTest do
       System.delete_env("LLMDB_DOTENV_TEST_KEY")
       Mix.Task.reenable("app.config")
 
-      Mix.Tasks.LlmDb.Pull.load_runtime_config_and_dotenv()
+      Pull.load_runtime_config_and_dotenv()
 
       assert Application.get_env(:llm_db, :load_dotenv) == false
       assert System.get_env("LLMDB_DOTENV_TEST_KEY") == nil
@@ -50,7 +52,7 @@ defmodule Mix.Tasks.LlmDb.PullTest do
       System.put_env("LLMDB_DOTENV_TEST_KEY", "from_shell")
       Mix.Task.reenable("app.config")
 
-      Mix.Tasks.LlmDb.Pull.load_runtime_config_and_dotenv()
+      Pull.load_runtime_config_and_dotenv()
 
       assert Application.get_env(:llm_db, :load_dotenv) == true
       assert Application.get_env(:llm_db, :dotenv_override) == false
@@ -80,7 +82,7 @@ defmodule Mix.Tasks.LlmDb.PullTest do
       System.put_env("LLMDB_DOTENV_TEST_KEY", "from_shell")
       Mix.Task.reenable("app.config")
 
-      Mix.Tasks.LlmDb.Pull.load_runtime_config_and_dotenv()
+      Pull.load_runtime_config_and_dotenv()
 
       assert System.get_env("LLMDB_DOTENV_TEST_KEY") == "from_dotenv"
     after
@@ -100,7 +102,7 @@ defmodule Mix.Tasks.LlmDb.PullTest do
       {LLMDB.Sources.OpenRouter, :not_modified}
     ]
 
-    assert :ok = Mix.Tasks.LlmDb.Pull.ensure_no_failed_sources!(results)
+    assert :ok = Pull.ensure_no_failed_sources!(results)
   end
 
   test "ensure_no_failed_sources! raises on real pull failures" do
@@ -112,7 +114,7 @@ defmodule Mix.Tasks.LlmDb.PullTest do
     assert_raise Mix.Error,
                  ~r/Source pull failed for 1 source\(s\): LLMDB.Sources.Google \(HTTP 400\)/,
                  fn ->
-                   Mix.Tasks.LlmDb.Pull.ensure_no_failed_sources!(results)
+                   Pull.ensure_no_failed_sources!(results)
                  end
   end
 

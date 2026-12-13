@@ -1,6 +1,7 @@
 defmodule LLMDB.PricingTest do
   use ExUnit.Case, async: true
 
+  alias LLMDB.Maintenance.Pricing, as: PricingValidation
   alias LLMDB.Pricing
 
   test "builds pricing components from cost when missing" do
@@ -10,7 +11,7 @@ defmodule LLMDB.PricingTest do
       cost: %{input: 1.0, output: 2.0, cache_read: 0.5, cache_write: 0.8}
     }
 
-    [updated] = Pricing.apply_cost_components([model])
+    updated = Pricing.apply_offer_pricing(model, nil)
 
     ids = Enum.map(updated.pricing.components, & &1.id) |> Enum.sort()
 
@@ -34,7 +35,7 @@ defmodule LLMDB.PricingTest do
       }
     }
 
-    [updated] = Pricing.apply_cost_components([model])
+    updated = Pricing.apply_offer_pricing(model, nil)
 
     output =
       Enum.find(updated.pricing.components, fn component -> component.id == "token.output" end)
@@ -63,11 +64,11 @@ defmodule LLMDB.PricingTest do
       }
     }
 
-    [updated] = Pricing.apply_cost_components([model])
+    updated = Pricing.apply_offer_pricing(model, nil)
     assert updated.cost == model.cost
     assert updated.pricing.currency == "credits"
     assert updated.pricing.components == [explicit]
-    assert Pricing.apply_cost_components([updated]) == [updated]
+    assert Pricing.apply_offer_pricing(updated, nil) == updated
     assert Pricing.components_for(updated).components == []
   end
 
@@ -77,7 +78,7 @@ defmodule LLMDB.PricingTest do
       "pricing" => %{"excluded_cost_components" => ["token.reasoning"]}
     }
 
-    [updated] = Pricing.apply_cost_components([model])
+    updated = Pricing.apply_offer_pricing(model, nil)
     assert Enum.map(updated.pricing.components, & &1.id) == ["token.input", "token.output"]
   end
 
@@ -101,7 +102,7 @@ defmodule LLMDB.PricingTest do
       }
     }
 
-    [updated] = Pricing.apply_cost_components([model])
+    updated = Pricing.apply_offer_pricing(model, nil)
     components = Map.new(updated.pricing.components, &{&1.id, &1})
 
     assert components["token.input"].rate == 5.0
@@ -122,7 +123,7 @@ defmodule LLMDB.PricingTest do
 
     model = %LLMDB.Model{id: "m1", provider: :test, pricing: nil}
 
-    [updated] = Pricing.apply_provider_defaults([provider], [model])
+    [updated] = LLMDB.Archive.apply_catalog_pricing([provider], [model])
     assert updated.pricing.currency == "USD"
     assert [%{id: "token.input"}] = updated.pricing.components
   end
@@ -150,7 +151,7 @@ defmodule LLMDB.PricingTest do
       }
     }
 
-    [updated] = Pricing.apply_provider_defaults([provider], [model])
+    [updated] = LLMDB.Archive.apply_catalog_pricing([provider], [model])
 
     rates =
       updated.pricing.components
@@ -183,7 +184,7 @@ defmodule LLMDB.PricingTest do
       }
     }
 
-    [updated] = Pricing.apply_provider_defaults([provider], [model])
+    [updated] = LLMDB.Archive.apply_catalog_pricing([provider], [model])
 
     assert [%{id: "token.output"}] = updated.pricing.components
   end
@@ -195,7 +196,7 @@ defmodule LLMDB.PricingTest do
     assert %{components: [], unresolved: []} = Pricing.components_for(%{pricing: nil})
     assert %{components: [], unresolved: []} = Pricing.components_for(%{}, nil)
 
-    assert {:error, strict} = Pricing.select_components(%{})
+    assert {:error, strict} = PricingValidation.select_components(%{})
     assert strict.components == []
     assert Enum.any?(strict.errors, &(&1.code == :missing_pricing_components))
   end
@@ -319,23 +320,35 @@ defmodule LLMDB.PricingTest do
   end
 
   test "component roles are declared or inferred without changing legacy maps" do
-    assert Pricing.component_role(%{id: "direct", rate: 1.0}) == {:ok, :rate}
+    assert PricingValidation.component_role(%{id: "direct", rate: 1.0}) == {:ok, :rate}
 
-    assert Pricing.component_role(%{id: "derived", derives_from: "direct", multiplier: 2.0}) ==
+    assert PricingValidation.component_role(%{
+             id: "derived",
+             derives_from: "direct",
+             multiplier: 2.0
+           }) ==
              {:ok, :derived_rate}
 
-    assert Pricing.component_role(%{id: "modifier", applies_to: ["token.*"], multiplier: 0.5}) ==
+    assert PricingValidation.component_role(%{
+             id: "modifier",
+             applies_to: ["token.*"],
+             multiplier: 0.5
+           }) ==
              {:ok, :modifier}
 
-    assert Pricing.component_role(%{id: "typed", role: "modifier", rate: 1.0}) ==
+    assert PricingValidation.component_role(%{id: "typed", role: "modifier", rate: 1.0}) ==
              {:ok, :modifier}
 
-    assert Pricing.component_role(%{id: "ambiguous", rate: 1.0, applies_to: ["token.*"]}) ==
+    assert PricingValidation.component_role(%{
+             id: "ambiguous",
+             rate: 1.0,
+             applies_to: ["token.*"]
+           }) ==
              {:error, :ambiguous_component_role}
 
-    assert Pricing.component_role(%{id: "empty"}) == {:error, :missing_component_role}
+    assert PricingValidation.component_role(%{id: "empty"}) == {:error, :missing_component_role}
 
-    assert Pricing.component_role(%{id: "invalid", role: "discount"}) ==
+    assert PricingValidation.component_role(%{id: "invalid", role: "discount"}) ==
              {:error, :invalid_component_role}
   end
 
@@ -366,7 +379,7 @@ defmodule LLMDB.PricingTest do
       }
     ]
 
-    assert :ok = Pricing.validate_components(valid)
+    assert :ok = PricingValidation.validate_components(valid)
 
     invalid = [
       %{id: "token.input", rate: 2.0, applies_to: ["token.*"], unit: "token", per: 1},
@@ -388,7 +401,7 @@ defmodule LLMDB.PricingTest do
       %{id: "pricing.bad", multiplier: 0.5, applies_to: ["token.missing"]}
     ]
 
-    assert {:error, errors} = Pricing.validate_components(invalid)
+    assert {:error, errors} = PricingValidation.validate_components(invalid)
     codes = MapSet.new(errors, & &1.code)
 
     assert :ambiguous_component_role in codes
@@ -402,7 +415,7 @@ defmodule LLMDB.PricingTest do
     model = strict_selection_model()
 
     assert {:ok, selection} =
-             Pricing.select_components(model, context_tier: "long", api: "responses")
+             PricingValidation.select_components(model, context_tier: "long", api: "responses")
 
     assert selection.errors == []
     assert selection.unresolved == []
@@ -412,11 +425,14 @@ defmodule LLMDB.PricingTest do
   test "strict selection reports unresolved, conflicting, and missing grouped rates" do
     model = strict_selection_model()
 
-    assert {:error, unresolved} = Pricing.select_components(model, api: "responses")
+    assert {:error, unresolved} = PricingValidation.select_components(model, api: "responses")
     assert Enum.any?(unresolved.errors, &(&1.code == :unresolved_components))
 
     assert {:error, missing} =
-             Pricing.select_components(model, context_tier: "unsupported", api: "responses")
+             PricingValidation.select_components(model,
+               context_tier: "unsupported",
+               api: "responses"
+             )
 
     assert Enum.any?(missing.errors, &(&1.code == :missing_rate_for_group))
 
@@ -429,7 +445,7 @@ defmodule LLMDB.PricingTest do
       }
     }
 
-    assert {:error, conflict} = Pricing.select_components(conflicting)
+    assert {:error, conflict} = PricingValidation.select_components(conflicting)
     assert Enum.any?(conflict.errors, &(&1.code == :multiple_rates_for_group))
   end
 
@@ -450,10 +466,10 @@ defmodule LLMDB.PricingTest do
       }
     }
 
-    [model] = Pricing.apply_cost_components([model])
+    model = Pricing.apply_offer_pricing(model, nil)
 
     assert {:error, selection} =
-             Pricing.select_components(model, context_tier: "long")
+             PricingValidation.select_components(model, context_tier: "long")
 
     assert Enum.any?(selection.errors, fn error ->
              error.code == :multiple_rates_for_group and
@@ -485,7 +501,7 @@ defmodule LLMDB.PricingTest do
     }
 
     assert {:error, selection} =
-             Pricing.select_components(model, context_tier: "long")
+             PricingValidation.select_components(model, context_tier: "long")
 
     assert Enum.any?(selection.errors, fn error ->
              error.code == :unselected_derived_rate_target and
@@ -504,7 +520,7 @@ defmodule LLMDB.PricingTest do
       }
     }
 
-    assert {:error, selection} = Pricing.select_components(model)
+    assert {:error, selection} = PricingValidation.select_components(model)
     assert Enum.all?(selection.errors, &(&1.code == :invalid_rate_group))
   end
 
@@ -517,10 +533,12 @@ defmodule LLMDB.PricingTest do
       applies_when: %{lte: "LTE"}
     }
 
-    assert :ok = Pricing.validate_components([component])
+    assert :ok = PricingValidation.validate_components([component])
 
     assert {:ok, selection} =
-             Pricing.select_components(%{pricing: %{components: [component]}}, lte: "LTE")
+             PricingValidation.select_components(%{pricing: %{components: [component]}},
+               lte: "LTE"
+             )
 
     assert selection.components == [component]
   end
