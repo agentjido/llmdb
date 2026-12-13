@@ -7,6 +7,27 @@ This project uses [Calendar Versioning](https://calver.org/) with the format `YY
 
 <!-- changelog -->
 
+## [2026.12.1](https://github.com/agentjido/llmdb/compare/2026.12.0...2026.12.1) (2026-12-13)
+
+
+
+
+### Features:
+
+* openai: catalog GPT-6.3 Astra and persistent reasoning (#452) by houllette
+
+* providers: add verified Nodecode runtime metadata (#447) by ThomShark
+
+* support local model aliases by mikehostetler
+
+* openai: catalog GPT-5.6 Cyber and GPT-5.5 Cyber Preview (#446) by houllette
+
+### Bug Fixes:
+
+* deps: update Decimal, HPAX, and Mint for Hex advisories (#451) by mikehostetler
+
+* scaleway & Albert whisper transcription (#449) by Julien
+
 ## [2026.12.0](https://github.com/agentjido/llmdb/compare/2026.11.6...2026.12.0) (2026-12-04)
 
 
