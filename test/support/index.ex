@@ -30,7 +30,12 @@ defmodule LLMDB.Test.Index do
         )
       end)
 
-    directory = Path.join(System.tmp_dir!(), "llmdb-test-#{System.unique_integer([:positive])}")
+    directory =
+      Path.join(
+        System.tmp_dir!(),
+        "llmdb-test-#{System.pid()}-#{System.unique_integer([:positive])}"
+      )
+
     path = Path.join(directory, "test.cdb")
     File.mkdir!(directory)
 
