@@ -210,7 +210,9 @@ defmodule LLMDB.Sources.ModelsDev do
 
   # Map models.dev fields to canonical capabilities structure
   defp map_capabilities(model, %{"type" => "embedding"}) do
-    Map.put(model, :capabilities, %{
+    model
+    |> Map.update(:modalities, %{output: ["embedding"]}, &Map.put(&1, :output, ["embedding"]))
+    |> Map.put(:capabilities, %{
       embeddings: true,
       chat: false,
       streaming: %{text: false, tool_calls: false}

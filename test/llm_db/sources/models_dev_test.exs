@@ -205,6 +205,8 @@ defmodule LLMDB.Sources.ModelsDevTest do
       models = data |> ModelsDev.transform() |> get_in(["mistral", :models])
       models = Map.new(models, &{&1.id, &1})
 
+      assert %{input: ["text"], output: ["embedding"]} = models["mistral-embed"].modalities
+
       assert %{embeddings: true, chat: false, streaming: %{text: false, tool_calls: false}} =
                models["mistral-embed"].capabilities
 
