@@ -539,6 +539,26 @@ misses. Output includes reasoning;
 `excluded_cost_components = ["token.reasoning"]` prevents the legacy reasoning
 summary from becoming an additional charge.
 
+#### Nodecode Cyber v1
+
+```elixir
+{:ok, model} = LLMDB.model("nodecode:nodecode-cyber-v1")
+{:ok, selection} = LLMDB.Pricing.select_components(model,
+  pricing_period: "weekend",
+  input_tokens: 262_145
+)
+```
+
+Use the request start time in `Europe/Amsterdam` to set `pricing_period`.
+Use `"weekend"` from Saturday at 00:00 until Monday at 00:00 and `"weekday"`
+at all other times. [Nodecode](https://nodecode.ai/docs/pricing#what-a-call-costs)
+halves all three rates on weekends.
+
+Include cached tokens in `input_tokens` for rate selection. Above 262,144 input
+tokens, the cache rate increases fourfold for all cache hits in the request.
+The example selects $0.018 per million cache hits. Apply the input rate only
+to cache misses. The legacy `cost` fields show the lower weekday context tier.
+
 #### GLM Coding Plan credits
 
 ```elixir
