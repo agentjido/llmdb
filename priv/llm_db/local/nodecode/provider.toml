@@ -1,0 +1,23 @@
+# Verified 2026-12-10 against Nodecode's official API documentation and live /v1/models catalog.
+# https://nodecode.ai/docs/cyber
+id = "nodecode"
+name = "Nodecode"
+base_url = "https://api.nodecode.ai/v1"
+doc = "https://nodecode.ai/docs/cyber"
+env = ["NODECODE_API_KEY"]
+catalog_only = false
+
+[runtime]
+base_url = "https://api.nodecode.ai/v1"
+doc_url = "https://nodecode.ai/docs/cyber"
+
+[runtime.auth]
+type = "bearer"
+env = ["NODECODE_API_KEY"]
+
+[runtime.execution]
+text = "openai_chat_compatible"
+object = "openai_chat_compatible"
+
+[extra]
+models_url = "https://api.nodecode.ai/v1/models"

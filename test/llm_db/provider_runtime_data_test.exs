@@ -28,7 +28,8 @@ defmodule LLMDB.ProviderRuntimeDataTest do
     :zai,
     :stepfun,
     :stepfun_ai,
-    :uberllm
+    :uberllm,
+    :nodecode
   ]
 
   test "provider TOML owns every executable provider runtime policy" do
