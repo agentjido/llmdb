@@ -43,7 +43,6 @@ defmodule LLMDB.Test.Index do
       apply(LLMDB.Build.Catalog, :write!, [
         providers,
         {models, models},
-        models,
         revision,
         nil,
         [],

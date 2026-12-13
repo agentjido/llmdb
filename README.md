@@ -13,7 +13,9 @@ LLM model metadata catalog with fast, capability-aware lookups. Use simple `"pro
 
 The Hex package contains one checked catalog at `priv/llm_db/catalog.cdb`. It
 stores the final model metadata in compressed Erlang External Term Format.
-Lookups include the bundled offers and any offers installed in your application.
+Lookups include the full catalog and any offers installed in your application.
+See the [upgrade notes](guides/api-and-support-policy.md#upgrade-from-2026121)
+if you use embedded snapshots, custom filters or maintenance tools.
 
 - **Primary interface**: `model_spec` — a string like `"openai:gpt-4o-mini"` or `"gpt-4o-mini@openai"` (filename-safe)
 - **Indexed offline reads** for models, providers, and model lists
@@ -66,7 +68,7 @@ Model metadata is refreshed regularly, so versions follow [CalVer](https://calve
 ```elixir
 def deps do
   [
-    {:llm_db, "~> 2025.11.0"}
+    {:llm_db, "~> 2026.12.1"}
   ]
 end
 ```
@@ -225,14 +227,14 @@ See the full function docs in [hexdocs](https://hexdocs.pm/llm_db).
 
 ## Add models
 
-To install a complete offer from LLMCatalog, configure the application once:
+To install an offer published after your last dependency update, configure the application once.
 
 ```elixir
 config :llm_db, installed_models: :my_app
 ```
 
 ```sh
-mix llm_db.model.install albert:gpt-oss-120b
+mix llm_db.model.install PROVIDER:MODEL_ID
 ```
 
 Commit the model JSON under `priv/llm_db/models/` and rebuild the application.

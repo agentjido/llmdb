@@ -5,7 +5,6 @@ defmodule LLMDB.PackagedLookupTest do
   alias LLMDB.Generated.ProviderRegistry, as: Registry
 
   @index_path Path.expand("../../priv/llm_db/catalog.cdb", __DIR__)
-  @offline_policy Path.expand("../../maintainer/offline-catalog.json", __DIR__)
 
   unless File.regular?(@index_path) do
     @moduletag skip: "Build the packaged index before compiling the catalog"
@@ -41,6 +40,27 @@ defmodule LLMDB.PackagedLookupTest do
     end)
 
     :ok
+  end
+
+  test "explicit loading retains the revision and respects nested and top-level filters" do
+    on_exit(&LLMDB.Store.clear!/0)
+    assert {:ok, %{providers: [], models: %{}}} = LLMDB.load_empty()
+    assert [] = LLMDB.models()
+    empty_epoch = LLMDB.epoch()
+
+    opts = [runtime_overrides: %{filter: %{allow: %{openai: ["gpt-6.3-astra"]}}}]
+    assert {:ok, snapshot} = LLMDB.load(opts)
+    assert LLMDB.snapshot() == snapshot
+    assert snapshot.meta.source_snapshot_id == Registry.revision()
+    assert [%Model{id: "gpt-6.3-astra"}] = LLMDB.models()
+
+    epoch = LLMDB.epoch()
+    assert epoch > empty_epoch
+    assert {:ok, ^snapshot} = LLMDB.load(opts)
+    assert LLMDB.epoch() == epoch
+
+    assert {:ok, _} = LLMDB.load(Keyword.put(opts, :allow, %{openai: ["gpt-4.1-mini"]}))
+    assert [%Model{id: "gpt-4.1-mini"}] = LLMDB.models()
   end
 
   test "default catalog resolves exact names, aliases, and misses in strict mode" do
@@ -83,7 +103,12 @@ defmodule LLMDB.PackagedLookupTest do
     assert [%Model{} | _] = models = LLMDB.models(:openai)
     assert {:ok, %Provider{alias_of: :google_vertex}} = LLMDB.provider(:google_vertex_anthropic)
     vertex_models = LLMDB.models(:google_vertex)
-    assert [%Model{id: "claude-sonnet-5-5@default"}] = LLMDB.models(:google_vertex_anthropic)
+
+    assert Enum.any?(
+             LLMDB.models(:google_vertex_anthropic),
+             &(&1.id == "claude-sonnet-5-5@default")
+           )
+
     assert Enum.any?(vertex_models, &(&1.id == "claude-sonnet-5-5@default"))
     assert Enum.any?(vertex_models, &(&1.id == "gemini-2.5-pro"))
 
@@ -111,20 +136,16 @@ defmodule LLMDB.PackagedLookupTest do
     end
   end
 
-  test "bundled records and aliases match the eligible offers in the full snapshot" do
+  test "the offline index includes every offer in the source snapshot" do
     assert {:ok, original} = Archive.decode(File.read!(LLMDB.Packaged.snapshot_path()))
-    %{"offline" => offline} = @offline_policy |> File.read!() |> Jason.decode!()
-
-    {:ok, as_of, _offset} = DateTime.from_iso8601(original.generated_at)
-
-    expected =
-      Enum.filter(original.models, &apply(LLMDB.Build.Catalog, :offline?, [&1, offline, as_of]))
 
     assert Registry.revision() == original.snapshot_id
     assert Enum.map(LLMDB.providers(), & &1.id) == Enum.map(original.providers, & &1.id)
-    expected = Map.new(expected, &{{&1.provider, &1.id}, &1})
+    expected = Map.new(original.models, &{{&1.provider, &1.id}, &1})
 
-    assert Map.new(LLMDB.models(), &{{&1.provider, &1.id}, &1}) == expected
+    models = LLMDB.models()
+    assert length(models) == map_size(expected)
+    assert Map.new(models, &{{&1.provider, &1.id}, &1}) == expected
 
     for {{provider, id}, model} <- expected do
       assert {:ok, ^model} = LLMDB.model(provider, id, match: :exact)
@@ -148,9 +169,9 @@ defmodule LLMDB.PackagedLookupTest do
              LLMDB.model("google_vertex:deepseek-ai/deepseek-v3.2-maas")
   end
 
-  test "provider lifecycle decisions apply only to the applicable offers" do
+  test "catalog-only entries stay available under their own provider" do
     assert {:ok, %Model{id: "gpt-4o"}} = LLMDB.model("openai:gpt-4o")
-    assert {:error, :not_found} = LLMDB.model("openai:gpt-4o-2024-05-13")
+    assert {:ok, %Model{id: "gpt-4o-2024-05-13"}} = LLMDB.model("openai:gpt-4o-2024-05-13")
 
     assert {:ok, %Model{provider: :openrouter, id: "openai/gpt-4o"}} =
              LLMDB.model("openrouter:openai/gpt-4o")
@@ -158,7 +179,8 @@ defmodule LLMDB.PackagedLookupTest do
     assert {:ok, %Model{provider: :google, id: "gemini-2.5-flash-lite"}} =
              LLMDB.model("google:gemini-2.5-flash-lite")
 
-    assert {:error, :not_found} = LLMDB.model("google_vertex:gemini-2.5-flash-lite")
+    assert {:ok, %Model{provider: :google_vertex, catalog_only: true}} =
+             LLMDB.model("google_vertex:gemini-2.5-flash-lite")
   end
 
   defp restore_env(key, nil), do: Application.delete_env(:llm_db, key)

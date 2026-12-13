@@ -19,7 +19,7 @@ Runs on every push and pull request to ensure code quality.
 - Test job: compile and run the test suite across the supported Elixir/OTP matrix
 - Build check job: verify the packaged snapshot is up to date and check history drift
 - Consumer-build job: compile fresh Git, path, and unpacked Hex consumers. Check
-  embedded and file mode, strict JSON lookup, and default CDB lookup.
+  strict index integrity and default CDB lookup.
 
 **Matrix Testing:**
 - Node.js versions: 22.14, 24
@@ -33,6 +33,10 @@ effective catalog from the exact checked-out inputs, validates tests and
 quality, commits only `priv/llm_db/snapshot.json`, then publishes the immutable
 snapshot and history checkpoint. It shares the `llm-metadata` concurrency group
 with scheduled refreshes and rebases/rebuilds if `main` advances before push.
+
+Include `[skip publish]` in the merge commit message to integrate and test
+the catalog without publishing a snapshot, history or SQLite artifact for
+that push. This does not change the independent daily refresh schedule.
 
 Catalog pull requests never edit the assembled snapshot, so independent
 provider changes integrate without a shared generated-file conflict.

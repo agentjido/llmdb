@@ -543,7 +543,7 @@ summary from becoming an additional charge.
 
 ```elixir
 {:ok, model} = LLMDB.model("nodecode:nodecode-cyber-v1")
-{:ok, selection} = LLMDB.Pricing.select_components(model,
+%{components: rates, unresolved: []} = LLMDB.Pricing.components_for(model,
   pricing_period: "weekend",
   input_tokens: 262_145
 )
@@ -688,7 +688,7 @@ calendar-dependent estimate past the next period change.
 
 ## Migration from Legacy Cost Format
 
-The legacy `cost` field is automatically converted to `pricing.components` at load time by `LLMDB.Pricing.apply_cost_components/1`.
+The catalog builder converts the legacy `cost` field to `pricing.components` before it writes the index.
 
 ### Mapping
 

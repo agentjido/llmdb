@@ -71,8 +71,19 @@ defmodule LLMDB do
 
   alias LLMDB.{Model, PackagedLookup, Provider, Query, Spec}
 
-  @doc false
+  @doc "Load the offline catalog with optional allow, deny, prefer and custom settings."
+  @spec load(keyword()) :: {:ok, map()} | {:error, term()}
   defdelegate load(opts \\ []), to: LLMDB.ReqLLMCompat.Catalog
+
+  @doc "Load an empty catalog. Call load/1 to restore the packaged catalog."
+  @spec load_empty(keyword()) :: {:ok, map()}
+  defdelegate load_empty(opts \\ []), to: LLMDB.ReqLLMCompat.Catalog
+
+  @doc false
+  defdelegate snapshot(), to: LLMDB.ReqLLMCompat.Catalog, as: :current
+
+  @doc false
+  defdelegate epoch(), to: LLMDB.ReqLLMCompat.Catalog
 
   @type provider :: atom()
   @type provider_input :: provider() | String.t()

@@ -4,12 +4,11 @@ defmodule LLMDB.Build.Catalog do
   @moduledoc false
 
   import Bitwise
-  alias LLMDB.{Archive, CDB, Model, ModelResolver, Snapshot}
+  alias LLMDB.{Archive, CDB, ModelResolver, Snapshot}
   alias LLMDB.Build.SharedETF
   alias LLMDB.Generated.ProviderRegistry.Source
 
   @history Path.join(__DIR__, "historical_providers.json")
-  @offline_policy Path.join(__DIR__, "offline-catalog.json")
   @deflate Path.join(__DIR__, "catalog.deflate-dict")
   @table_size 2_048
 
@@ -17,17 +16,12 @@ defmodule LLMDB.Build.Catalog do
     {:ok, document} = Snapshot.read(snapshot, integrity_policy: :strict)
     {:ok, {providers, originals, generated_at, revision}} = Archive.snapshot_items(document)
     {_current, historical, ^revision} = Source.load_catalog!(snapshot, @history, nil)
-    %{"offline" => offline} = @offline_policy |> File.read!() |> Jason.decode!()
 
     priced = Archive.apply_catalog_pricing(providers, originals)
-
-    {:ok, as_of, _offset} = DateTime.from_iso8601(generated_at)
-    bundled = Enum.filter(priced, &offline?(&1, offline, as_of))
 
     write!(
       providers,
       {originals, priced},
-      bundled,
       revision,
       generated_at,
       Enum.map(historical, &elem(&1, 0)),
@@ -36,32 +30,9 @@ defmodule LLMDB.Build.Catalog do
   end
 
   @doc false
-  def offline?(model, offline, as_of) do
-    case get_in(offline, [Atom.to_string(model.provider), model.id]) do
-      true -> true
-      false -> false
-      nil -> not model.catalog_only or (legacy_route?(model) and not Model.retired?(model, as_of))
-    end
-  end
-
-  # Single-offer downloads omit the legacy routing metadata ReqLLM uses for these offers.
-  defp legacy_route?(%Model{provider: :azure, extra: extra}) when is_map(extra) do
-    protocol = get_in(extra, ["wire", "protocol"]) || extra["wire_protocol"]
-    protocol in ["openai_responses", "openai_codex_responses"]
-  end
-
-  defp legacy_route?(%Model{provider: :google_vertex, extra: %{"family" => family}} = model)
-       when is_binary(family) do
-    id = model.provider_model_id || model.id
-    not String.starts_with?(id, ["claude-", "gemini-", "mistral-", "codestral"])
-  end
-
-  defp legacy_route?(_model), do: false
-
-  @doc false
-  def write!(providers, {originals, priced}, bundled, revision, generated_at, previous, output) do
+  def write!(providers, {originals, priced}, revision, generated_at, previous, output) do
     names = Enum.map(providers, &Atom.to_string(&1.id))
-    rows = records(providers, bundled)
+    rows = records(providers, priced)
 
     # Keep the reference numbers used to train the preset DEFLATE dictionary.
     source_prices =
@@ -70,7 +41,7 @@ defmodule LLMDB.Build.Catalog do
           into: %{},
           do: {{original.provider, original.id}, original.pricing}
 
-    shared = SharedETF.dictionary(values(records(providers, priced)) ++ [source_prices], 4_096)
+    shared = SharedETF.dictionary(values(rows) ++ [source_prices], 4_096)
     table = SharedETF.table(shared, values(rows))
     indices = Map.new(shared)
     dictionary = File.read!(@deflate)

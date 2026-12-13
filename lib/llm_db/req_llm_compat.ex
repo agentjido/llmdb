@@ -6,14 +6,12 @@ defmodule LLMDB.ReqLLMCompat.Loader do
 
   def load(opts \\ []) do
     with :ok <- validate_options(opts),
-         {:ok, {providers, models}} <- PackagedLookup.compat_catalog() do
-      config = Application.get_env(:llm_db, :filter, %{})
-      allow = opts |> Keyword.get(:allow, Map.get(config, :allow, :all)) |> provider_patterns()
-      deny = opts |> Keyword.get(:deny, Map.get(config, :deny, %{})) |> provider_patterns()
+         {:ok, {providers, models, revision}} <- PackagedLookup.compat_catalog() do
+      {filters, prefer} = settings(opts)
+      allow = provider_patterns(filters.allow)
+      deny = provider_patterns(filters.deny)
       custom = Keyword.get(opts, :custom, Application.get_env(:llm_db, :custom, %{}))
-      prefer = Keyword.get(opts, :prefer, Application.get_env(:llm_db, :prefer, []))
       {providers, models} = overlay(providers, models, custom)
-      filters = %{allow: allow, deny: deny}
 
       visible =
         Enum.filter(models, fn model ->
@@ -23,13 +21,34 @@ defmodule LLMDB.ReqLLMCompat.Loader do
       if allow not in [:all, %{}] and visible == [] do
         {:error, :legacy_filters_removed_all_models}
       else
-        {:ok, Catalog.build(providers, visible, models, filters: filters, prefer: prefer)}
+        {:ok,
+         Catalog.build(providers, visible, models,
+           filters: filters,
+           prefer: prefer,
+           revision: revision
+         )}
       end
     end
   end
 
+  def settings(opts) do
+    overrides = Keyword.get(opts, :runtime_overrides) || %{}
+    filter = Map.get(overrides, :filter) || %{}
+    config = Application.get_env(:llm_db, :filter, %{}) || %{}
+
+    filters =
+      for {key, default} <- [allow: :all, deny: %{}], into: %{} do
+        base = Application.get_env(:llm_db, key, Map.get(config, key, default))
+        value = Keyword.get(opts, key, Map.get(filter, key, base))
+        {key, value || default}
+      end
+
+    prefer = Map.get(overrides, :prefer, Application.get_env(:llm_db, :prefer, []))
+    {filters, Keyword.get(opts, :prefer, prefer) || []}
+  end
+
   defp validate_options(opts) do
-    case Keyword.drop(opts, [:allow, :deny, :custom, :prefer]) do
+    case Keyword.drop(opts, [:allow, :deny, :custom, :prefer, :runtime_overrides]) do
       [] -> :ok
       unknown -> {:error, {:unsupported_legacy_options, Keyword.keys(unknown)}}
     end
@@ -133,7 +152,9 @@ defmodule LLMDB.ReqLLMCompat.Catalog do
     end
 
     defp configured? do
-      Application.get_env(:llm_db, :custom, %{}) != %{} or
+      Application.get_env(:llm_db, :allow, :all) != :all or
+        Application.get_env(:llm_db, :deny, %{}) != %{} or
+        Application.get_env(:llm_db, :custom, %{}) != %{} or
         Application.get_env(:llm_db, :filter, %{}) != %{} or
         Application.get_env(:llm_db, :prefer, []) != []
     end
@@ -178,7 +199,22 @@ defmodule LLMDB.ReqLLMCompat.Catalog do
     providers =
       Enum.map(providers, &%{&1 | alias_of: ModelResolver.provider_alias_of(&1.id, &1.alias_of)})
 
+    revision = Keyword.get(opts, :revision, %{snapshot_id: nil, generated_at: nil})
+
+    digest =
+      {providers, base_models, opts}
+      |> :erlang.term_to_iovec([:deterministic])
+      |> then(&:crypto.hash(:sha256, &1))
+      |> Base.encode16(case: :lower)
+
     catalog = %{
+      meta: %{
+        epoch: nil,
+        source_generated_at: revision.generated_at,
+        source_snapshot_id: revision.snapshot_id,
+        loaded_at: DateTime.utc_now() |> DateTime.to_iso8601(),
+        digest: digest
+      },
       providers: providers,
       providers_by_id: Map.new(providers, &{&1.id, &1}),
       provider_ids: Enum.map(providers, & &1.id),
@@ -194,15 +230,44 @@ defmodule LLMDB.ReqLLMCompat.Catalog do
     :global.trans({{__MODULE__, :load}, self()}, fn -> load_and_store(opts) end, [node()])
   end
 
+  def load_empty(opts) do
+    :global.trans(
+      {{__MODULE__, :load}, self()},
+      fn ->
+        {filters, prefer} = Loader.settings(opts)
+        snapshot = build([], [], [], filters: filters, prefer: prefer)
+        :ok = put!(snapshot, opts)
+        {:ok, snapshot}
+      end,
+      [node()]
+    )
+  end
+
+  def epoch do
+    case get() do
+      %{epoch: epoch} -> epoch
+      nil -> 0
+    end
+  end
+
   defp load_and_store(opts) do
     with {:ok, snapshot} <- Loader.load(opts) do
-      :ok = put!(snapshot, opts)
-      {:ok, snapshot}
+      digest = snapshot.meta.digest
+
+      case current() do
+        %{meta: %{digest: ^digest}} = previous ->
+          {:ok, previous}
+
+        _ ->
+          :ok = put!(snapshot, opts)
+          {:ok, snapshot}
+      end
     end
   end
 
   def put!(snapshot, opts) do
-    :persistent_term.put(@key, %{snapshot: snapshot, opts: opts})
+    epoch = System.unique_integer([:monotonic, :positive])
+    :persistent_term.put(@key, %{snapshot: snapshot, opts: opts, epoch: epoch})
   end
 
   def with_runtime_view(catalog, models, filters) do
@@ -230,6 +295,7 @@ defmodule LLMDB.Store do
   @moduledoc false
 
   defdelegate get(), to: LLMDB.ReqLLMCompat.Catalog
+  defdelegate epoch(), to: LLMDB.ReqLLMCompat.Catalog
   defdelegate put!(snapshot, opts), to: LLMDB.ReqLLMCompat.Catalog
   defdelegate snapshot(), to: LLMDB.ReqLLMCompat.Catalog, as: :current
   defdelegate clear!(), to: LLMDB.ReqLLMCompat.Catalog

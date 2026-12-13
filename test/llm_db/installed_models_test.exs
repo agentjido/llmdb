@@ -53,13 +53,13 @@ defmodule LLMDB.InstalledModelsTest do
       restore_env(:snapshot_path, path)
     end)
 
-    id = "gpt-oss-120b"
+    id = "test-offer-outside-catalog"
     assert {:error, :not_found} = LLMDB.model(:albert, id)
 
     attrs = %{
       "provider" => "albert",
       "id" => id,
-      "aliases" => ["openweight-large"],
+      "aliases" => ["test-offer-alias"],
       "catalog_only" => true
     }
 
@@ -67,7 +67,7 @@ defmodule LLMDB.InstalledModelsTest do
     PackagedLookup.clear()
 
     assert {:ok, %{id: ^id, catalog_only: true} = installed} = LLMDB.model(:albert, id)
-    assert {:ok, ^installed} = LLMDB.model("albert:openweight-large")
+    assert {:ok, ^installed} = LLMDB.model("albert:test-offer-alias")
 
     assert {:ok, ^installed, %{snapshot_id: @revision, generated_at: nil}} =
              LLMDB.model(:albert, id, match: :exact, with_revision: true)

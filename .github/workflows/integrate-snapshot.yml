@@ -124,21 +124,21 @@ jobs:
           exit 1
 
       - name: Publish the committed immutable snapshot
-        if: steps.integrate.outputs.committed == 'true'
+        if: steps.integrate.outputs.committed == 'true' && !contains(github.event.head_commit.message, '[skip publish]')
         run: mix llm_db.snapshot.publish --report "$RUNNER_TEMP/catalog-publication-report.json"
 
       - name: Rebuild and publish history
-        if: steps.integrate.outputs.committed == 'true'
+        if: steps.integrate.outputs.committed == 'true' && !contains(github.event.head_commit.message, '[skip publish]')
         run: mix llm_db.history.rebuild --publish
 
       - name: Verify published history and build the read-only SQLite catalog
-        if: steps.integrate.outputs.committed == 'true'
+        if: steps.integrate.outputs.committed == 'true' && !contains(github.event.head_commit.message, '[skip publish]')
         run: |
           bash .github/workflows/scripts/build_sqlite_catalog.sh --sync-history \
             priv/llm_db/snapshot.json "$RUNNER_TEMP/published-history" "$RUNNER_TEMP/catalog-sqlite"
 
       - name: Upload the SQLite catalog and manifest
-        if: steps.integrate.outputs.committed == 'true'
+        if: steps.integrate.outputs.committed == 'true' && !contains(github.event.head_commit.message, '[skip publish]')
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: catalog-sqlite

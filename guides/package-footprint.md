@@ -5,15 +5,10 @@ The checked-in JSON remains the source for the CDB builder, NPM export, and
 public catalog. The serialized integration workflow owns that source file.
 See [Snapshot Ownership and Integration](snapshot-ownership.md).
 
-Use the `offline` map in `maintainer/offline-catalog.json` to control which
-offers and aliases ship in Hex. Set the exact provider and model ID to `true` to
-include the offer or `false` to exclude it. With no entry, Hex includes offers
-with `catalog_only: false`. An explicit entry affects only the Hex bundle.
-
-The full snapshot, NPM export, and LLMCatalog keep these offers. Use
-`mix llm_db.model.install albert:gpt-oss-120b` to add an excluded offer to your
-app. The installed model keeps its `catalog_only` flag, which identifies
-metadata without a supported execution contract.
+The Hex index includes all providers, offers and aliases from the same
+snapshot as npm and LLMCatalog. Retired and catalog-only entries remain
+available for lookup. Check the lifecycle and execution metadata before
+you send a request.
 
 ## Opt-in sparse v2 comparison
 

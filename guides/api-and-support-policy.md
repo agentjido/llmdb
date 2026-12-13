@@ -29,15 +29,37 @@ The npm package supports provider imports, synchronous `/full`, raw and
 snapshot imports for bulk use, and explicit `/online` requests. A miss
 returns `undefined` from `find` and a typed error from `get`.
 
-## Migrating to 2027
+## Upgrade from 2026.12.1
 
-- Use `LLMDB.loaded_catalog_revision/0` for the bundled catalog revision.
-- Read full catalog and history data from GitHub Releases. Verify the release
-  manifest before loading a full catalog.
-- Use query options for selection, installed model definitions for new
-  offers, and `LLMDB.Model.new_inline/1` for per-request overrides.
-- Use `mix llm_db.history.migrate_git` and `mix llm_db.history.rebuild` for
-  history generation.
+The offline index contains every provider, model and alias in the verified
+snapshot. Existing ReqLLM applications can keep their model names. An entry
+with `catalog_only: true` describes a model and does not guarantee that a
+provider adapter supports requests.
+
+- Keep the application directory `priv/llm_db/` in the release. The Hex
+  package now reads `catalog.cdb` from disk. The old `compile_embed` setting
+  does not embed the new index. If you package an escript, test a lookup
+  from the packaged application before rollout.
+- Use `LLMDB.model/1` for an individual lookup. Call `LLMDB.load/1` to
+  preload the catalog or set `allow`, `deny`, `prefer` or `custom`. A preload
+  needs memory for the complete catalog. Check an existing filter with
+  `LLMDB.allowed?/1` before you accept traffic.
+- Use `LLMDB.loaded_catalog_revision/0` for the bundled revision. If your
+  application reads `priv/llm_db/snapshot.json` or passes `snapshot_source`
+  to `load/1`, switch to the verified [full catalog files](consumer-integration.md#load-a-complete-catalog).
+  The snapshot codec, history readers and maintenance tasks now require
+  the LLMDB source checkout.
+- For billing, use `LLMDB.Pricing.components_for/2` to inspect conditional
+  components or `LLMDB.Pricing.resolve/2` for effective rates. Strict
+  component validation and selection are in `LLMDB.Maintenance.Pricing`
+  in the source checkout. The index includes legacy cost conversions and
+  provider defaults.
+- Declare any direct use of Req, Toml or Dotenvy in your own dependencies.
+  The package uses Finch for HTTP. Normal offline lookups need no network.
+- If you installed an individual definition that the new index also contains,
+  remove that duplicate file before you rebuild. Check the packaged
+  application with the models it needs. To roll back, restore the previous
+  dependency lockfile and model files, then rebuild the application.
 
 Removing supported APIs, accepted artifact formats, or model fields from
 the new contract requires a breaking release. Deprecation notes identify

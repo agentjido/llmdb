@@ -40,10 +40,10 @@ defmodule LLMDBConsumer.Check do
   def run! do
     {:ok, model} = LLMDB.model("openai:gpt-6.2-sol")
     true = model.provider == :openai
-    {:error, :not_found} = LLMDB.model("openai:gpt-3.5-turbo")
+    {:ok, %{id: "gpt-3.5-turbo"}} = LLMDB.model("openai:gpt-3.5-turbo")
     {:ok, %{id: :albert}} = LLMDB.provider(:albert)
-    {:error, :not_found} = LLMDB.model("albert:gpt-oss-120b")
-    {:error, :not_found} = LLMDB.model("albert:openweight-large")
+    {:ok, %{id: "gpt-oss-120b"}} = LLMDB.model("albert:gpt-oss-120b")
+    {:ok, %{id: "gpt-oss-120b"}} = LLMDB.model("albert:openweight-large")
     {:ok, %{id: "us.amazon.ergo-1.0", catalog_only: true}} =
       LLMDB.model("amazon_bedrock:us.amazon.ergo-1.0")
     {:ok, %{id: "global.amazon.ergo-1.0", catalog_only: true}} =
@@ -57,8 +57,8 @@ defmodule LLMDBConsumer.Check do
     {:ok, %{extra: %{"wire_protocol" => "openai_responses"}}} = LLMDB.model("azure:gpt-5.4-mini")
     {:ok, %{extra: %{"family" => "deepseek"}}} = LLMDB.model("google_vertex:deepseek-ai/deepseek-v3.2-maas")
     {:ok, ^model} = LLMDB.model("openai:gpt-6.2-sol")
-    {:error, :not_found} = LLMDB.model("openai:gpt-3.5-turbo")
-    {:error, :not_found} = LLMDB.model("albert:gpt-oss-120b")
+    {:ok, %{id: "gpt-3.5-turbo"}} = LLMDB.model("openai:gpt-3.5-turbo")
+    {:ok, %{id: "gpt-oss-120b"}} = LLMDB.model("albert:gpt-oss-120b")
     :ok
   end
 end
@@ -172,7 +172,7 @@ verify_consumer "$hex_consumer"
     nil = LLMDB.Store.snapshot()
     {:ok, _view} = LLMDB.load([])
     {:ok, %{id: "gpt-6.2-sol"}} = LLMDB.model("openai:gpt-6.2-sol")
-    {:error, :not_found} = LLMDB.model("albert:gpt-oss-120b")
+    {:ok, %{id: "gpt-oss-120b"}} = LLMDB.model("albert:gpt-oss-120b")
     :ok = LLMDB.Store.clear!()
     false = Code.ensure_loaded?(LLMDB.History)
     false = Code.ensure_loaded?(LLMDB.Snapshot)

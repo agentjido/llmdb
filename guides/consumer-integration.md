@@ -353,7 +353,7 @@ From the application directory, install an exact offer that your base catalog
 does not yet include:
 
 ```sh
-mix llm_db.model.install albert:gpt-oss-120b
+mix llm_db.model.install PROVIDER:MODEL_ID
 ```
 
 The task fetches the same definition available from **Download model JSON**
@@ -362,7 +362,7 @@ reads installed offers from its release directory and applies its usual model
 filters. This lookup uses local files:
 
 ```elixir
-{:ok, model} = LLMDB.model("albert:gpt-oss-120b")
+{:ok, model} = LLMDB.model("PROVIDER:MODEL_ID")
 ```
 
 An installed offer must use a provider supported by the base catalog. Requests

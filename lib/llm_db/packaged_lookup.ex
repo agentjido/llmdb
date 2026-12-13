@@ -56,7 +56,8 @@ defmodule LLMDB.PackagedLookup do
     with_base(fn base ->
       db = Map.put(base, :installed, installed(base))
       models = Enum.flat_map(db.providers, &local_models(db, &1))
-      {:ok, {Enum.map(db.providers, &routed_provider(db, &1)), models}}
+      revision = %{snapshot_id: db.revision, generated_at: db.generated_at}
+      {:ok, {Enum.map(db.providers, &routed_provider(db, &1)), models, revision}}
     end)
   end
 
