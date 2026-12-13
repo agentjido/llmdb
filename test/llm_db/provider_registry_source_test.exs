@@ -55,9 +55,9 @@ defmodule LLMDB.ProviderRegistrySourceTest do
     history_path = write_history!(["current_provider", "previous_provider"])
     on_exit(fn -> Enum.each([snapshot_path, history_path], &File.rm!/1) end)
 
-    assert {[{"current_provider", :current_provider}],
-            [{"previous_provider", :previous_provider}], nil} =
-             Source.load_catalog!(snapshot_path, history_path, nil)
+    assert {current, historical, nil} = Source.load_catalog!(snapshot_path, history_path, nil)
+    assert current == [{"current_provider", :current_provider}]
+    assert historical == [{"previous_provider", :previous_provider}]
 
     other_ids = Enum.map(1..2_048, &"previous_provider_#{&1}")
     too_large = write_history!(other_ids)
