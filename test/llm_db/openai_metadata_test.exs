@@ -6,6 +6,54 @@ defmodule LLMDB.OpenAIMetadataTest do
 
   @local_dir "priv/llm_db/local"
 
+  test "GPT-6.3 Astra exposes persistent reasoning separately from fixed effort" do
+    model = openai_model("gpt-6.3-astra")
+
+    assert model.provider_model_id == "gpt-6.3-astra"
+    assert model.limits == %{context: 1_050_000, input: 922_000, output: 128_000}
+    assert model.modalities == %{input: [:text, :image, :audio], output: [:text]}
+    assert model.extra.wire.protocol == "openai_responses"
+    assert model.extra.responses.video_understanding_tool == "video_read"
+    assert model.capabilities.tools.enabled
+    assert model.capabilities.reasoning.effort.values == ~w(low medium high xhigh max)
+
+    mode = model.extra.experimental["modes"]["persistent"]
+    assert mode["supported"]
+    assert mode["status"] == "beta"
+    assert mode["apis"] == ["responses"]
+    assert mode["constraints"]["omit"] == ["reasoning.effort"]
+
+    assert mode["provider"]["body"] == %{
+             "reasoning" => %{"experimental" => %{"persistent" => %{"deadline" => "24h"}}},
+             "tools" => [%{"type" => "clock"}]
+           }
+  end
+
+  test "GPT-6.3 Astra selects rates by context length and cache lifetime" do
+    model = openai_model("gpt-6.3-astra")
+    assert model.extra.pricing.mode_multipliers == %{batch: 0.5, fast: 2.0}
+    refute Enum.any?(model.pricing.components, &match?(%{mode: "ultrafast"}, &1))
+
+    for {tokens, ttl, input, output, read, write} <- [
+          {272_000, "30m", 8.0, 40.0, 0.4, 10.0},
+          {272_000, "12h", 8.0, 40.0, 0.4, 20.0},
+          {272_001, "30m", 16.0, 60.0, 0.8, 20.0},
+          {272_001, "12h", 16.0, 60.0, 0.8, 40.0}
+        ] do
+      selection =
+        Pricing.components_for(model,
+          input_tokens: tokens,
+          cache_ttl: ttl,
+          api: "responses",
+          service_tier: "default",
+          regional_processing: false
+        )
+
+      assert selection.unresolved == []
+      assert Enum.map(selection.components, & &1.rate) == [input, output, read, write]
+    end
+  end
+
   test "Daybreak models expose their context windows and Responses tool support" do
     cyber = openai_model("gpt-5.6-cyber")
     preview = openai_model("gpt-5.5-cyber-preview")
