@@ -97,6 +97,7 @@ defmodule LLMDB.MixProject do
   def application do
     [
       extra_applications: [:logger, :crypto],
+      mod: {LLMDB.Application, []},
       env: [catalog_sha256: Mix.Tasks.Compile.LlmDbCatalog.digest()]
     ]
   end
@@ -105,8 +106,9 @@ defmodule LLMDB.MixProject do
     [
       {:zoi, "~> 0.19.0 or ~> 0.20.0"},
       {:jason, "~> 1.4"},
+      {:finch, "~> 0.24"},
       {:toml, "~> 0.7", only: [:dev, :test]},
-      {:req, "~> 0.7"},
+      {:req, "~> 0.7", only: [:dev, :test]},
       {:dotenvy, "~> 1.2", only: [:dev, :test]},
       {:plug, "~> 1.20", only: :test},
       {:meck, "~> 1.0", only: :test},

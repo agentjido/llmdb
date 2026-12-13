@@ -28,7 +28,7 @@ defmodule Mix.Tasks.LlmDb.Model.Install do
     with {:ok, {provider, id}} <- Spec.parse_registered_spec(spec),
          path = InstalledModels.path(directory, provider, id),
          :ok <- check_base({provider, id}, path),
-         {:ok, _applications} <- Application.ensure_all_started(:req),
+         {:ok, _applications} <- Application.ensure_all_started(:llm_db),
          {:ok, _model, revision, body} <- ModelMetadata.fetch_definition({provider, id}),
          :ok <- write_new(path, body) do
       Mix.shell().info(

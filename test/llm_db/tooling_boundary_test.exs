@@ -27,6 +27,14 @@ defmodule LLMDB.ToolingBoundaryTest do
     end)
   end
 
+  test "Finch is a runtime dependency and Req is limited to development and test" do
+    deps = Mix.Project.config()[:deps]
+
+    assert {:finch, _} = List.keyfind(deps, :finch, 0)
+    assert {:req, _, options} = List.keyfind(deps, :req, 0)
+    assert Enum.sort(options[:only]) == [:dev, :test]
+  end
+
   test "the boundary guide inventories every shipped module and direct dependency" do
     guide = File.read!(@boundary_guide)
 
