@@ -12,7 +12,10 @@ defmodule LLMDB.JevGatewayCatalogTest do
              scope: :cloudflare_workers_ai
            )
 
-    assert {:error, :not_found} = LLMDB.model("vercel:typesafe-ai/jev")
+    assert {:vercel, "typesafe-ai/jev"} in LLMDB.candidates(
+             require: [evaluate: true],
+             scope: :vercel
+           )
   end
 
   test "keeps the OpenRouter moving ID distinct from its pinned target" do
