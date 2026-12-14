@@ -107,6 +107,7 @@ defmodule LLMDB.MixProject do
       {:zoi, "~> 0.19.0 or ~> 0.20.0"},
       {:jason, "~> 1.4"},
       {:finch, "~> 0.24"},
+      {:mint, ">= 1.12.1 and < 2.0.0"},
       {:toml, "~> 0.7", only: [:dev, :test]},
       {:req, "~> 0.7", only: [:dev, :test]},
       {:dotenvy, "~> 1.2", only: [:dev, :test]},
