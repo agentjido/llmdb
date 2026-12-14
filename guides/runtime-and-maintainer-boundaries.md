@@ -14,7 +14,8 @@ typed records offline. These are its modules:
 | Bounded provider and modality names | `LLMDB.Generated.ProviderRegistry`, `LLMDB.Generated.ProviderRegistry.Source`, `LLMDB.Generated.ValidModalities` |
 | Single-offer fetch and installation | `LLMDB.Application`, `LLMDB.ModelMetadata`, `LLMDB.InstalledModels`, `Mix.Tasks.LlmDb.Model.Install` |
 
-The direct runtime dependencies are `zoi`, `jason`, and `finch`.
+The direct runtime dependencies are `zoi`, `jason`, `finch`, and `mint`.
+The package requires Mint 1.12.1 or later in the 1.x series for the TLS fixes.
 The checkout uses `req`, `toml`, `dotenvy`, `plug`, `meck`, `ex_doc`,
 `git_ops`, `git_hooks`, `dialyxir`, `credo`, and `usage_rules`.
 
