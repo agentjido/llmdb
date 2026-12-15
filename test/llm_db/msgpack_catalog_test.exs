@@ -1,7 +1,7 @@
 defmodule LLMDB.MsgpackCatalogTest do
   use ExUnit.Case, async: true
 
-  alias LLMDB.{Build.Catalog, CDB, Snapshot, Snapshot.Builder}
+  alias LLMDB.{Build.Catalog, CDB, Engine, Snapshot.Builder}
 
   @moduletag :tmp_dir
 
@@ -22,9 +22,9 @@ defmodule LLMDB.MsgpackCatalogTest do
     source = {LLMDB.Sources.Config, %{overrides: %{providers: [%{id: :openai}], models: [model]}}}
     {:ok, artifact} = Builder.build(sources: [source], output_dir: dir)
     path = Path.join(dir, "catalog.cdb")
-    assert :ok = Catalog.build!(artifact.snapshot, path)
+    assert :ok = Catalog.build!(artifact.catalog, path)
     bytes = File.read!(path)
-    assert :ok = Catalog.build!(artifact.snapshot, path)
+    assert :ok = Catalog.build!(artifact.catalog, path)
     assert File.read!(path) == bytes
     assert File.ls!(dir) == ["catalog.cdb"]
 
@@ -41,6 +41,7 @@ defmodule LLMDB.MsgpackCatalogTest do
                assert <<1, compressed::binary>> = CDB.get(base, key)
                row = inflate(compressed, CDB.get(base, "deflate-dict")) |> Msgpax.unpack!()
                assert row["provider"] == "openai"
+               assert row["model"] == model.id
                assert row["extra"] === extra
                assert [_ | _] = row["pricing"]["components"]
                refute Map.has_key?(row, "__struct__")
@@ -60,25 +61,34 @@ defmodule LLMDB.MsgpackCatalogTest do
 
   test "a bad input cannot replace the last valid output", %{tmp_dir: dir} do
     path = Path.join(dir, "catalog.cdb")
-    snapshot = Jason.decode!(File.read!("test/fixtures/snapshots/catalog-v1.json"))
-    Catalog.build!(snapshot, path)
+    model = %{id: "test", provider: :openai, extra: %{"field" => "same", field: "same"}}
+    source = {LLMDB.Sources.Config, %{overrides: %{providers: [%{id: :openai}], models: [model]}}}
+    {:ok, catalog, _} = Engine.build_catalog(sources: [source])
+    Catalog.build!(catalog, path)
     original = File.read!(path)
 
-    assert_raise MatchError, fn ->
-      Catalog.build!(Map.put(snapshot, "providers", %{}), path)
+    assert_raise ArgumentError, ~r/snapshot ID/, fn ->
+      Catalog.build!(Map.put(catalog, :snapshot_id, String.duplicate("0", 64)), path)
     end
 
     assert File.read!(path) == original
 
-    wrong =
-      put_in(
-        snapshot,
-        ["providers", "test_provider_alpha", "models", "configured-model", "id"],
-        "wrong"
-      )
+    assert_raise ArgumentError, ~r/offer identity/, fn ->
+      Catalog.build!(put_in(catalog.providers.openai.models["test"].id, "wrong"), path)
+    end
 
-    assert_raise MatchError, fn ->
-      Catalog.build!(Map.put(wrong, "snapshot_id", Snapshot.snapshot_id(wrong)), path)
+    assert File.read!(path) == original
+
+    assert_raise ArgumentError, ~r/unknown modality/, fn ->
+      unknown = %{input: [:unknown_modality]}
+      Catalog.build!(put_in(catalog.providers.openai.models["test"].modalities, unknown), path)
+    end
+
+    assert File.read!(path) == original
+
+    assert_raise ArgumentError, ~r/duplicate MessagePack key/, fn ->
+      extra = %{"field" => "one", field: "two"}
+      Catalog.build!(put_in(catalog.providers.openai.models["test"].extra, extra), path)
     end
 
     assert File.read!(path) == original

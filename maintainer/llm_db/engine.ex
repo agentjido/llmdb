@@ -33,11 +33,9 @@ defmodule LLMDB.Engine do
   4. Last source (highest precedence)
 
   The engine coordinates data ingestion, normalization, validation, merging,
-  and finalization to produce a complete v2 snapshot ready for JSON serialization.
+  and finalization. The CDB writer and JSON exporter use the same validated catalog.
 
-  **Filtering and indexing are deferred to load-time** - the snapshot contains
-  ALL data from sources. Runtime policies (allow/deny patterns, preferences)
-  are applied when the snapshot is loaded via `LLMDB.load/1`.
+  The CDB indexes all offers. Runtime filters and preferences apply at query time.
   """
 
   require Logger
@@ -80,8 +78,7 @@ defmodule LLMDB.Engine do
   }
   ```
 
-  The snapshot contains ALL models from all sources. Runtime indexes and filters
-  are built at load-time by `LLMDB.load/1`.
+  The catalog contains all merged models that pass the source exclusion rules.
   """
   @spec run(keyword()) :: {:ok, map()} | {:error, term()}
   def run(opts \\ []) do
@@ -89,91 +86,67 @@ defmodule LLMDB.Engine do
   end
 
   @doc false
-  def audit_build(opts), do: build(opts, true)
+  def build_catalog(opts \\ []) do
+    policy =
+      unless Keyword.has_key?(opts, :sources), do: "priv/llm_db/local/deprecated-families.toml"
+
+    build(
+      Keyword.put_new(opts, :lifecycle_policy, policy),
+      Keyword.get(opts, :require_complete, true)
+    )
+  end
 
   defp build(opts, audit?) do
-    with {:ok, layers_data} <- ingest(opts, audit?),
-         {:ok, normalized} <- normalize_layers(layers_data),
-         {:ok, validated} <- validate_layers(normalized, audit?),
-         {:ok, merged} <- merge_layers(validated),
-         {:ok, merged_validated} <- validate_merged(merged, audit?),
-         :ok <- check_inputs(validated, merged_validated, audit?),
+    sources = opts[:sources] || Source.configured()
+    if sources == [], do: Logger.warning("No sources configured - catalog will be empty")
+
+    layers = sources |> prioritize_source_precedence() |> Enum.map(&load_layer(&1, audit?))
+    merged = merge_layers(layers)
+
+    with {:ok, report} <- check_inputs(layers, merged, audit?),
          {:ok, policy} <- LifecyclePolicy.read(opts[:lifecycle_policy]),
-         {:ok, snapshot} <- finalize(merged_validated, policy),
-         :ok <- validate_runtime_contract(snapshot),
-         snapshot <- publish_runtime_contract(snapshot),
+         {:ok, snapshot} <- finalize(merged, policy),
          :ok <- ensure_viable(snapshot, audit?) do
-      report = if audit?, do: input_report(validated, merged_validated)
       {:ok, snapshot, report}
     end
   end
 
-  # Stage 1: Ingest - load data from configured sources only
-  defp ingest(opts, audit?) do
-    # Get sources list (from opts or config)
-    sources_list =
-      case Keyword.get(opts, :sources) do
-        nil -> Source.configured()
-        sources when is_list(sources) -> sources
-      end
-      |> prioritize_source_precedence()
+  # Preserve the raw source revision and validate sparse overlays before merging.
+  defp load_layer({module, opts}, audit?) do
+    case load_source(module, opts, audit?) do
+      {:ok, data} ->
+        {providers, models} = flatten_nested_data(data)
 
-    # Warn if no sources provided
-    if sources_list == [] do
-      Logger.warning("No sources configured - catalog will be empty")
+        %{
+          name: module,
+          revision: if(audit?, do: source_revision(providers, models)),
+          providers: Normalize.normalize_providers(providers),
+          models: Normalize.normalize_models(models)
+        }
+        |> validate_rows(
+          "from #{inspect(module)}",
+          &Validate.validate_provider_overlay/1,
+          &Validate.validate_model_overlay/1
+        )
+
+      {:error, reason} ->
+        Logger.warning("Source #{inspect(module)} failed to load: #{inspect(reason)}")
+        %{name: module, load_error: inspect(reason), providers: [], models: [], rejected: []}
     end
-
-    # Load data from each source
-    source_layers =
-      Enum.map(sources_list, fn {module, source_opts} ->
-        case load_source(module, source_opts, audit?) do
-          {:ok, data} ->
-            # Assert canonical format - fail fast if source forgot to transform
-            Source.assert_canonical!(data)
-
-            {providers, models} = flatten_nested_data(data)
-
-            %{
-              name: module,
-              revision: if(audit?, do: source_revision(providers, models)),
-              providers: providers,
-              models: models
-            }
-
-          {:error, reason} ->
-            Logger.warning("Source #{inspect(module)} failed to load: #{inspect(reason)}")
-
-            %{
-              name: module,
-              load_error: inspect(reason),
-              providers: [],
-              models: []
-            }
-        end
-      end)
-
-    {:ok, %{layers: source_layers}}
   end
 
-  defp load_source(module, opts, false), do: module.load(opts)
+  defp load_source(module, opts, audit?) do
+    loader = if audit? and module == LLMDB.Sources.Local, do: :load_strict, else: :load
 
-  defp load_source(module, opts, true) do
-    result =
-      case module do
-        LLMDB.Sources.Local -> apply(module, :load_strict, [opts])
-        _other -> module.load(opts)
-      end
-
-    case result do
-      {:ok, data} ->
-        Source.assert_canonical!(data)
-        result
-
-      {:error, _reason} ->
-        result
+    with {:ok, data} <- apply(module, loader, [opts]) do
+      Source.assert_canonical!(data)
+      {:ok, data}
     end
   rescue
-    error -> {:error, {:invalid_source, Exception.message(error)}}
+    error ->
+      if audit?,
+        do: {:error, {:invalid_source, Exception.message(error)}},
+        else: reraise(error, __STACKTRACE__)
   end
 
   defp source_revision(providers, models) do
@@ -181,129 +154,58 @@ defmodule LLMDB.Engine do
     Base.encode16(:crypto.hash(:sha256, content), case: :lower)
   end
 
-  # Stage 2: Normalize - apply to each layer
-  defp normalize_layers(layers_data) do
-    normalized_layers =
-      Enum.map(layers_data.layers, fn layer ->
-        %{
-          layer
-          | providers: Normalize.normalize_providers(layer.providers),
-            models: Normalize.normalize_models(layer.models)
-        }
-      end)
+  defp validate_rows(rows, context, provider_check, model_check) do
+    {providers, provider_errors} = check_batch(rows.providers, provider_check, :provider, context)
+    {models, model_errors} = check_batch(rows.models, model_check, :model, context)
 
-    {:ok, %{layers: normalized_layers}}
+    Map.merge(rows, %{
+      providers: providers,
+      models: models,
+      rejected: provider_errors ++ model_errors
+    })
   end
 
-  # Stage 3: Validate - apply to each layer and preserve sparse overlay intent
-  defp validate_layers(normalized, audit?) do
-    validated_layers =
-      Enum.map(normalized.layers, fn layer ->
-        {providers, providers_dropped, rejected_providers} =
-          check_batch(
-            layer.providers,
-            &Validate.validate_providers_for_merge/1,
-            &Validate.validate_provider_overlay/1,
-            :provider,
-            audit?
-          )
-
-        {models, models_dropped, rejected_models} =
-          check_batch(
-            layer.models,
-            &Validate.validate_models_for_merge/1,
-            &Validate.validate_model_overlay/1,
-            :model,
-            audit?
-          )
-
-        if providers_dropped > 0 do
-          Logger.warning(
-            "Dropped #{providers_dropped} invalid provider(s) from #{inspect(layer.name)}"
-          )
-        end
-
-        if models_dropped > 0 do
-          Logger.warning("Dropped #{models_dropped} invalid model(s) from #{inspect(layer.name)}")
-        end
-
-        layer
-        |> Map.merge(%{
-          providers: providers,
-          models: models,
-          rejected: rejected_providers ++ rejected_models
-        })
-      end)
-
-    {:ok, %{layers: validated_layers}}
-  end
-
-  # Stage 4: Merge - combine all layers with precedence (last wins)
-  defp merge_layers(validated) do
-    # Reduce layers left-to-right (first = lowest precedence, last = highest)
-    {providers, models} =
-      Enum.reduce(validated.layers, {[], []}, fn layer, {acc_providers, acc_models} ->
-        {
-          Merge.merge_providers(acc_providers, layer.providers),
-          merge_models_with_list_rules(acc_models, layer.models)
-        }
-      end)
-
-    # Collect exclude_models from all providers
-    excludes =
-      Enum.reduce(providers, %{}, fn provider, acc ->
-        case Map.get(provider, :exclude_models) do
-          models when is_list(models) -> Map.put(acc, provider.id, models)
-          _ -> acc
-        end
-      end)
-
-    # Apply excludes to models
-    filtered_models = Merge.merge_models(models, [], excludes)
-
-    {:ok, %{providers: providers, models: filtered_models}}
-  end
-
-  defp validate_merged(merged, audit?) do
-    {providers, providers_dropped, rejected_providers} =
-      check_batch(
-        merged.providers,
-        &Validate.validate_providers/1,
-        &Validate.validate_provider/1,
-        :provider,
-        audit?
-      )
-
-    {models, models_dropped, rejected_models} =
-      check_batch(
-        merged.models,
-        &Validate.validate_models/1,
-        &Validate.validate_model/1,
-        :model,
-        audit?
-      )
-
-    if providers_dropped > 0 do
-      Logger.warning("Dropped #{providers_dropped} invalid provider(s) after merge")
-    end
-
-    if models_dropped > 0 do
-      Logger.warning("Dropped #{models_dropped} invalid model(s) after merge")
-    end
-
-    {:ok,
-     %{providers: providers, models: models, rejected: rejected_providers ++ rejected_models}}
-  end
-
-  defp check_batch(rows, batch_check, _row_check, _type, false) do
-    {:ok, valid, dropped} = batch_check.(rows)
-    {valid, dropped, []}
-  end
-
-  defp check_batch(rows, _batch_check, row_check, type, true) do
-    {valid, rejected} = Validate.partition(rows, row_check)
+  defp check_batch(rows, check, type, context) do
+    {valid, rejected} = Validate.partition(rows, check)
     errors = Enum.map(rejected, fn {row, error} -> rejected_row(type, row, error) end)
-    {valid, length(errors), Enum.sort(errors)}
+
+    if errors != [] do
+      Logger.warning(
+        "Dropped #{length(errors)} invalid #{type}(s) #{context}: #{inspect(errors)}"
+      )
+    end
+
+    {valid, Enum.sort(errors)}
+  end
+
+  defp merge_layers(layers) do
+    # Keep the accumulated offers keyed across layers. Only descriptive lists
+    # form unions. Pricing components merge by ID and other lists are replaced.
+    resolver = Merge.resolver(union_list_keys: @list_union_keys)
+
+    {providers, models} =
+      Enum.reduce(layers, {[], %{}}, fn layer, {providers, models} ->
+        overrides = Map.new(layer.models, &{{&1.provider, &1.id}, &1})
+
+        merged =
+          Map.merge(models, overrides, fn _, left, right ->
+            Merge.deep_merge(left, right, resolver)
+          end)
+
+        {Merge.merge_providers(providers, layer.providers), merged}
+      end)
+
+    excludes =
+      for p <- providers, is_list(p[:exclude_models]), into: %{}, do: {p.id, p.exclude_models}
+
+    filtered_models = Merge.exclude_models(Map.values(models), excludes)
+
+    validate_rows(
+      %{providers: providers, models: filtered_models},
+      "after merge",
+      &Validate.validate_provider/1,
+      &Validate.validate_model/1
+    )
   end
 
   defp rejected_row(:provider, row, error) do
@@ -318,7 +220,7 @@ defmodule LLMDB.Engine do
   defp printable_id(value) when is_atom(value), do: Atom.to_string(value)
   defp printable_id(value), do: inspect(value)
 
-  defp check_inputs(_validated, _merged, false), do: :ok
+  defp check_inputs(_validated, _merged, false), do: {:ok, nil}
 
   defp check_inputs(validated, merged, true) do
     report = input_report(validated, merged)
@@ -333,7 +235,7 @@ defmodule LLMDB.Engine do
          report.orphaned_offers != [] do
       {:error, {:incomplete_catalog, report}}
     else
-      :ok
+      {:ok, report}
     end
   end
 
@@ -348,7 +250,7 @@ defmodule LLMDB.Engine do
       end)
 
     sources =
-      Enum.map(validated.layers, fn layer ->
+      Enum.map(validated, fn layer ->
         %{
           name: inspect(layer.name),
           revision: layer[:revision],
@@ -394,53 +296,26 @@ defmodule LLMDB.Engine do
 
     {providers, models} = RuntimeContract.enrich_for_validation(merged.providers, models)
     models = Flex.enrich_models(providers, models)
-    nested_providers = build_nested_providers(providers, models)
 
-    snapshot = %{
-      version: 2,
-      generated_at: DateTime.utc_now() |> DateTime.to_iso8601(),
-      providers: nested_providers
-    }
+    with :ok <- Validate.validate_runtime_contract(providers, models) do
+      published = Enum.map(providers, &RuntimeContract.publish_provider/1)
 
-    {:ok, snapshot}
-  end
-
-  # Stage 6: Ensure viable - error on audited empty catalog, warn otherwise
-  defp ensure_viable(snapshot, audit?) do
-    providers = snapshot.providers
-
-    total_models =
-      providers
-      |> Map.values()
-      |> Enum.map(fn provider -> map_size(provider.models) end)
-      |> Enum.sum()
-
-    if map_size(providers) == 0 or total_models == 0 do
-      Logger.warning("Empty catalog generated - no providers or models found")
-      if audit?, do: {:error, :empty_catalog}, else: :ok
-    else
-      :ok
+      {:ok,
+       %{
+         version: 2,
+         generated_at: DateTime.utc_now() |> DateTime.to_iso8601(),
+         providers: build_nested_providers(published, models)
+       }}
     end
   end
 
-  defp validate_runtime_contract(%{providers: providers}) when is_map(providers) do
-    provider_list = Map.values(providers)
-
-    model_list =
-      providers
-      |> Map.values()
-      |> Enum.flat_map(fn provider -> Map.values(provider.models) end)
-
-    Validate.validate_runtime_contract(provider_list, model_list)
-  end
-
-  defp publish_runtime_contract(%{providers: providers} = snapshot) do
-    published =
-      Map.new(providers, fn {provider_id, provider} ->
-        {provider_id, RuntimeContract.publish_provider(provider)}
-      end)
-
-    %{snapshot | providers: published}
+  defp ensure_viable(snapshot, audit?) do
+    if Enum.any?(snapshot.providers, fn {_id, provider} -> map_size(provider.models) > 0 end) do
+      :ok
+    else
+      Logger.warning("Empty catalog generated - no providers or models found")
+      if audit?, do: {:error, :empty_catalog}, else: :ok
+    end
   end
 
   @doc """
@@ -479,42 +354,10 @@ defmodule LLMDB.Engine do
   def build_nested_providers(providers, models) do
     models_by_provider = Enum.group_by(models, & &1.provider)
 
-    providers
-    |> Enum.map(fn provider ->
-      provider_id = provider.id
-      provider_models = Map.get(models_by_provider, provider_id, [])
-
-      models_map =
-        provider_models
-        |> Enum.map(&{&1.id, &1})
-        |> Enum.sort_by(fn {id, _} -> id end)
-        |> Map.new()
-
-      {provider_id, Map.put(provider, :models, models_map)}
+    Map.new(providers, fn provider ->
+      rows = Map.get(models_by_provider, provider.id, [])
+      {provider.id, Map.put(provider, :models, Map.new(rows, &{&1.id, &1}))}
     end)
-    |> Enum.sort_by(fn {id, _} -> to_string(id) end)
-    |> Map.new()
-  end
-
-  # Private helpers
-
-  # Merge models with special list handling rules
-  # Pricing components merge by ID; known descriptive lists union; other lists replace.
-  defp merge_models_with_list_rules(base_models, override_models) do
-    base_map = Map.new(base_models, fn m -> {{Map.get(m, :provider), Map.get(m, :id)}, m} end)
-
-    override_map =
-      Map.new(override_models, fn m -> {{Map.get(m, :provider), Map.get(m, :id)}, m} end)
-
-    Map.merge(base_map, override_map, fn _identity, base_model, override_model ->
-      deep_merge_with_list_rules(base_model, override_model)
-    end)
-    |> Map.values()
-  end
-
-  # Deep merge with special list handling
-  defp deep_merge_with_list_rules(left, right) when is_map(left) and is_map(right) do
-    Merge.deep_merge(left, right, Merge.resolver(union_list_keys: @list_union_keys))
   end
 
   defp flatten_nested_data(data) when is_map(data) do

@@ -31,13 +31,6 @@ defmodule LLMDB.Validate do
   def validate_providers(maps) when is_list(maps), do: validate_many(maps, &validate_provider/1)
 
   @doc """
-  Validates a list of provider maps and returns sparse overlays suitable for merge.
-  """
-  @spec validate_providers_for_merge([map()]) :: {:ok, [map()], non_neg_integer()}
-  def validate_providers_for_merge(maps) when is_list(maps),
-    do: validate_many(maps, &validate_provider_overlay/1)
-
-  @doc """
   Validates a list of model maps, collecting valid ones and counting invalid.
 
   Returns all valid models and the count of invalid ones that were dropped.
@@ -55,13 +48,6 @@ defmodule LLMDB.Validate do
   @spec validate_models([map()]) :: {:ok, [Model.t()], non_neg_integer()}
   def validate_models(maps) when is_list(maps),
     do: validate_many(maps, &validate_model/1, &log_model_validation_error/2)
-
-  @doc """
-  Validates a list of model maps and returns sparse overlays suitable for merge.
-  """
-  @spec validate_models_for_merge([map()]) :: {:ok, [map()], non_neg_integer()}
-  def validate_models_for_merge(maps) when is_list(maps),
-    do: validate_many(maps, &validate_model_overlay/1, &log_model_validation_error/2)
 
   @doc """
   Validates typed provider runtime and model execution metadata after merge/enrichment.

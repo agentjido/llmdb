@@ -3,6 +3,8 @@ defmodule LLMDB.Snapshot.BuildReport do
 
   alias LLMDB.Snapshot
 
+  def verify(_artifact, _inputs, nil, _baseline_path), do: :ok
+
   def verify(artifact, inputs, report_path, baseline_path) do
     caches = cache_revisions(DateTime.utc_now())
 
@@ -29,6 +31,9 @@ defmodule LLMDB.Snapshot.BuildReport do
       {:error, error} -> reject(report_path, inputs, {:snapshot_verification_failed, error})
     end
   end
+
+  def reject(nil, inputs, :incomplete_catalog), do: {:error, {:incomplete_catalog, inputs}}
+  def reject(nil, _inputs, error), do: {:error, error}
 
   def reject(report_path, inputs, error) do
     report =

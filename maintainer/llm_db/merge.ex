@@ -182,8 +182,6 @@ defmodule LLMDB.Merge do
   @spec merge_models([map()], [map()], map()) :: [map()]
   def merge_models(base_models, override_models, excludes)
       when is_list(base_models) and is_list(override_models) and is_map(excludes) do
-    compiled_excludes = compile_excludes(excludes)
-
     base_map = Map.new(base_models, fn m -> {{Map.get(m, :provider), Map.get(m, :id)}, m} end)
 
     override_map =
@@ -193,7 +191,14 @@ defmodule LLMDB.Merge do
       deep_merge(base_model, override_model, precedence_resolver(:higher))
     end)
     |> Map.values()
-    |> Enum.reject(fn model ->
+    |> exclude_models(excludes)
+  end
+
+  @doc false
+  def exclude_models(models, excludes) do
+    compiled_excludes = compile_excludes(excludes)
+
+    Enum.reject(models, fn model ->
       provider = Map.get(model, :provider)
       model_id = Map.get(model, :id)
       patterns = Map.get(compiled_excludes, provider, [])

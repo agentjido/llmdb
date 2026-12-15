@@ -6,7 +6,7 @@ defmodule Mix.Tasks.LlmDb.Build do
   @moduledoc """
   Builds `catalog.cdb` and the JSON publication files from one validated catalog.
 
-  The snapshot is always written to a local build output directory.
+  The default build writes all three files to the local build directory.
   The serialized integration and release workflows use
   `--install-source` to also update the tracked source snapshot.
 
@@ -36,13 +36,11 @@ defmodule Mix.Tasks.LlmDb.Build do
       the packaged default in this minor release.
   """
 
-  @dialyzer {:nowarn_function, run: 1}
-
-  alias LLMDB.{Build.Catalog, CDB, MixTask, Snapshot.Builder}
+  alias LLMDB.{Build.Catalog, CDB, MixTask, Snapshot, Snapshot.Builder}
 
   @impl Mix.Task
   def run(args) do
-    LLMDB.MixTask.ensure_checkout_project!("llm_db.build")
+    MixTask.ensure_checkout_project!("llm_db.build")
 
     opts =
       MixTask.options!(args,
@@ -54,125 +52,79 @@ defmodule Mix.Tasks.LlmDb.Build do
         schema_version: :integer
       )
 
-    schema_version = opts[:schema_version] || LLMDB.Snapshot.schema_version()
+    schema_version = opts[:schema_version] || Snapshot.schema_version()
     validate_schema_version!(schema_version, opts)
     validate_mode!(opts)
 
     Mix.Task.run("app.start")
 
+    Mix.shell().info("Building the catalog from configured sources...")
+
     build_opts =
-      [require_complete: true]
-      |> maybe_put(:output_dir, opts[:output_dir])
-      |> maybe_put(:report_path, opts[:report])
-      |> Keyword.put(:schema_version, schema_version)
+      Keyword.take(opts, [:output_dir, :schema_version])
+      |> Keyword.merge(require_complete: true, report_path: opts[:report])
 
-    Mix.shell().info("Building the catalog from configured sources...\n")
+    artifact = build!(build_opts)
 
-    case Builder.build(build_opts) do
+    unless opts[:check] do
+      Catalog.build!(artifact.catalog, artifact.catalog_path)
+      Builder.write!(artifact, install_source: opts[:install_source], report_path: opts[:report])
+      print_summary(artifact, opts)
+    end
+
+    if opts[:check] || opts[:verify], do: check!(artifact, opts)
+
+    if opts[:verify] do
+      if build!(build_opts).snapshot_id != artifact.snapshot_id,
+        do: Mix.raise("Catalog verification produced a different semantic snapshot ID")
+
+      Mix.shell().info("✓ Catalog is strict and semantically reproducible.")
+    end
+  end
+
+  defp build!(opts) do
+    case Builder.build(opts) do
       {:ok, artifact} ->
-        if opts[:verify] do
-          verify!(artifact, build_opts)
-        else
-          maybe_check_or_write(artifact, opts)
-        end
+        artifact
 
       {:error, reason} ->
-        report = if opts[:report], do: " See #{opts[:report]} for the build report.", else: ""
+        report = if path = opts[:report_path], do: " See #{path} for the build report.", else: ""
         Mix.raise("Snapshot build failed: #{inspect(reason)}.#{report}")
     end
   end
 
-  defp maybe_check_or_write(artifact, opts) do
-    if opts[:check] do
-      if Builder.up_to_date?(artifact, install_opts(opts)) and catalog_current?(artifact, opts) do
-        Mix.shell().info("✓ Snapshot artifacts are up to date.")
+  defp check!(artifact, opts) do
+    {catalog, exports} =
+      if opts[:install_source] do
+        {"priv/llm_db/catalog.cdb", [Snapshot.source_packaged_path()]}
       else
-        expected_paths = expected_paths(artifact, opts)
-        install_suffix = if opts[:install_source], do: " --install-source", else: ""
-
-        Mix.raise("""
-        Snapshot artifacts are out of date.
-
-        Expected:
-        #{Enum.map_join(expected_paths, "\n", &"  - #{&1}")}
-
-        To fix this:
-          mix llm_db.build#{install_suffix}
-        """)
+        {artifact.catalog_path, [artifact.snapshot_path, artifact.metadata_path]}
       end
-    else
-      Catalog.build!(artifact.snapshot, catalog_path(artifact))
-      install_opts = install_opts(opts)
 
-      artifact =
-        if opts[:report] && opts[:install_source] && Builder.up_to_date?(artifact, install_opts) do
-          Mix.shell().info("✓ Source snapshot already matches the verified build.")
-          Builder.write!(artifact)
-        else
-          Builder.write!(artifact, install_opts)
-        end
-
-      print_summary(artifact, opts)
+    unless Builder.up_to_date?(artifact, opts) and
+             CDB.with_open(catalog, & &1.revision) == {:ok, artifact.snapshot_id} do
+      Mix.raise("""
+      Snapshot artifacts are out of date. Rebuild with mix llm_db.build using the same output options.
+      #{Enum.map_join([catalog | exports], "\n", &"  - #{&1}")}
+      """)
     end
+
+    Mix.shell().info("✓ Snapshot artifacts are up to date.")
   end
 
   defp print_summary(artifact, opts) do
-    counts = LLMDB.Snapshot.counts(artifact.snapshot)
+    Mix.shell().info("""
+    ✓ MessagePack catalog written to #{artifact.catalog_path}
+    ✓ Snapshot written to #{artifact.snapshot_path}
+    ✓ Metadata written to #{artifact.metadata_path}
+    Snapshot ID: #{artifact.snapshot_id}
+    Schema:      v#{artifact.schema_version}
+    Providers:   #{artifact.metadata["provider_count"]}
+    Models:      #{artifact.metadata["model_count"]}
+    """)
 
-    Mix.shell().info("✓ MessagePack catalog written to #{catalog_path(artifact)}")
-    Mix.shell().info("✓ Snapshot written to #{artifact.snapshot_path}")
-    Mix.shell().info("✓ Metadata written to #{artifact.metadata_path}")
-
-    if opts[:install_source] do
-      Mix.shell().info("✓ Source snapshot installed to #{LLMDB.Snapshot.source_packaged_path()}")
-    end
-
-    Mix.shell().info("")
-    Mix.shell().info("Summary:")
-    Mix.shell().info("  Snapshot ID: #{artifact.snapshot_id}")
-    Mix.shell().info("  Schema:      v#{artifact.schema_version}")
-    Mix.shell().info("  Providers:   #{counts.provider_count}")
-    Mix.shell().info("  Models:      #{counts.model_count}")
-  end
-
-  defp maybe_put(opts, _key, nil), do: opts
-  defp maybe_put(opts, key, value), do: Keyword.put(opts, key, value)
-
-  defp install_opts(opts) do
-    [install_source: opts[:install_source] == true]
-  end
-
-  defp expected_paths(artifact, opts) do
-    if opts[:install_source] do
-      ["priv/llm_db/catalog.cdb", LLMDB.Snapshot.source_packaged_path()]
-    else
-      [catalog_path(artifact), artifact.snapshot_path, artifact.metadata_path]
-    end
-  end
-
-  defp catalog_path(artifact), do: Path.join(artifact.output_dir, "catalog.cdb")
-
-  defp catalog_current?(artifact, opts) do
-    path = if opts[:install_source], do: "priv/llm_db/catalog.cdb", else: catalog_path(artifact)
-    CDB.with_open(path, & &1.revision) == {:ok, artifact.snapshot_id}
-  end
-
-  defp verify!(artifact, build_opts) do
-    Catalog.build!(artifact.snapshot, catalog_path(artifact))
-    artifact = Builder.write!(artifact)
-
-    with {:ok, strict_snapshot} <-
-           LLMDB.Snapshot.read(artifact.snapshot_path, integrity_policy: :strict),
-         true <- strict_snapshot["snapshot_id"] == artifact.snapshot_id,
-         true <- catalog_current?(artifact, []),
-         {:ok, rebuilt} <- Builder.build(build_opts),
-         true <- rebuilt.snapshot_id == artifact.snapshot_id do
-      Mix.shell().info("✓ Catalog is strict and semantically reproducible.")
-      Mix.shell().info("  Snapshot ID: #{artifact.snapshot_id}")
-    else
-      false -> Mix.raise("Catalog verification produced a different semantic snapshot ID")
-      {:error, reason} -> Mix.raise("Catalog verification failed: #{inspect(reason)}")
-    end
+    if opts[:install_source],
+      do: Mix.shell().info("✓ Source snapshot: #{Snapshot.source_packaged_path()}")
   end
 
   defp validate_mode!(opts) do
@@ -182,13 +134,13 @@ defmodule Mix.Tasks.LlmDb.Build do
   end
 
   defp validate_schema_version!(schema_version, opts) do
-    unless schema_version in LLMDB.Snapshot.supported_schema_versions() do
+    unless schema_version in Snapshot.supported_schema_versions() do
       Mix.raise(
-        "Unsupported snapshot schema version #{inspect(schema_version)}; expected one of #{inspect(LLMDB.Snapshot.supported_schema_versions())}"
+        "Unsupported snapshot schema version #{inspect(schema_version)}; expected one of #{inspect(Snapshot.supported_schema_versions())}"
       )
     end
 
-    if schema_version == LLMDB.Snapshot.sparse_schema_version() and
+    if schema_version == Snapshot.sparse_schema_version() and
          opts[:install_source] == true do
       Mix.raise(
         "Sparse snapshot schema v#{schema_version} is opt-in and cannot be installed as the packaged default in this minor release"

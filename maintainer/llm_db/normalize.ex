@@ -1,6 +1,7 @@
 defmodule LLMDB.Build.Normalize do
   @moduledoc false
 
+  alias LLMDB.Generated.ValidModalities
   alias LLMDB.Normalize
 
   def normalize_provider_id(provider), do: Normalize.normalize_provider_id(provider)
@@ -183,27 +184,11 @@ defmodule LLMDB.Build.Normalize do
 
   defp normalize_modalities(model), do: model
 
-  # Known valid modality atoms - these represent input/output types for models
-  @valid_modalities MapSet.new([
-                      :text,
-                      :image,
-                      :audio,
-                      :video,
-                      :code,
-                      :document,
-                      :embedding,
-                      :decisions,
-                      :pdf
-                    ])
-
-  @valid_modalities_by_name Map.new(@valid_modalities, &{Atom.to_string(&1), &1})
-
-  defp normalize_modality_atom(value) when is_binary(value) do
-    Map.get(@valid_modalities_by_name, value, value)
-  end
-
-  defp normalize_modality_atom(value) when is_atom(value) do
-    if value in @valid_modalities, do: value, else: value
+  defp normalize_modality_atom(value) do
+    case ValidModalities.fetch(value) do
+      {:ok, atom} -> atom
+      :error -> value
+    end
   end
 
   defp normalize_tags(model) do

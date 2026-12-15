@@ -2,20 +2,61 @@ defmodule LLMDB.Build.Catalog do
   @moduledoc false
 
   import Bitwise
-  alias LLMDB.{Archive, CDB, ModelResolver, Snapshot}
+  alias LLMDB.{CDB, Model, ModelResolver, Pricing, Provider, Snapshot}
   alias LLMDB.Generated.ProviderRegistry.Source
+  alias LLMDB.Generated.ValidModalities
 
   @history Path.expand("../../historical_providers.json", __DIR__)
   @dictionary_size 32_768
   @table_size 2_048
 
-  def build!(snapshot, output) when is_map(snapshot) do
-    {:ok, document} = Snapshot.prepare(snapshot, integrity_policy: :strict)
-    :ok = Snapshot.verify_offer_identity(document)
-    {_, previous} = Source.from_inputs!(Map.keys(document["providers"]), @history)
-    {:ok, {providers, originals, generated_at, revision}} = Archive.snapshot_items(document)
-    models = Archive.apply_catalog_pricing(providers, originals)
-    write!(providers, models, revision, generated_at, Enum.map(previous, &elem(&1, 0)), output)
+  def build!(%{version: 2, providers: nested} = catalog, output) do
+    # The publication ID covers the original prices, before applying defaults.
+    revision =
+      catalog |> Map.put_new(:schema_version, Snapshot.schema_version()) |> Snapshot.snapshot_id()
+
+    if Map.get(catalog, :snapshot_id, revision) != revision,
+      do: raise(ArgumentError, "catalog snapshot ID mismatch")
+
+    # Keep the provider and offer order of the published catalog.
+    rows =
+      Map.new(nested, fn {id, provider} ->
+        if id != provider.id, do: raise(ArgumentError, "invalid provider identity")
+        {Atom.to_string(id), provider}
+      end)
+
+    {_, previous} = Source.from_inputs!(Map.keys(rows), @history)
+
+    providers =
+      for {_, row} <- rows, do: row |> Map.from_struct() |> Map.delete(:models) |> Provider.new!()
+
+    models = Enum.flat_map(rows, fn {_, row} -> offers(row) end)
+
+    write!(
+      providers,
+      models,
+      revision,
+      catalog.generated_at,
+      Enum.map(previous, &elem(&1, 0)),
+      output
+    )
+  end
+
+  defp offers(provider) do
+    Enum.reduce(provider.models, [], fn {id, model}, acc ->
+      unless is_binary(id) and id != "" and model.id == id and model.provider == provider.id,
+        do: raise(ArgumentError, "invalid offer identity: #{provider.id}:#{id}")
+
+      # Apply the public constructor's ID and execution defaults after enrichment.
+      offer = Model.new!(Map.from_struct(model))
+
+      for key <- [:input, :output], modality <- get_in(offer.modalities, [key]) || [] do
+        unless ValidModalities.member?(modality),
+          do: raise(ArgumentError, "unknown modality: #{inspect(modality)}")
+      end
+
+      [Pricing.apply_offer_pricing(offer, provider.pricing_defaults) | acc]
+    end)
   end
 
   @doc false
@@ -78,13 +119,14 @@ defmodule LLMDB.Build.Catalog do
   defp encode(value), do: value |> ordered() |> Msgpax.pack!(iodata: false)
 
   defp ordered(map) when is_map(map) do
-    pairs = map |> Enum.map(fn {k, v} -> {to_string(k), v} end) |> Enum.sort()
+    # Overlays can supply the same metadata with atom and string keys.
+    pairs = map |> Enum.map(fn {k, v} -> {to_string(k), v} end) |> Enum.uniq() |> Enum.sort()
 
-    if length(Enum.uniq_by(pairs, &elem(&1, 0))) != map_size(map),
+    if length(Enum.uniq_by(pairs, &elem(&1, 0))) != length(pairs),
       do: raise(ArgumentError, "duplicate MessagePack key")
 
     data = Enum.map(pairs, fn {k, v} -> [Msgpax.pack!(k), Msgpax.pack!(ordered(v))] end)
-    Msgpax.Fragment.new([map_header(map_size(map)), data])
+    Msgpax.Fragment.new([map_header(length(pairs)), data])
   end
 
   defp ordered(list) when is_list(list), do: Enum.map(list, &ordered/1)
