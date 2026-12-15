@@ -20,6 +20,8 @@ Git and path dependencies use `req` and `toml` at build time only. The isolated
 compiler reads local data. It does not call providers. Hex skips the source build.
 The development checkout also uses `dotenvy`, `plug`, `meck`, `ex_doc`,
 `git_ops`, `git_hooks`, `dialyxir`, `credo`, and `usage_rules`.
+On Elixir 1.20 or later, `plumbline` is available in development and test.
+Run `mix plumbline` to assess the checkout.
 
 ## Full catalog and history
 
