@@ -7,6 +7,21 @@ This project uses [Calendar Versioning](https://calver.org/) with the format `YY
 
 <!-- changelog -->
 
+## [2026.12.2](https://github.com/agentjido/llmdb/compare/2026.12.1...2026.12.2) (2026-12-15)
+
+
+
+
+### Features:
+
+* catalog: index the full offline catalog and verify release artifacts (#444) by mikehostetler
+
+### Bug Fixes:
+
+* deps: require Mint 1.12.1 and refresh Hex and npm locks (#455) by mikehostetler
+
+* deps: bump Mint to 1.12.1 and refresh compatible dependencies by mikehostetler
+
 ## [2026.12.1](https://github.com/agentjido/llmdb/compare/2026.12.0...2026.12.1) (2026-12-13)
 
 
