@@ -22,6 +22,7 @@ defmodule LLMDBConsumer.MixProject do
       app: :$app_name,
       version: "0.1.0",
       elixir: "~> 1.18",
+      escript: [main_module: LLMDBConsumer.Check],
       deps: [$dependency]
     ]
   end
@@ -37,6 +38,8 @@ EOF
 
   cat >"$directory/lib/consumer_check.ex" <<'EOF'
 defmodule LLMDBConsumer.Check do
+  def main(_args), do: run!()
+
   def run! do
     {:ok, model} = LLMDB.model("openai:gpt-6.2-sol")
     true = model.provider == :openai
@@ -193,4 +196,14 @@ verify_consumer "$hex_consumer"
       File.write!(path, original)
     end
   '
+)
+
+# Run the standalone file outside the project, with no unpacked priv directory.
+(
+  cd "$hex_consumer"
+  echo 'config :llm_db, compile_embed: true' >>config/config.exs
+  MIX_ENV=prod mix deps.compile llm_db --force
+  MIX_ENV=prod mix escript.build
+  cd "$qa_root"
+  ./hex-consumer/llmdb_hex_consumer
 )

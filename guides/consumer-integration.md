@@ -6,6 +6,25 @@ Guide for libraries and applications consuming llm_db for model metadata.
 
 llm_db provides model metadata through a simple `model_spec` interface with alias resolution. This guide covers best practices for integrating llm_db into your library or application.
 
+## Packaging
+
+By default, ship `priv/llm_db/catalog.cdb` with the compiled application.
+A standalone escript cannot read that file from the application directory.
+Set this option in the root project's `config/config.exs` before compilation.
+
+```elixir
+config :llm_db, compile_embed: true
+```
+
+Run `MIX_ENV=prod mix deps.compile llm_db --force` after a change to this
+option. Then run `MIX_ENV=prod mix escript.build` and test the executable
+outside the project. The BEAM file contains the full CDB. This increases
+the executable size. A normal release can also contain the file in `priv`.
+
+Both modes verify the CDB checksum and the catalog revision on first use.
+An error means the application cannot use the catalog. A missing model in
+a valid catalog returns `{:error, :not_found}` for an exact lookup.
+
 ## Model Aliases and Canonical IDs
 
 ### Understanding the Alias System

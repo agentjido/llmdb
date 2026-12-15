@@ -9,6 +9,12 @@ defmodule LLMDB.PackagedLookup do
   @installed_cache {__MODULE__, :installed}
   @filename "priv/llm_db/catalog.cdb"
 
+  # The application owns this fixed-size cache. Before application startup,
+  # lookups work without it. A new handle cannot reuse data from an old CDB.
+  def start_cache do
+    :ets.new(__MODULE__, [:set, :public, :named_table, read_concurrency: true])
+  end
+
   def clear do
     :persistent_term.erase(@cache)
     :persistent_term.erase(@installed_cache)
@@ -133,16 +139,16 @@ defmodule LLMDB.PackagedLookup do
     case :persistent_term.get(@cache, nil) do
       nil ->
         Application.load(:llm_db)
-        path = Application.app_dir(:llm_db, @filename)
         digest = Application.get_env(:llm_db, :catalog_sha256)
 
-        with {:ok, db} <- CDB.read_verified(path, digest),
+        with {:ok, db} <- read_catalog(digest),
              true <- db.revision == Registry.revision() do
           [names, _, generated_at] = CDB.providers(db)
-          providers = Enum.map(names, &String.to_existing_atom/1)
+          providers = Enum.map(by_id(names), fn {_, id} -> String.to_existing_atom(id) end)
 
           db =
             Map.merge(CDB.prepare(db), %{
+              generation: make_ref(),
               providers: providers,
               provider_ids: MapSet.new(providers),
               generated_at: generated_at
@@ -157,6 +163,21 @@ defmodule LLMDB.PackagedLookup do
 
       db ->
         {:ok, db}
+    end
+  end
+
+  catalog_path = Path.expand("../../" <> @filename, __DIR__)
+
+  # A source dependency builds the first CDB after Elixir compilation. The
+  # catalog compiler then recompiles this module with the finished file.
+  if Application.compile_env(:llm_db, :compile_embed, false) and File.regular?(catalog_path) do
+    @external_resource catalog_path
+    @embedded File.read!(catalog_path)
+    defp read_catalog(digest), do: CDB.verify(@embedded, digest)
+  else
+    defp read_catalog(digest) do
+      with {:ok, bytes} <- File.read(Application.app_dir(:llm_db, @filename)),
+           do: CDB.verify(bytes, digest)
     end
   end
 
@@ -221,7 +242,7 @@ defmodule LLMDB.PackagedLookup do
   defp read_provider(%{legacy: legacy}, provider), do: legacy.providers_by_id[provider]
 
   defp read_provider(db, provider),
-    do: CDB.value(db, CDB.key("p", Atom.to_string(provider)))
+    do: point_read(db, CDB.key("p", Atom.to_string(provider)))
 
   defp routed_provider(db, id) do
     provider = read_provider(db, id)
@@ -283,9 +304,16 @@ defmodule LLMDB.PackagedLookup do
   defp read_models(db, provider) do
     name = Atom.to_string(provider)
 
-    for id <- CDB.value(db, CDB.key("l", name)),
-        do: CDB.value(db, CDB.key("m", name, id))
+    ids = CDB.value(db, CDB.key("l", name))
+
+    Enum.reduce(by_id(ids), [], fn {id, _}, models ->
+      [CDB.value(db, CDB.key("m", name, id)) | models]
+    end)
   end
+
+  # The 1.x loader walked string-keyed maps on the consumer VM and prepended
+  # each provider's models. Map iteration order can differ across OTP releases.
+  defp by_id(ids), do: Map.new(ids, &{&1, &1})
 
   defp lookup_model(%{legacy: legacy}, provider, id, :alias) do
     canonical = Map.get(legacy.aliases_by_key, {provider, id}, id)
@@ -314,7 +342,24 @@ defmodule LLMDB.PackagedLookup do
 
   defp lookup_model(db, provider, id, :canonical) do
     get_in(Map.get(db, :installed) || %{}, [:by_key, {provider, id}]) ||
-      CDB.value(db, CDB.key("m", Atom.to_string(provider), id))
+      point_read(db, CDB.key("m", Atom.to_string(provider), id))
+  end
+
+  # Cache only successful point reads. Lists and preloads bypass the cache.
+  defp point_read(%{generation: generation} = db, key) do
+    slot = :erlang.phash2(key, 128)
+
+    case :ets.lookup(__MODULE__, slot) do
+      [{_, ^generation, ^key, value}] ->
+        value
+
+      _ ->
+        value = CDB.value(db, key)
+        if value, do: :ets.insert(__MODULE__, {slot, generation, key, value})
+        value
+    end
+  rescue
+    ArgumentError -> CDB.value(db, key)
   end
 
   defp revision(db, provider, id) do

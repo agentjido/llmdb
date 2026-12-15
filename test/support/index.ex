@@ -47,6 +47,7 @@ defmodule LLMDB.Test.Index do
 
       db =
         Map.merge(db, %{
+          generation: make_ref(),
           providers: provider_ids,
           provider_ids: MapSet.new(provider_ids),
           generated_at: nil

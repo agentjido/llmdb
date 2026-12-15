@@ -22,16 +22,12 @@ defmodule LLMDB.CDB do
     {__MODULE__, reason} -> {:error, {:invalid_cdb, reason}}
   end
 
-  def read_verified(_path, nil), do: {:error, :missing_catalog_checksum}
+  def verify(_input, nil), do: {:error, :missing_catalog_checksum}
 
-  def read_verified(path, digest) do
-    with {:ok, input} <- File.read(path),
-         ^digest <- :crypto.hash(:sha256, input) do
-      open(input)
-    else
-      {:error, _reason} = error -> error
-      _digest -> {:error, :catalog_checksum}
-    end
+  def verify(input, digest) do
+    if :crypto.hash(:sha256, input) == digest,
+      do: open(input),
+      else: {:error, :catalog_checksum}
   end
 
   defp open(input) when is_binary(input) do

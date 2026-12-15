@@ -227,6 +227,13 @@ defmodule Mix.Tasks.Compile.LlmDbCatalog do
       {:noop, []}
     else
       build_catalog!()
+
+      # A Git or path dependency builds the CDB from the compiled adapters.
+      # Refresh its external resource before Mix writes the application.
+      if Application.get_env(:llm_db, :compile_embed, false) do
+        Mix.Task.rerun("compile.elixir", ["--force"])
+      end
+
       File.mkdir_p!(Path.dirname(manifest))
       File.write!(manifest, fingerprint <> digest())
       Mix.Task.run("compile.app", ["--force"])

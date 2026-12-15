@@ -40,10 +40,11 @@ provider adapter supports requests.
   The catalog identifies embedding models from models.dev and applies the
   retirement dates in the source data. An exact lookup can still return
   a retired model.
-- Keep the application directory `priv/llm_db/` in the release. The Hex
-  package now reads `catalog.cdb` from disk. The old `compile_embed` setting
-  does not embed the new index. If you package an escript, test a lookup
-  from the packaged application before rollout.
+- Keep `priv/llm_db/catalog.cdb` in a standard release. For a standalone
+  escript, set `config :llm_db, compile_embed: true` in the root application
+  before you compile dependencies. See [Packaging](consumer-integration.md#packaging).
+  The published 2026.12.2 package ignored this option. Check the built
+  executable before you distribute it.
 - Use `LLMDB.model/1` for an individual lookup. Call `LLMDB.load/1` to
   preload the catalog or set `allow`, `deny`, `prefer` or `custom`. A preload
   needs memory for the complete catalog. Check an existing filter with

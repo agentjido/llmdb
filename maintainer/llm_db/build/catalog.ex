@@ -18,7 +18,7 @@ defmodule LLMDB.Build.Catalog do
     if Map.get(catalog, :snapshot_id, revision) != revision,
       do: raise(ArgumentError, "catalog snapshot ID mismatch")
 
-    # Keep the provider and offer order of the published catalog.
+    # Check provider identity before building the registry.
     rows =
       Map.new(nested, fn {id, provider} ->
         if id != provider.id, do: raise(ArgumentError, "invalid provider identity")
@@ -78,7 +78,7 @@ defmodule LLMDB.Build.Catalog do
     keys = [
       {"format", <<CDB.version()::little-32>>},
       {"revision", revision},
-      {"providers", encode([names, previous, generated_at])},
+      {"providers", encode([Enum.sort(names), previous, generated_at])},
       {"deflate-dict", dictionary},
       {"routing", encode(routes)}
     ]
@@ -102,7 +102,7 @@ defmodule LLMDB.Build.Catalog do
 
         [
           {CDB.key("p", name), compact(provider)},
-          {CDB.key("l", name), Map.get(provider_lists, provider.id, [])}
+          {CDB.key("l", name), Enum.sort(Map.get(provider_lists, provider.id, []))}
         ]
       end)
   end
