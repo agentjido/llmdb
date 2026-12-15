@@ -50,9 +50,10 @@ defmodule LLMDB.Build.Catalog do
       # Apply the public constructor's ID and execution defaults after enrichment.
       offer = Model.new!(Map.from_struct(model))
 
-      for key <- [:input, :output], modality <- get_in(offer.modalities, [key]) || [] do
-        unless ValidModalities.member?(modality),
-          do: raise(ArgumentError, "unknown modality: #{inspect(modality)}")
+      for key <- [:input, :output],
+          modality <- get_in(offer.modalities, [key]) || [],
+          not ValidModalities.member?(modality) do
+        raise ArgumentError, "unknown modality: #{inspect(modality)}"
       end
 
       [Pricing.apply_offer_pricing(offer, provider.pricing_defaults) | acc]

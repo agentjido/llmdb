@@ -26,44 +26,47 @@ defmodule LLMDB.Snapshot.Builder do
     # Local previews can use partial sources. Publication always requires a complete catalog.
     strict = opts[:require_complete] == true or not is_nil(opts[:report_path])
 
-    with {:ok, engine_snapshot, inputs} <-
-           Engine.build_catalog(Keyword.put(opts, :require_complete, strict)) do
-      schema_version = Keyword.get(opts, :schema_version, Snapshot.schema_version())
-      output_dir = output_dir(opts, schema_version)
-      snapshot = Snapshot.from_engine_snapshot(engine_snapshot, schema_version: schema_version)
-      snapshot_id = snapshot["snapshot_id"]
+    case Engine.build_catalog(Keyword.put(opts, :require_complete, strict)) do
+      {:ok, catalog, inputs} ->
+        artifact = artifact(catalog, opts)
+        baseline = Keyword.get_lazy(opts, :baseline_path, &Snapshot.source_packaged_path/0)
 
-      metadata =
-        snapshot
-        |> Snapshot.metadata(%{
-          "generated_at" => DateTime.utc_now() |> DateTime.to_iso8601()
-        })
-        |> maybe_put_parent_snapshot_id(opts)
+        with :ok <- BuildReport.verify(artifact, inputs, opts[:report_path], baseline),
+             do: {:ok, artifact}
 
-      artifact = %{
-        catalog:
-          Map.merge(engine_snapshot, %{schema_version: schema_version, snapshot_id: snapshot_id}),
-        catalog_path: Path.join(output_dir, "catalog.cdb"),
-        snapshot: snapshot,
-        snapshot_id: snapshot_id,
-        schema_version: schema_version,
-        metadata: metadata,
-        output_dir: output_dir,
-        snapshot_path: Path.join(output_dir, Snapshot.snapshot_filename()),
-        metadata_path: Path.join(output_dir, Snapshot.snapshot_meta_filename())
-      }
-
-      baseline = Keyword.get_lazy(opts, :baseline_path, &Snapshot.source_packaged_path/0)
-
-      with :ok <- BuildReport.verify(artifact, inputs, opts[:report_path], baseline),
-           do: {:ok, artifact}
-    else
       {:error, {:incomplete_catalog, inputs}} ->
         BuildReport.reject(opts[:report_path], inputs, :incomplete_catalog)
 
       {:error, reason} ->
         BuildReport.reject(opts[:report_path], %{}, reason)
     end
+  end
+
+  defp artifact(engine_snapshot, opts) do
+    schema_version = Keyword.get(opts, :schema_version, Snapshot.schema_version())
+    output_dir = output_dir(opts, schema_version)
+    snapshot = Snapshot.from_engine_snapshot(engine_snapshot, schema_version: schema_version)
+    snapshot_id = snapshot["snapshot_id"]
+
+    metadata =
+      snapshot
+      |> Snapshot.metadata(%{
+        "generated_at" => DateTime.utc_now() |> DateTime.to_iso8601()
+      })
+      |> maybe_put_parent_snapshot_id(opts)
+
+    %{
+      catalog:
+        Map.merge(engine_snapshot, %{schema_version: schema_version, snapshot_id: snapshot_id}),
+      catalog_path: Path.join(output_dir, "catalog.cdb"),
+      snapshot: snapshot,
+      snapshot_id: snapshot_id,
+      schema_version: schema_version,
+      metadata: metadata,
+      output_dir: output_dir,
+      snapshot_path: Path.join(output_dir, Snapshot.snapshot_filename()),
+      metadata_path: Path.join(output_dir, Snapshot.snapshot_meta_filename())
+    }
   end
 
   @spec write!(artifact(), keyword()) :: artifact()
