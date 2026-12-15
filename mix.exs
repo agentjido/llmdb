@@ -115,6 +115,11 @@ defmodule LLMDB.MixProject do
       {:ex_doc, "~> 0.40", only: :dev, runtime: false},
       {:git_ops, "~> 2.12", only: :dev, runtime: false},
       {:git_hooks, "~> 0.9", only: :dev, runtime: false},
+      {:plumbline,
+       github: "agentjido/plumbline",
+       tag: "v0.5.0",
+       only: if(Version.match?(System.version(), "~> 1.20"), do: [:dev, :test], else: []),
+       runtime: false},
       {:dialyxir, "~> 1.4", only: [:dev, :test], runtime: false},
       {:credo, "~> 1.7", only: [:dev, :test], runtime: false},
       {:usage_rules, "~> 1.3", only: :dev, runtime: false}
