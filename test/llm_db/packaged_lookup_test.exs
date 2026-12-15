@@ -151,6 +151,16 @@ defmodule LLMDB.PackagedLookupTest do
 
     assert Registry.revision() == original.snapshot_id
     assert Enum.map(LLMDB.providers(), & &1.id) == Enum.map(original.providers, & &1.id)
+    assert {:ok, db} = CDB.with_open(@index_path, &CDB.prepare/1)
+
+    for provider <- original.providers do
+      assert CDB.value(db, CDB.key("p", Atom.to_string(provider.id))) === provider
+    end
+
+    for {{provider, name}, id} <- LLMDB.ModelResolver.index_aliases(original.models) do
+      assert CDB.value(db, CDB.key("a", Atom.to_string(provider), name)) == id
+    end
+
     expected = Map.new(original.models, &{{&1.provider, &1.id}, &1})
 
     models = LLMDB.models()

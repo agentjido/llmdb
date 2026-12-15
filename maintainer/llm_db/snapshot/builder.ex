@@ -33,7 +33,8 @@ defmodule LLMDB.Snapshot.Builder do
       prefer: config.prefer
     ]
 
-    with {:ok, engine_snapshot, inputs} <- build_inputs(engine_opts, opts[:report_path]) do
+    with {:ok, engine_snapshot, inputs} <-
+           build_inputs(engine_opts, opts[:report_path], opts[:require_complete]) do
       schema_version = Keyword.get(opts, :schema_version, Snapshot.schema_version())
       output_dir = output_dir(opts, schema_version)
       snapshot = Snapshot.from_engine_snapshot(engine_snapshot, schema_version: schema_version)
@@ -60,11 +61,15 @@ defmodule LLMDB.Snapshot.Builder do
     end
   end
 
-  defp build_inputs(opts, nil) do
+  defp build_inputs(opts, nil, true) do
+    with {:ok, snapshot, _inputs} <- Engine.audit_build(opts), do: {:ok, snapshot, nil}
+  end
+
+  defp build_inputs(opts, nil, _) do
     with {:ok, snapshot} <- Engine.run(opts), do: {:ok, snapshot, nil}
   end
 
-  defp build_inputs(opts, report_path) do
+  defp build_inputs(opts, report_path, _) do
     case Engine.audit_build(opts) do
       {:error, {:incomplete_catalog, inputs}} ->
         BuildReport.reject(report_path, inputs, :incomplete_catalog)

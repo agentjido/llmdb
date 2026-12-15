@@ -1,68 +1,47 @@
-Code.require_file("shared_etf.exs", __DIR__)
-
 defmodule LLMDB.Build.Catalog do
   @moduledoc false
 
   import Bitwise
   alias LLMDB.{Archive, CDB, ModelResolver, Snapshot}
-  alias LLMDB.Build.SharedETF
   alias LLMDB.Generated.ProviderRegistry.Source
 
-  @history Path.join(__DIR__, "historical_providers.json")
-  @deflate Path.join(__DIR__, "catalog.deflate-dict")
+  @history Path.expand("../../historical_providers.json", __DIR__)
+  @dictionary_size 32_768
   @table_size 2_048
 
-  def build!(snapshot, output) do
-    {:ok, document} = Snapshot.read(snapshot, integrity_policy: :strict)
+  def build!(snapshot, output) when is_map(snapshot) do
+    {:ok, document} = Snapshot.prepare(snapshot, integrity_policy: :strict)
+    :ok = Snapshot.verify_offer_identity(document)
+    {_, previous} = Source.from_inputs!(Map.keys(document["providers"]), @history)
     {:ok, {providers, originals, generated_at, revision}} = Archive.snapshot_items(document)
-    {_current, historical, ^revision} = Source.load_catalog!(snapshot, @history, nil)
-
-    priced = Archive.apply_catalog_pricing(providers, originals)
-
-    write!(
-      providers,
-      {originals, priced},
-      revision,
-      generated_at,
-      Enum.map(historical, &elem(&1, 0)),
-      output
-    )
+    models = Archive.apply_catalog_pricing(providers, originals)
+    write!(providers, models, revision, generated_at, Enum.map(previous, &elem(&1, 0)), output)
   end
 
   @doc false
-  def write!(providers, {originals, priced}, revision, generated_at, previous, output) do
+  def write!(providers, models, revision, generated_at, previous, output) do
     names = Enum.map(providers, &Atom.to_string(&1.id))
-    rows = records(providers, priced)
-
-    # Keep the reference numbers used to train the preset DEFLATE dictionary.
-    source_prices =
-      for {original, final} <- Enum.zip(originals, priced),
-          original.pricing !== final.pricing,
-          into: %{},
-          do: {{original.provider, original.id}, original.pricing}
-
-    shared = SharedETF.dictionary(values(rows) ++ [source_prices], 4_096)
-    table = SharedETF.table(shared, values(rows))
-    indices = Map.new(shared)
-    dictionary = File.read!(@deflate)
+    rows = records(providers, models) |> Enum.map(fn {key, value} -> {key, encode(value)} end)
+    dictionary = dictionary(rows)
 
     routed_providers =
       Enum.map(providers, &%{&1 | alias_of: ModelResolver.provider_alias_of(&1.id, &1.alias_of)})
 
     routes =
-      {ModelResolver.index_provider_lookup_ids(routed_providers),
-       ModelResolver.prefix_rules(routed_providers)}
+      [
+        Map.delete(ModelResolver.index_provider_lookup_ids(routed_providers), nil),
+        ModelResolver.prefix_rules(routed_providers)
+      ]
 
     keys = [
-      {"format", <<7::little-32>>},
+      {"format", <<CDB.version()::little-32>>},
       {"revision", revision},
-      {"providers", SharedETF.encode({names, previous, generated_at})},
-      {"dictionary", :erlang.term_to_binary(table, [:deterministic, {:compressed, 6}])},
+      {"providers", encode([names, previous, generated_at])},
       {"deflate-dict", dictionary},
-      {"routing", :erlang.term_to_binary(routes, [:deterministic, {:compressed, 6}])}
+      {"routing", encode(routes)}
     ]
 
-    atomic_write!(output, cdb(keys ++ encode_rows(rows, indices, dictionary)))
+    atomic_write!(output, cdb(keys ++ encode_rows(rows, dictionary)))
   end
 
   defp records(providers, models) do
@@ -86,28 +65,58 @@ defmodule LLMDB.Build.Catalog do
       end)
   end
 
-  defp values(rows), do: Enum.map(rows, &elem(&1, 1))
-
   defp compact(%module{} = value) do
     defaults = module.__struct__()
 
-    :maps.filter(
-      fn key, field -> key == :__struct__ or Map.fetch!(defaults, key) !== field end,
-      value
-    )
+    value
+    |> Map.from_struct()
+    |> Map.reject(fn {key, field} -> Map.fetch!(defaults, key) === field end)
   end
 
-  defp encode_rows(rows, indices, dictionary) do
+  # Preserve map order across OTP versions. Msgpax handles all scalar and
+  # array types. Its default map encoder uses the VM's enumeration order.
+  defp encode(value), do: value |> ordered() |> Msgpax.pack!(iodata: false)
+
+  defp ordered(map) when is_map(map) do
+    pairs = map |> Enum.map(fn {k, v} -> {to_string(k), v} end) |> Enum.sort()
+
+    if length(Enum.uniq_by(pairs, &elem(&1, 0))) != map_size(map),
+      do: raise(ArgumentError, "duplicate MessagePack key")
+
+    data = Enum.map(pairs, fn {k, v} -> [Msgpax.pack!(k), Msgpax.pack!(ordered(v))] end)
+    Msgpax.Fragment.new([map_header(map_size(map)), data])
+  end
+
+  defp ordered(list) when is_list(list), do: Enum.map(list, &ordered/1)
+  defp ordered(other), do: other
+
+  defp map_header(n) when n < 16, do: 0x80 + n
+  defp map_header(n) when n < 65_536, do: <<0xDE, n::16>>
+  defp map_header(n), do: <<0xDF, n::32>>
+
+  # Sample model records at even intervals. Store the dictionary once so
+  # each lookup can inflate a single record with no external files.
+  defp dictionary(rows) do
+    models = for {<<"m", 0, _::binary>>, value} <- rows, do: value
+
+    bytes =
+      models
+      |> Enum.take_every(max(div(length(models), 64), 1))
+      |> IO.iodata_to_binary()
+
+    size = min(byte_size(bytes), @dictionary_size)
+    binary_part(bytes, byte_size(bytes) - size, size)
+  end
+
+  defp encode_rows(rows, dictionary) do
     z = :zlib.open()
 
     try do
       :ok = :zlib.deflateInit(z, 6)
 
-      Enum.map(rows, fn {key, value} ->
-        bytes = value |> SharedETF.pack(indices) |> SharedETF.encode()
-
+      Enum.map(rows, fn {key, bytes} ->
         encoded =
-          if byte_size(bytes) >= 64 do
+          if byte_size(bytes) >= 64 and dictionary != "" do
             _adler = :zlib.deflateSetDictionary(z, dictionary)
             packed = z |> :zlib.deflate(bytes, :finish) |> IO.iodata_to_binary()
             :ok = :zlib.deflateReset(z)
@@ -135,13 +144,16 @@ defmodule LLMDB.Build.Catalog do
         {[row | rows], buckets, position + IO.iodata_length(row)}
       end)
 
-    {tables, _} =
+    {tables, end_position} =
       Enum.map_reduce(0..255, end_of_rows, fn number, position ->
         entries = Map.get(buckets, number, [])
         count = length(entries) * 2
         directory_entry = <<position::little-32, count::little-32>>
         {{directory_entry, table(Enum.reverse(entries), count)}, position + count * 8}
       end)
+
+    if end_position >= 1 <<< 32,
+      do: raise(ArgumentError, "catalog exceeds the CDB 32-bit size limit")
 
     {directory, tables} = Enum.unzip(tables)
     [directory, Enum.reverse(rows), tables]
@@ -171,6 +183,8 @@ defmodule LLMDB.Build.Catalog do
   defp hash(<<byte, rest::binary>>, acc), do: hash(rest, band(bxor(acc * 33, byte), 0xFFFFFFFF))
 
   defp atomic_write!(path, contents) do
+    File.mkdir_p!(Path.dirname(path))
+
     temp =
       path <> "." <> System.pid() <> "." <> Integer.to_string(System.unique_integer([:positive]))
 

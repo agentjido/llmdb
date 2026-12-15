@@ -98,7 +98,7 @@ defmodule LLMDB.MixProject do
     [
       extra_applications: [:logger, :crypto],
       mod: {LLMDB.Application, []},
-      env: [catalog_sha256: Mix.Tasks.Compile.LlmDbCatalog.digest()]
+      env: Mix.Tasks.Compile.LlmDbCatalog.metadata()
     ]
   end
 
@@ -106,10 +106,9 @@ defmodule LLMDB.MixProject do
     [
       {:zoi, "~> 0.19.0 or ~> 0.20.0"},
       {:jason, "~> 1.4"},
+      {:msgpax, "~> 2.4"},
       {:finch, "~> 0.24"},
       {:mint, ">= 1.12.1 and < 2.0.0"},
-      {:toml, "~> 0.7", only: [:dev, :test]},
-      {:req, "~> 0.7", only: [:dev, :test]},
       {:dotenvy, "~> 1.2", only: [:dev, :test]},
       {:plug, "~> 1.20", only: :test},
       {:meck, "~> 1.0", only: :test},
@@ -119,7 +118,18 @@ defmodule LLMDB.MixProject do
       {:dialyxir, "~> 1.4", only: [:dev, :test], runtime: false},
       {:credo, "~> 1.7", only: [:dev, :test], runtime: false},
       {:usage_rules, "~> 1.3", only: :dev, runtime: false}
-    ]
+    ] ++ source_deps()
+  end
+
+  # Only a full checkout (including Git/path dependencies) needs the offline
+  # source adapters. A Hex package already contains the compiled catalog.
+  defp source_deps do
+    if File.dir?(Path.join(__DIR__, "maintainer")) do
+      opts = if Mix.env() == :prod, do: [runtime: false], else: [only: [:dev, :test]]
+      [{:toml, "~> 0.7", opts}, {:req, "~> 0.7", opts}]
+    else
+      []
+    end
   end
 
   defp package do
@@ -160,11 +170,23 @@ end
 defmodule Mix.Tasks.Compile.LlmDbCatalog do
   use Mix.Task.Compiler
 
-  @source "priv/llm_db/snapshot.json"
   @catalog "priv/llm_db/catalog.cdb"
-  @builder "maintainer/build_catalog.exs"
+  @builder "maintainer/compile_catalog.exs"
 
-  def digest do
+  def metadata do
+    # Mix can inspect the project before compiling its modules.
+    with true <- Code.ensure_loaded?(Msgpax),
+         true <- Code.ensure_loaded?(LLMDB.Generated.ProviderRegistry.Source),
+         true <- function_exported?(LLMDB.Generated.ProviderRegistry.Source, :from_catalog, 1),
+         {:ok, registry} <-
+           apply(LLMDB.Generated.ProviderRegistry.Source, :from_catalog, [@catalog]) do
+      [catalog_sha256: digest(), provider_registry: registry]
+    else
+      _ -> []
+    end
+  end
+
+  defp digest do
     case File.read(@catalog) do
       {:ok, bytes} -> :crypto.hash(:sha256, bytes)
       {:error, :enoent} -> nil
@@ -173,63 +195,53 @@ defmodule Mix.Tasks.Compile.LlmDbCatalog do
 
   @impl true
   def run(_args) do
-    if File.regular?(@source) do
-      files = [
-        @source,
-        "mix.lock"
-        | Path.wildcard("lib/**/*.ex") ++
-            Enum.map(snapshot_sources(), &"maintainer/llm_db/#{&1}.ex") ++
-            Path.wildcard("maintainer/{*catalog*,shared_etf.exs,historical_providers.json}")
-      ]
+    cond do
+      File.regular?(@builder) ->
+        compile_sources()
 
-      fingerprint = :crypto.hash(:sha256, Enum.map(files, &File.read!/1))
-      manifest = Path.join(Mix.Project.manifest_path(), "compile.llm_db_catalog")
-      previous = File.read(manifest)
-      expected = fingerprint <> (digest() || <<>>)
-
-      if previous != {:ok, expected} do
-        build_catalog!()
-        File.mkdir_p!(Path.dirname(manifest))
-        File.write!(manifest, fingerprint <> digest())
-        Mix.Task.run("compile.app", ["--force"])
-        {:ok, []}
-      else
+      File.regular?(@catalog) ->
+        if metadata() == [], do: Mix.raise("Invalid packaged catalog: #{@catalog}")
         {:noop, []}
-      end
-    else
+
+      true ->
+        Mix.raise("Missing packaged catalog: #{@catalog}")
+    end
+  end
+
+  defp compile_sources do
+    files = [
+      "mix.exs",
+      "mix.lock"
+      | ~w(lib maintainer priv/llm_db/local priv/llm_db/remote priv/llm_db/upstream)
+        |> Enum.flat_map(&Path.wildcard(&1 <> "/**/*"))
+        |> Enum.filter(&File.regular?/1)
+    ]
+
+    fingerprint =
+      :crypto.hash(:sha256, Enum.map(files, &[&1, 0, :crypto.hash(:sha256, File.read!(&1))]))
+
+    manifest = Path.join(Mix.Project.manifest_path(), "compile.llm_db_catalog")
+    current = digest()
+
+    if current && File.read(manifest) == {:ok, fingerprint <> current} do
       {:noop, []}
+    else
+      build_catalog!()
+      File.mkdir_p!(Path.dirname(manifest))
+      File.write!(manifest, fingerprint <> digest())
+      Mix.Task.run("compile.app", ["--force"])
+      {:ok, []}
     end
   end
 
   defp build_catalog! do
-    if "maintainer" in Mix.Project.config()[:elixirc_paths] do
-      Code.require_file(@builder)
-      apply(LLMDB.Build.Catalog, :build!, [@source, @catalog])
-    else
-      build_dependency_catalog!()
-    end
-  end
-
-  defp build_dependency_catalog! do
-    paths =
-      :code.get_path()
-      |> Enum.reverse()
-      |> Enum.map(&List.to_string/1)
-
-    sources =
-      Enum.map(snapshot_sources(), &"maintainer/llm_db/#{&1}.ex")
-
-    args =
-      Enum.flat_map(paths, &["-pa", &1]) ++
-        Enum.flat_map(sources ++ [@builder], &["-r", &1]) ++
-        ["-e", "LLMDB.Build.Catalog.build!(#{inspect(@source)}, #{inspect(@catalog)})"]
+    # Isolate source configuration and build-time atom creation from the consumer.
+    paths = :code.get_path() |> Enum.reverse() |> Enum.flat_map(&["-pa", List.to_string(&1)])
+    args = paths ++ [@builder, @catalog]
 
     case System.cmd("elixir", args, stderr_to_stdout: true) do
-      {"", 0} -> :ok
-      {output, 0} -> Mix.shell().info(output)
-      {output, _status} -> Mix.raise("LLMDB catalog build failed\n#{output}")
+      {_output, 0} -> :ok
+      {output, _status} -> Mix.raise("LLMDB catalog build failed:\n#{output}")
     end
   end
-
-  defp snapshot_sources, do: ~w(digest snapshot/sparse snapshot archive)
 end

@@ -20,8 +20,8 @@ Readers preserve support for older snapshots. If a model row ID differs from
 its map key, Elixir uses the row ID. npm accepts the row ID when the existing
 lookup paths miss. Raw JSON and npm's raw model keys preserve the input.
 
-Elixir compiles a bounded registry from the package's snapshot and the
-checked-in historical provider registry. The historical entries refer to
+The compiler puts current and historical provider names in the CDB. Mix
+checks the combined list and embeds the bounded registry in `llm_db.app`. The historical entries refer to
 verified release snapshots. When a provider disappears from the packaged
 snapshot, record its ID and the published snapshot ID that contains it in
 `maintainer/historical_providers.json`. Arbitrary runtime files
@@ -30,17 +30,39 @@ cannot create provider atoms.
 ## Packaged catalog
 
 A Git or path dependency builds `priv/llm_db/catalog.cdb` during `mix compile`.
-`mix hex.build` also runs that compiler. The Hex package contains the CDB,
-which has the source snapshot ID, providers, model records, and lookup tables.
-The checked-in JSON supplies the build and the NPM export.
+The compiler reads pinned source data and local TOML, validates the in-memory
+catalog and writes the index directly. Hex contains the finished CDB.
+`mix llm_db.build` also writes a CDB and JSON exports to the requested output
+directory. The JSON export preserves source pricing. Indexed offers contain
+effective pricing. Both outputs identify the same snapshot.
 
-On first use, LLMDB checks the whole CDB against the SHA-256 digest recorded
-during compilation. It keeps the verified bytes and shared dictionary in
-memory. Each lookup checks the record CRC and decodes only the required entries.
-The CDB stores repeated terms once and compresses records separately with
-DEFLATE. The builder selects shared terms from each snapshot and puts the
-preset DEFLATE dictionary from `maintainer/catalog.deflate-dict` inside the
-CDB. The packaged reader uses the BEAM runtime for both operations.
+### CDB format 8
+
+The first two records contain the format number (little-endian uint32) and
+the 64-byte snapshot ID. Each value starts with a little-endian CRC32 over
+the key and the remaining value. The following table describes the payload
+after the CRC. Join key parts with a zero byte.
+
+| Key | Payload |
+| --- | --- |
+| `providers` | MessagePack array of current IDs, historical IDs and generation time |
+| `routing` | MessagePack array of provider lookup lists and prefix rules |
+| `deflate-dict` | Up to 32 KiB of raw dictionary bytes sampled from the encoded models |
+| `p / provider` | Provider fields |
+| `m / provider / model` | Effective offer fields |
+| `a / provider / alias` | Canonical model ID |
+| `l / provider` | List of canonical model IDs |
+
+The last four record types start with one flag byte. Zero selects plain
+MessagePack. One selects a zlib stream with the catalog dictionary. Each
+record contains a single value. Map keys are strings. The writer omits
+fields equal to their Elixir struct defaults. Unknown metadata keys in
+`extra` remain strings.
+
+The first lookup checks the file against the SHA-256 digest in the compiled
+application. Each lookup checks the record CRC. A format 7 file requires a
+rebuild from source or the matching older package. Roll back the package
+and its CDB together. Public snapshot schemas and history IDs are unchanged.
 
 Install a new offer with `mix llm_db.model.install provider:model`. LLMDB
 loads the application's installed files with the catalog. An installed

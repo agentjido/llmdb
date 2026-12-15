@@ -3,6 +3,9 @@ defmodule LLMDB.CDB do
 
   import Bitwise
 
+  @version 8
+  def version, do: @version
+
   @header_size 2048
   @metadata_size 106
   @record_window 256
@@ -52,7 +55,7 @@ defmodule LLMDB.CDB do
            revision::binary-size(76)>>
        ) do
     case {checked_value(format, "format", 6), checked_value(revision, "revision", 8)} do
-      {<<7::little-32>>, revision} when is_binary(revision) -> revision
+      {<<@version::little-32>>, revision} when is_binary(revision) -> revision
       _ -> invalid!(:format)
     end
   end
@@ -84,57 +87,64 @@ defmodule LLMDB.CDB do
     end
   end
 
-  def prepare(db) do
-    Enum.each(
-      [LLMDB.Model, LLMDB.Provider, LLMDB.Generated.ValidModalities],
-      &Code.ensure_loaded!/1
-    )
+  def providers(db) do
+    case decode(get(db, "providers")) do
+      [names, previous, _time] = data when is_list(names) and is_list(previous) -> data
+      _ -> invalid!(:providers)
+    end
+  end
 
-    Map.merge(db, %{
-      shared: decode(get(db, "dictionary")),
-      deflate: get(db, "deflate-dict"),
-      routing: decode(get(db, "routing"))
-    })
+  def prepare(db) do
+    {aliases, prefixes} =
+      case decode(get(db, "routing")) do
+        [aliases, prefixes] when is_map(aliases) and is_map(prefixes) -> {aliases, prefixes}
+        _ -> invalid!(:routing)
+      end
+
+    lookup =
+      Map.new(aliases, fn {name, ids} -> {existing!(name), Enum.map(ids, &existing!/1)} end)
+
+    rules = Map.new(prefixes, fn {name, values} -> {existing!(name), values} end)
+    Map.merge(db, %{deflate: get(db, "deflate-dict"), routing: {lookup, rules}})
   end
 
   def value(db, key) do
     case get(db, key) do
       nil -> nil
-      <<0, bytes::binary>> -> restore(bytes, db.shared)
-      <<1, bytes::binary>> -> restore(inflate(bytes, db.deflate), db.shared)
+      <<0, bytes::binary>> -> restore(key, decode(bytes))
+      <<1, bytes::binary>> -> restore(key, decode(inflate(bytes, db.deflate)))
       _value -> invalid!(:encoding)
     end
   end
 
-  defp restore(bytes, table) do
-    case unpack(decode(bytes), table) do
-      %{__struct__: LLMDB.Model} = attrs ->
-        struct(LLMDB.Model, Map.delete(attrs, :__struct__))
+  defp restore(<<"m", 0, _::binary>>, %{"provider" => provider} = attrs) do
+    struct(LLMDB.Model, LLMDB.ModelJSON.normalize_model(attrs, existing!(provider)))
+  end
 
-      %{__struct__: LLMDB.Provider} = attrs ->
-        struct(LLMDB.Provider, Map.delete(attrs, :__struct__))
+  defp restore(<<"p", 0, _::binary>>, %{"id" => id} = attrs) do
+    struct(LLMDB.Provider, Map.put(LLMDB.ModelJSON.atomize_known_keys(attrs), :id, existing!(id)))
+  end
 
-      value ->
-        value
+  defp restore(<<"a", 0, _::binary>>, id) when is_binary(id), do: id
+  defp restore(<<"l", 0, _::binary>>, ids) when is_list(ids), do: ids
+  defp restore(_, _), do: invalid!(:record)
+
+  defp existing!(name) when is_binary(name) do
+    String.to_existing_atom(name)
+  rescue
+    ArgumentError -> invalid!(:provider)
+  end
+
+  defp existing!(_), do: invalid!(:provider)
+
+  defp decode(bytes) when is_binary(bytes) do
+    case Msgpax.unpack(bytes) do
+      {:ok, term} -> term
+      {:error, _} -> invalid!(:msgpack)
     end
   end
 
-  defp unpack({index}, table), do: elem(table, index)
-
-  defp unpack(map, table) when is_map(map),
-    do:
-      :maps.from_list(
-        Enum.map(:maps.to_list(map), fn {k, v} -> {unpack(k, table), unpack(v, table)} end)
-      )
-
-  defp unpack(list, table) when is_list(list), do: Enum.map(list, &unpack(&1, table))
-  defp unpack(value, _table), do: value
-
-  defp decode(bytes) do
-    :erlang.binary_to_term(bytes, [:safe])
-  rescue
-    ArgumentError -> invalid!(:term)
-  end
+  defp decode(_), do: invalid!(:missing_record)
 
   defp inflate(bytes, dictionary) do
     z = :zlib.open()

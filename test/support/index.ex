@@ -40,14 +40,7 @@ defmodule LLMDB.Test.Index do
     File.mkdir!(directory)
 
     try do
-      apply(LLMDB.Build.Catalog, :write!, [
-        providers,
-        {models, models},
-        revision,
-        nil,
-        [],
-        path
-      ])
+      LLMDB.Build.Catalog.write!(providers, models, revision, nil, [], path)
 
       {:ok, db} = CDB.with_open(path, &CDB.prepare/1)
       provider_ids = Enum.map(providers, & &1.id)

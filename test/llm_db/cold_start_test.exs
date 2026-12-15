@@ -29,7 +29,9 @@ defmodule LLMDB.ColdStartTest do
     Enum.each(providers, fn provider ->
       Enum.each(LLMDB.models(provider.id), fn %LLMDB.Model{} -> :ok end)
     end)
-    false = :code.is_loaded(LLMDB.ModelJSON)
+    false = :code.is_loaded(LLMDB.Snapshot)
+    false = :code.is_loaded(Jason)
+    {:file, _} = :code.is_loaded(Msgpax)
     IO.puts("cold-string-lookup-ok")
     """
 

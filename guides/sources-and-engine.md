@@ -7,8 +7,9 @@ environment. The checkout provides `LLMDB.Engine`, `LLMDB.Source`, and
 `LLMDB.Engine` is the build-time ETL pipeline. It loads only the sources passed
 to it (or returned by `LLMDB.Config.sources!/0`), normalizes and validates their
 data, merges the source layers, enriches the result, and emits a canonical
-snapshot. The catalog compiler uses the verified snapshot to build the CDB.
-Consumers query that CDB through `LLMDB`.
+snapshot in memory. The compiler verifies it, applies pricing defaults and writes
+MessagePack records directly into the CDB. The JSON export preserves the original
+pricing fields. Consumers query the CDB through `LLMDB`.
 
 ## Source Behaviour
 

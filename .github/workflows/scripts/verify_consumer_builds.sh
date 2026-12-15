@@ -85,8 +85,10 @@ verify_consumer "$path_consumer"
 git_consumer="$qa_root/git-consumer"
 git_source="$qa_root/git-source"
 mkdir -p "$git_source"
-git archive "$source_commit" | tar -x -C "$git_source"
-cp "$project_root/priv/llm_db/snapshot.json" "$git_source/priv/llm_db/snapshot.json"
+# The checked-out inputs must compile offline without either generated file.
+git archive "$source_commit" -- . ':!priv/llm_db/snapshot.json' | tar -x -C "$git_source"
+test ! -e "$git_source/priv/llm_db/snapshot.json"
+test ! -e "$git_source/priv/llm_db/catalog.cdb"
 git -C "$git_source" init --quiet --initial-branch=main
 git -C "$git_source" config user.email "ci@llmdb.local"
 git -C "$git_source" config user.name "LLMDB CI"

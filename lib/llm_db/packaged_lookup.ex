@@ -138,7 +138,7 @@ defmodule LLMDB.PackagedLookup do
 
         with {:ok, db} <- CDB.read_verified(path, digest),
              true <- db.revision == Registry.revision() do
-          {names, _, generated_at} = db |> CDB.get("providers") |> :erlang.binary_to_term([:safe])
+          [names, _, generated_at] = CDB.providers(db)
           providers = Enum.map(names, &String.to_existing_atom/1)
 
           db =

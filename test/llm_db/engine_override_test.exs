@@ -448,11 +448,12 @@ defmodule LLMDB.EngineOverrideTest do
         {LLMDB.Sources.Config, %{overrides: override}}
       ]
 
-      assert {:ok, _snapshot} = run_and_store(sources)
+      assert {:ok, snapshot} = run_and_store(sources)
 
       {:ok, provider} = LLMDB.provider(:openai)
       assert provider.doc == "Custom documentation"
-      assert provider.extra.custom_field == "custom value"
+      assert snapshot.providers_by_id.openai.extra.custom_field == "custom value"
+      assert provider.extra["custom_field"] == "custom value"
     end
 
     test "adds custom fields to model (extra map)" do
@@ -483,12 +484,14 @@ defmodule LLMDB.EngineOverrideTest do
         {LLMDB.Sources.Config, %{overrides: override}}
       ]
 
-      assert {:ok, _snapshot} = run_and_store(sources)
+      assert {:ok, snapshot} = run_and_store(sources)
 
       {:ok, model} = LLMDB.model(:openai, "gpt-4")
-      assert model.extra.supports_strict_tools == true
-      assert model.extra.api == "chat"
-      assert model.extra.type == "llm"
+
+      assert snapshot.models_by_key[{:openai, "gpt-4"}].extra ==
+               %{supports_strict_tools: true, api: "chat", type: "llm"}
+
+      assert model.extra == %{"supports_strict_tools" => true, "api" => "chat", "type" => "llm"}
     end
 
     test "unknown fields survive merge in extra" do
@@ -532,15 +535,30 @@ defmodule LLMDB.EngineOverrideTest do
         {LLMDB.Sources.Config, %{overrides: override}}
       ]
 
-      assert {:ok, _snapshot} = run_and_store(sources)
+      assert {:ok, snapshot} = run_and_store(sources)
 
       {:ok, provider} = LLMDB.provider(:openai)
-      assert provider.extra.custom_base == "base value"
-      assert provider.extra.custom_override == "override value"
+
+      assert snapshot.providers_by_id.openai.extra ==
+               %{custom_base: "base value", custom_override: "override value"}
+
+      assert provider.extra == %{
+               "custom_base" => "base value",
+               "custom_override" => "override value"
+             }
 
       {:ok, model} = LLMDB.model(:openai, "gpt-4")
-      assert model.extra.custom_model_base == "model base value"
-      assert model.extra.custom_model_override == "model override value"
+
+      assert snapshot.models_by_key[{:openai, "gpt-4"}].extra ==
+               %{
+                 custom_model_base: "model base value",
+                 custom_model_override: "model override value"
+               }
+
+      assert model.extra == %{
+               "custom_model_base" => "model base value",
+               "custom_model_override" => "model override value"
+             }
     end
   end
 

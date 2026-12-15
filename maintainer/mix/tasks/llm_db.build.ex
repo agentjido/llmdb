@@ -1,10 +1,10 @@
 defmodule Mix.Tasks.LlmDb.Build do
   use Mix.Task
 
-  @shortdoc "Build a canonical snapshot artifact from configured sources"
+  @shortdoc "Build the MessagePack CDB and snapshot exports from configured sources"
 
   @moduledoc """
-  Builds a canonical `snapshot.json` from configured sources.
+  Builds `catalog.cdb` and the JSON publication files from one validated catalog.
 
   The snapshot is always written to a local build output directory.
   The serialized integration and release workflows use
@@ -38,7 +38,7 @@ defmodule Mix.Tasks.LlmDb.Build do
 
   @dialyzer {:nowarn_function, run: 1}
 
-  alias LLMDB.{MixTask, Snapshot.Builder}
+  alias LLMDB.{Build.Catalog, CDB, MixTask, Snapshot.Builder}
 
   @impl Mix.Task
   def run(args) do
@@ -61,12 +61,12 @@ defmodule Mix.Tasks.LlmDb.Build do
     Mix.Task.run("app.start")
 
     build_opts =
-      []
+      [require_complete: true]
       |> maybe_put(:output_dir, opts[:output_dir])
       |> maybe_put(:report_path, opts[:report])
       |> Keyword.put(:schema_version, schema_version)
 
-    Mix.shell().info("Building canonical snapshot from configured sources...\n")
+    Mix.shell().info("Building the catalog from configured sources...\n")
 
     case Builder.build(build_opts) do
       {:ok, artifact} ->
@@ -84,7 +84,7 @@ defmodule Mix.Tasks.LlmDb.Build do
 
   defp maybe_check_or_write(artifact, opts) do
     if opts[:check] do
-      if Builder.up_to_date?(artifact, install_opts(opts)) do
+      if Builder.up_to_date?(artifact, install_opts(opts)) and catalog_current?(artifact, opts) do
         Mix.shell().info("✓ Snapshot artifacts are up to date.")
       else
         expected_paths = expected_paths(artifact, opts)
@@ -101,6 +101,7 @@ defmodule Mix.Tasks.LlmDb.Build do
         """)
       end
     else
+      Catalog.build!(artifact.snapshot, catalog_path(artifact))
       install_opts = install_opts(opts)
 
       artifact =
@@ -118,6 +119,7 @@ defmodule Mix.Tasks.LlmDb.Build do
   defp print_summary(artifact, opts) do
     counts = LLMDB.Snapshot.counts(artifact.snapshot)
 
+    Mix.shell().info("✓ MessagePack catalog written to #{catalog_path(artifact)}")
     Mix.shell().info("✓ Snapshot written to #{artifact.snapshot_path}")
     Mix.shell().info("✓ Metadata written to #{artifact.metadata_path}")
 
@@ -142,18 +144,27 @@ defmodule Mix.Tasks.LlmDb.Build do
 
   defp expected_paths(artifact, opts) do
     if opts[:install_source] do
-      [LLMDB.Snapshot.source_packaged_path()]
+      ["priv/llm_db/catalog.cdb", LLMDB.Snapshot.source_packaged_path()]
     else
-      [artifact.snapshot_path, artifact.metadata_path]
+      [catalog_path(artifact), artifact.snapshot_path, artifact.metadata_path]
     end
   end
 
+  defp catalog_path(artifact), do: Path.join(artifact.output_dir, "catalog.cdb")
+
+  defp catalog_current?(artifact, opts) do
+    path = if opts[:install_source], do: "priv/llm_db/catalog.cdb", else: catalog_path(artifact)
+    CDB.with_open(path, & &1.revision) == {:ok, artifact.snapshot_id}
+  end
+
   defp verify!(artifact, build_opts) do
+    Catalog.build!(artifact.snapshot, catalog_path(artifact))
     artifact = Builder.write!(artifact)
 
     with {:ok, strict_snapshot} <-
            LLMDB.Snapshot.read(artifact.snapshot_path, integrity_policy: :strict),
          true <- strict_snapshot["snapshot_id"] == artifact.snapshot_id,
+         true <- catalog_current?(artifact, []),
          {:ok, rebuilt} <- Builder.build(build_opts),
          true <- rebuilt.snapshot_id == artifact.snapshot_id do
       Mix.shell().info("✓ Catalog is strict and semantically reproducible.")
