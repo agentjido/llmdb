@@ -1,10 +1,12 @@
 defmodule LLMDB.SubQCatalogTest do
   use ExUnit.Case, async: false
 
+  alias LLMDB.Test.Index
+
   setup do
     on_exit(&LLMDB.PackagedLookup.clear/0)
     {:ok, catalog} = LLMDB.Loader.load()
-    LLMDB.Test.Index.put!(catalog, [])
+    Index.put!(catalog, [])
     :ok
   end
 

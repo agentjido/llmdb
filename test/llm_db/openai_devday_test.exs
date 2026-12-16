@@ -1,8 +1,8 @@
 defmodule LLMDB.OpenAIDevDayTest do
   use ExUnit.Case, async: true
 
-  alias LLMDB.{Model, Packaged, Pricing}
   alias LLMDB.Build.Normalize
+  alias LLMDB.{Model, Packaged, Pricing}
   alias LLMDB.Sources.Local
 
   test "Sol 6.1 records the Responses contract and restricted reasoning efforts" do

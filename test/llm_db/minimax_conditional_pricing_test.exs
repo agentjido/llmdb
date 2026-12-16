@@ -1,8 +1,8 @@
 defmodule LLMDB.MiniMaxConditionalPricingTest do
   use ExUnit.Case, async: true
 
-  alias LLMDB.{Model, Pricing}
   alias LLMDB.Build.Normalize
+  alias LLMDB.{Model, Pricing}
   alias LLMDB.Sources.Local
 
   setup_all do

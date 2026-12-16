@@ -2,9 +2,9 @@ defmodule LLMDB.LLMAPICatalogTest do
   use ExUnit.Case, async: false
 
   alias LLMDB.{Loader, Packaged}
-  alias LLMDB.Test.Index
   alias LLMDB.Snapshot.Builder
   alias LLMDB.Sources.{LLMAPI, Local, Remote}
+  alias LLMDB.Test.Index
 
   @models_url "https://api.llmapi.ai/v1/models"
 

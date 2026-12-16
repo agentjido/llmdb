@@ -1,8 +1,8 @@
 defmodule LLMDB.OpenRouterMistralCachePricingTest do
   use ExUnit.Case, async: true
 
-  alias LLMDB.{Model, Pricing}
   alias LLMDB.Build.Normalize
+  alias LLMDB.{Model, Pricing}
   alias LLMDB.Sources.Local
 
   test "prices cached Mistral Medium 3.5 tokens at the standard input rate" do

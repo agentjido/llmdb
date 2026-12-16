@@ -2,8 +2,8 @@ defmodule LLMDB.Enrich.RuntimeContractTest do
   use ExUnit.Case, async: true
 
   alias LLMDB.Enrich.RuntimeContract
-  alias LLMDB.Sources.Local
   alias LLMDB.{Model, Provider}
+  alias LLMDB.Sources.Local
 
   describe "enrich_provider/1" do
     test "adds typed runtime defaults for executable providers" do

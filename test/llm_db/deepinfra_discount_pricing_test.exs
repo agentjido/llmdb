@@ -1,9 +1,9 @@
 defmodule LLMDB.DeepinfraDiscountPricingTest do
   use ExUnit.Case, async: true
 
+  alias LLMDB.Build.Normalize
   alias LLMDB.Maintenance.Pricing, as: PricingValidation
   alias LLMDB.{Merge, Model, Pricing}
-  alias LLMDB.Build.Normalize
   alias LLMDB.Sources.{Local, ModelsDev, Remote}
 
   @expected %{

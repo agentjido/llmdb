@@ -3,6 +3,7 @@ defmodule LLMDB.Snapshot.ReleaseStoreTest do
 
   alias LLMDB.Maintenance.ReleasePublisher
   alias LLMDB.Snapshot.ReleaseStore
+  alias Mix.Tasks.LlmDb.History.Sync
 
   test "creates snapshot, catalog, and history releases atomically with unique tags" do
     tmp_dir = tmp_dir("release_store_create")
@@ -351,7 +352,7 @@ defmodule LLMDB.Snapshot.ReleaseStoreTest do
       output = Path.join(dir, "installed")
 
       assert ExUnit.CaptureIO.capture_io(fn ->
-               Mix.Tasks.LlmDb.History.Sync.run(["--output-dir", output])
+               Sync.run(["--output-dir", output])
              end) =~ "to snapshot:     installed"
 
       assert File.read!(Path.join(output, "meta.json")) == meta

@@ -1,7 +1,7 @@
 defmodule LLMDB.SpecTest do
   use ExUnit.Case, async: false
 
-  alias LLMDB.{Spec}
+  alias LLMDB.Spec
   alias LLMDB.Test.Index, as: Store
 
   setup do

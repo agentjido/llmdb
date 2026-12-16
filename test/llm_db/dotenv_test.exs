@@ -1,6 +1,8 @@
 defmodule LLMDB.Maintenance.DotenvTest do
   use ExUnit.Case, async: false
 
+  alias LLMDB.Maintenance.Dotenv
+
   setup do
     original_load_dotenv = Application.get_env(:llm_db, :load_dotenv, :unset)
     original_existing = System.get_env("LLMDB_DOTENV_EXISTING")
@@ -71,7 +73,7 @@ defmodule LLMDB.Maintenance.DotenvTest do
     end
   end
 
-  defp load_dotenv(opts), do: LLMDB.Maintenance.Dotenv.load!(opts)
+  defp load_dotenv(opts), do: Dotenv.load!(opts)
 
   defp write_temp_env(contents) do
     path = Path.join(System.tmp_dir!(), "llm_db-dotenv-#{System.unique_integer([:positive])}.env")

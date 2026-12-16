@@ -2,8 +2,8 @@ defmodule LLMDB.OpperRuntimeTest do
   use ExUnit.Case, async: true
 
   alias LLMDB.Enrich.RuntimeContract
-  alias LLMDB.Sources.Local
   alias LLMDB.Provider
+  alias LLMDB.Sources.Local
 
   test "declares Opper's OpenAI chat compatible runtime contract" do
     {:ok, providers} = Local.load(%{dir: "priv/llm_db/local"})
