@@ -153,10 +153,14 @@ defmodule LLMDB.ModelJSON do
         :error -> provider
       end
 
+    normalize_model(model, normalized_provider)
+  end
+
+  def normalize_model(model, provider) do
     model
     |> normalize_json_modalities()
     |> atomize_known_keys()
-    |> Map.put(:provider, normalized_provider)
+    |> Map.put(:provider, provider)
   end
 
   defp normalize_json_modalities(model) do

@@ -3,8 +3,8 @@
 ## Snapshot-Based Model Data
 
 The Hex package includes `priv/llm_db/catalog.cdb`. The compiler builds the
-CDB from the verified source snapshot and records its checksum in the
-application metadata. Hex consumers compile against the packaged CDB.
+CDB directly from the checked-out sources and records the checksum and
+bounded provider registry in the application metadata. Hex consumers compile against the packaged CDB.
 
 ```elixir
 {:ok, model} = LLMDB.model("openai:gpt-4o-mini")
@@ -33,9 +33,10 @@ $ mix llm_db.build --install-source
 
 **Outputs**:
 
-1. `_build/llm_db/snapshot/snapshot.json` - Canonical snapshot artifact
-2. `_build/llm_db/snapshot/snapshot-meta.json` - Snapshot metadata
-3. `priv/llm_db/snapshot.json` - Installed source snapshot when `--install-source` is used
+1. `_build/llm_db/snapshot/catalog.cdb` - Indexed MessagePack records
+2. `_build/llm_db/snapshot/snapshot.json` - Canonical JSON export
+3. `_build/llm_db/snapshot/snapshot-meta.json` - Snapshot metadata
+4. `priv/llm_db/snapshot.json` - Installed source snapshot when `--install-source` is used
 
 ### 3. Publish Snapshot Catalog Assets
 

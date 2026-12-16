@@ -2,25 +2,12 @@
 
 ## Decision
 
-LLMDB keeps `priv/llm_db/snapshot.json` as the compact, tracked catalog used by
-ordinary runtime loading, compile-time embedding, Hex packaging, NPM export,
-and immutable snapshot publication. Catalog pull requests change the mergeable
-inputs, tests, and build code; they do not change the assembled snapshot. A
-serialized `main` workflow owns regeneration from the integrated source state.
+LLMDB keeps `priv/llm_db/snapshot.json` as the publication baseline for
+npm, public downloads and history. The compiler reads the checked-out input
+layers directly. A source build works without this JSON export.
 
-This is the tracked-baseline alternative from issue #380. It is the smallest
-migration that removes the generated-file conflict from independent catalog
-pull requests without changing the snapshot schema, public API, package
-contents, or offline behavior.
-
-The alternatives were not selected yet:
-
-- Pretty-printing the snapshot would improve review locality, but every build
-  would still change the shared `snapshot_id` and `generated_at` fields. It
-  would also undo the measured compact-package savings.
-- Untracking the assembled snapshot would require a new pre-compilation
-  bootstrap and a different Hex/Git/path dependency contract. That remains a
-  possible later phase only after that contract is independently proven.
+Catalog pull requests change the mergeable inputs, tests and build code.
+The serialized `main` workflow owns the generated JSON export.
 
 ## Source of truth and ownership
 
@@ -53,10 +40,11 @@ not fall back to an unrelated `latest` artifact.
 
 ## Bootstrap and consumer boundary
 
-A source checkout contains the canonical JSON snapshot. Source compilation
-uses it to build the bounded provider registry and the standalone CDB. Hex
-consumers compile the provider registry from the CDB bundled in the archive.
-LLMDB verifies that CDB on first use, without a network request.
+A source checkout builds the CDB from the local and pinned source layers in
+an isolated VM. The compiler checks the in-memory catalog identity before it
+writes the file. Hex ships that CDB. Both installation paths compile the
+bounded provider registry and checksum from the finished CDB. The first
+lookup verifies the checksum without a network request.
 
 Hex and NPM carry the same source `snapshot_id`. Hex uses a CDB for offline
 lookup. The NPM exporter builds deterministic shards from the same verified

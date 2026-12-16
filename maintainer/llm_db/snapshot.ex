@@ -22,19 +22,19 @@ defmodule LLMDB.Snapshot do
   @history_archive_filename "history.tar.gz"
   @history_state_filename "state.json"
 
-  @hash_excluded_keys MapSet.new([
-                        "snapshot_id",
-                        "generated_at",
-                        "captured_at",
-                        "published_at",
-                        "parent_snapshot_id",
-                        "provider_count",
-                        "model_count",
-                        "tag",
-                        "snapshot_url",
-                        "snapshot_meta_url",
-                        "history_url"
-                      ])
+  @hash_excluded_keys [
+    "snapshot_id",
+    "generated_at",
+    "captured_at",
+    "published_at",
+    "parent_snapshot_id",
+    "provider_count",
+    "model_count",
+    "tag",
+    "snapshot_url",
+    "snapshot_meta_url",
+    "history_url"
+  ]
 
   @provider_id_regex ~r/^[a-z0-9][a-z0-9_:-]{0,63}$/
 
@@ -132,20 +132,19 @@ defmodule LLMDB.Snapshot do
         %{version: version, generated_at: generated_at, providers: providers},
         opts \\ []
       ) do
-    snapshot = %{
-      "schema_version" => @schema_version,
+    schema = Keyword.get(opts, :schema_version, @schema_version)
+
+    unless schema in supported_schema_versions(),
+      do: raise(ArgumentError, "unsupported snapshot schema version: #{inspect(schema)}")
+
+    %{
+      "schema_version" => schema,
       "version" => version,
       "generated_at" => generated_at,
       "providers" => json_safe(providers)
     }
-
-    snapshot = Map.put(snapshot, "snapshot_id", snapshot_id(snapshot))
-
-    case Keyword.get(opts, :schema_version, @schema_version) do
-      @schema_version -> snapshot
-      @sparse_schema_version -> to_sparse(snapshot)
-      version -> raise ArgumentError, "unsupported snapshot schema version: #{inspect(version)}"
-    end
+    |> wire_document()
+    |> put_snapshot_id()
   end
 
   @doc """
@@ -157,14 +156,11 @@ defmodule LLMDB.Snapshot do
   """
   @spec to_sparse(map()) :: map()
   def to_sparse(snapshot) when is_map(snapshot) do
-    sparse =
-      snapshot
-      |> json_safe()
-      |> Map.put("schema_version", @sparse_schema_version)
-      |> Map.delete("snapshot_id")
-      |> Sparse.encode()
-
-    Map.put(sparse, "snapshot_id", snapshot_id(sparse))
+    snapshot
+    |> json_safe()
+    |> Map.put("schema_version", @sparse_schema_version)
+    |> wire_document()
+    |> put_snapshot_id()
   end
 
   @doc """
@@ -173,8 +169,9 @@ defmodule LLMDB.Snapshot do
   @spec snapshot_id(map()) :: String.t()
   def snapshot_id(snapshot) when is_map(snapshot) do
     snapshot
+    |> json_safe()
+    |> wire_document()
     |> hash_payload()
-    |> Digest.sha256(&__digest_node__/1)
   end
 
   # The canonical form `snapshot_id/1` hashes (`LLMDB.Digest`): a map is
@@ -453,12 +450,12 @@ defmodule LLMDB.Snapshot do
   defp provider_map(%{providers: providers}) when is_map(providers), do: providers
   defp provider_map(_snapshot), do: %{}
 
-  defp hash_payload(snapshot) do
-    snapshot
-    |> json_safe()
-    |> wire_document()
-    |> Enum.reject(fn {key, _value} -> MapSet.member?(@hash_excluded_keys, key) end)
-    |> Map.new()
+  defp put_snapshot_id(document), do: Map.put(document, "snapshot_id", hash_payload(document))
+
+  defp hash_payload(document) do
+    document
+    |> Map.drop(@hash_excluded_keys)
+    |> Digest.sha256(&__digest_node__/1)
   end
 
   defp wire_document(%{"schema_version" => @sparse_schema_version} = snapshot) do
@@ -488,9 +485,7 @@ defmodule LLMDB.Snapshot do
   end
 
   defp json_safe(value) when is_map(value) do
-    value
-    |> Enum.map(fn {key, nested_value} -> {normalize_key(key), json_safe(nested_value)} end)
-    |> Map.new()
+    Map.new(value, fn {key, nested_value} -> {to_string(key), json_safe(nested_value)} end)
   end
 
   defp json_safe(value) when is_list(value), do: Enum.map(value, &json_safe/1)
@@ -499,9 +494,6 @@ defmodule LLMDB.Snapshot do
     do: Atom.to_string(value)
 
   defp json_safe(value), do: value
-
-  defp normalize_key(key) when is_atom(key), do: Atom.to_string(key)
-  defp normalize_key(key), do: to_string(key)
 
   defp canonical_json_map(value) when is_map(value) do
     value

@@ -1,8 +1,8 @@
 # Package Footprint
 
 Hex ships a standalone CDB with finalized model and provider records.
-The checked-in JSON remains the source for the CDB builder, NPM export, and
-public catalog. The serialized integration workflow owns that source file.
+The compiler reads the checked-out source layers. The integration workflow
+maintains the JSON export for npm and the public catalog.
 See [Snapshot Ownership and Integration](snapshot-ownership.md).
 
 The Hex index includes all providers, offers and aliases from the same
@@ -27,8 +27,8 @@ rules, integrity behavior, and packaged-default rollout gate.
 
 ## Standalone CDB
 
-The CDB stores shared terms in a dictionary and compresses model records
-individually with DEFLATE. A normal lookup reads one model record. Use
+The CDB stores MessagePack records. The compiler uses one DEFLATE dictionary
+per catalog and compresses each record separately when this saves space. A normal lookup reads one model record. Use
 `wc -c priv/llm_db/catalog.cdb` after `mix compile` to measure the installed
 catalog and `mix hex.build` to measure the full archive.
 

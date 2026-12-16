@@ -12,7 +12,7 @@
 LLM model metadata catalog with fast, capability-aware lookups. Use simple `"provider:model"` or `"model@provider"` specs, get validated Provider/Model structs, and select models by capabilities. Ships with an offline model catalog.
 
 The Hex package contains one checked catalog at `priv/llm_db/catalog.cdb`. It
-stores the final model metadata in compressed Erlang External Term Format.
+stores provider and model metadata as individually compressed MessagePack records.
 Lookups include the full catalog and any offers installed in your application.
 See the [upgrade notes](guides/api-and-support-policy.md#upgrade-from-2026121)
 if you use embedded snapshots, custom filters or maintenance tools.
@@ -253,7 +253,7 @@ The library ships the compiled CDB. To rebuild it from refreshed source data:
 # Fetch upstream data (optional)
 mix llm_db.pull
 
-# Build canonical snapshot artifacts
+# Build the MessagePack CDB and the JSON exports
 mix llm_db.build
 
 # Verify semantic reproducibility without changing the tracked snapshot
@@ -266,7 +266,7 @@ Catalog pull requests commit mergeable inputs and tests, not
 that compact distribution artifact. See
 [Snapshot Ownership and Integration](guides/snapshot-ownership.md).
 
-Snapshot schema v1 remains the packaged and published default. To evaluate the
+Snapshot schema v1 remains the default for JSON exports. To evaluate the
 versioned sparse v2 representation side by side without installing it:
 
 ```bash
@@ -349,8 +349,9 @@ add optional lineage overrides in `priv/llm_db/history/lineage_overrides.json`:
 ```
 
 History artifacts remain optional local/published data.
-Hex packages ship `priv/llm_db/catalog.cdb`. The source snapshot supplies the
-CDB, NPM export, and public catalog.
+Hex ships `priv/llm_db/catalog.cdb`. Source builds compile it directly from the
+checked-out TOML and pinned caches. The JSON export supplies npm and the public
+catalog. See the [record format](guides/snapshot-formats.md#packaged-catalog).
 
 See the [Sources & Engine](guides/sources-and-engine.md) guide for details.
 

@@ -4,11 +4,11 @@ Build the catalog from an LLMDB source checkout in the default `dev` Mix
 environment. The checkout provides `LLMDB.Engine`, `LLMDB.Source`, and
 `LLMDB.Snapshot.Builder`.
 
-`LLMDB.Engine` is the build-time ETL pipeline. It loads only the sources passed
-to it (or returned by `LLMDB.Config.sources!/0`), normalizes and validates their
-data, merges the source layers, enriches the result, and emits a canonical
-snapshot. The catalog compiler uses the verified snapshot to build the CDB.
-Consumers query that CDB through `LLMDB`.
+`LLMDB.Engine` loads the selected sources. By default, it uses
+`LLMDB.Source.configured/0`. It validates and merges the source layers,
+then enriches the provider and model records. The compiler applies pricing
+defaults and writes MessagePack records directly to the CDB. The JSON export
+keeps the original prices. Consumers query the CDB through `LLMDB`.
 
 ## Source Behaviour
 
@@ -159,22 +159,23 @@ config :llm_db,
   ]
 ```
 
-Sources are processed in order and later sources have higher precedence. The
-Engine does not implicitly place the packaged runtime snapshot beneath these
-sources. Passing no sources produces an empty Engine catalog with a warning;
-this does not change the independent runtime default of loading the packaged
-snapshot.
+Later sources take precedence. The engine applies local TOML overrides last.
+It starts with the configured sources. An empty source list produces an
+empty preview and a warning. A complete build rejects missing or empty layers.
 
-## ETL Pipeline
+## Build pipeline
 
-`LLMDB.Engine.run/1` performs these build-time stages:
+1. Load each source and check its structure.
+2. Normalize provider IDs, dates, and modalities. Validate each source with Zoi.
+3. Merge offers by provider and model ID. Apply exclusions and validate the
+   merged records.
+4. Apply lifecycle and execution rules. Group the models by provider.
+5. Write the validated catalog to CDB. The writer applies the effective
+   prices to the indexed offers.
 
-1. **Ingest** — load configured sources and assert canonical shape.
-2. **Normalize** — normalize provider IDs, dates, modalities, and source fields.
-3. **Validate** — parse provider/model data with the Zoi schemas.
-4. **Merge** — apply last-source-wins precedence and field merge rules.
-5. **Finalize** — enrich records and nest models beneath providers.
-6. **Ensure viable** — warn when the resulting catalog is empty.
+`mix compile` needs only the pinned inputs and local TOML. The compiler
+computes the same content ID as the publication workflow and writes
+`priv/llm_db/catalog.cdb`. It does not read or write `snapshot.json`.
 
 Consumers pass filters and preferences to `LLMDB.candidates/1` and
 `LLMDB.select/1`. `mix llm_db.model.install` adds complete offers to an app.
@@ -182,13 +183,13 @@ Consumers pass filters and preferences to `LLMDB.candidates/1` and
 ## Supported Maintainer Tasks
 
 - `mix llm_db.pull` — fetch and cache upstream source data.
-- `mix llm_db.build` — run ETL and build canonical snapshot artifacts.
+- `mix llm_db.build` — write a CDB and the JSON publication files from the
+  same validated catalog. The JSON export keeps the original prices.
 - `mix catalog.verify` — build and recheck the effective semantic snapshot
   without modifying the tracked distribution baseline.
 - `mix llm_db.snapshot.publish` — publish an immutable snapshot release.
 
-These tasks are maintainer tooling. Downstream applications consume the
-snapshot shipped with the package.
+Downstream applications use the CDB that ships in the Hex package.
 
 Catalog pull requests commit source inputs and tests. The serialized `main`
 integration workflow owns `priv/llm_db/snapshot.json`; see

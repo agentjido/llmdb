@@ -36,6 +36,21 @@ defmodule LLMDB.Snapshot.BuildReportTest do
     }
   end
 
+  test "a partial preview cannot pass a complete build without a report" do
+    sources = [
+      {FixtureSource, %{rows: [model("available")]}},
+      {FixtureSource, %{error: :no_cache}}
+    ]
+
+    assert {:ok, preview} = Builder.build(sources: sources)
+    assert preview.metadata["model_count"] == 1
+
+    assert {:error, {:incomplete_catalog, report}} =
+             Builder.build(sources: sources, require_complete: true)
+
+    assert [%{load_error: nil}, %{load_error: ":no_cache"}] = report.sources
+  end
+
   test "source failure reports the source and leaves the verified baseline in place", context do
     sources = [{FixtureSource, %{error: :no_cache}}]
     assert {:error, :incomplete_catalog} = Builder.build([{:sources, sources} | context.options])

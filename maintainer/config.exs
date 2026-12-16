@@ -35,7 +35,7 @@ config :llm_db,
   llmfit_enrichment: true,
   azure_foundry_cache_dir: "priv/llm_db/remote"
 
-if Mix.env() == :dev do
+if config_env() == :dev do
   config :git_ops,
     mix_project: LLMDB.MixProject,
     changelog_file: "CHANGELOG.md",

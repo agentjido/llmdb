@@ -6,46 +6,27 @@ defmodule LLMDB.Generated.ProviderRegistry.Source do
   @provider_id_regex ~r/\A[a-z0-9][a-z0-9_:-]{0,63}\z/
   @max_providers 2_048
 
-  @doc false
-  def load_catalog!(snapshot_path, history_path, catalog_path) do
-    if is_nil(catalog_path) or File.regular?(snapshot_path) do
-      %{providers: providers, revision: revision} = read_snapshot!(snapshot_path)
-      split_ids!(Map.keys(providers), read_history_ids!(history_path), revision)
-    else
-      {:ok, {current, historical, revision}} =
-        CDB.with_open(catalog_path, fn db ->
-          {current, historical, _generated_at} =
-            db |> CDB.get("providers") |> :erlang.binary_to_term([:safe])
-
-          {current, historical, db.revision}
-        end)
-
-      split_ids!(current, historical, revision)
-    end
+  def from_catalog(path) do
+    CDB.with_open(path, fn db ->
+      [current, historical, _generated_at] = CDB.providers(db)
+      {providers, previous} = split_ids!(current, historical)
+      ids = Map.new(providers, fn {_, id} -> {id, :current} end)
+      past = Map.new(previous, fn {_, id} -> {id, :historical} end)
+      {db.revision, Map.merge(ids, past)}
+    end)
   end
 
-  defp split_ids!(current, historical, revision) do
+  def from_inputs!(names, history_path) do
+    split_ids!(names, read_history_ids!(history_path))
+  end
+
+  defp split_ids!(current, historical) do
     current_set = MapSet.new(current)
 
-    {providers, historical} =
-      (current ++ historical)
-      |> Enum.uniq()
-      |> compile_ids!()
-      |> Enum.split_with(fn {id, _atom} -> MapSet.member?(current_set, id) end)
-
-    {providers, historical, revision}
-  end
-
-  defp read_snapshot!(snapshot_path) do
-    snapshot = snapshot_path |> File.read!() |> Jason.decode!()
-    providers = Map.fetch!(snapshot, "providers")
-
-    unless is_map(providers) do
-      raise ArgumentError,
-            "trusted provider registry input must contain a providers object: #{snapshot_path}"
-    end
-
-    %{providers: providers, revision: snapshot["snapshot_id"]}
+    (current ++ historical)
+    |> Enum.uniq()
+    |> compile_ids!()
+    |> Enum.split_with(fn {id, _atom} -> MapSet.member?(current_set, id) end)
   end
 
   defp read_history_ids!(history_path) do
@@ -90,34 +71,31 @@ end
 defmodule LLMDB.Generated.ProviderRegistry do
   @moduledoc false
 
-  alias LLMDB.Generated.ProviderRegistry.Source
+  # The Mix compiler validates the names from the packaged CDB and embeds
+  # the bounded set of atoms and revision in llm_db.app. Never intern a
+  # provider supplied by a runtime file or a lookup.
+  defp registry do
+    case Application.get_env(:llm_db, :provider_registry) do
+      nil ->
+        Application.load(:llm_db)
+        Application.get_env(:llm_db, :provider_registry, {nil, %{}})
 
-  @snapshot_path Path.expand("../../../priv/llm_db/snapshot.json", __DIR__)
-  @history_path Path.expand("../../../maintainer/historical_providers.json", __DIR__)
-  @catalog_path Path.join(Path.dirname(@snapshot_path), "catalog.cdb")
-  if File.exists?(@snapshot_path) do
-    @external_resource @snapshot_path
-    @external_resource @history_path
-  else
-    @external_resource @catalog_path
+      registry ->
+        registry
+    end
   end
 
-  {providers, historical_providers, revision} =
-    Source.load_catalog!(@snapshot_path, @history_path, @catalog_path)
-
-  @providers Map.new(
-               Enum.map(providers, fn {_id, atom} -> {atom, :current} end) ++
-                 Enum.map(historical_providers, fn {_id, atom} -> {atom, :historical} end)
-             )
-  @revision revision
-
   @doc false
-  def revision, do: @revision
+  def revision, do: elem(registry(), 0)
+
+  defp providers, do: elem(registry(), 1)
 
   @spec fetch(String.t()) :: {:ok, atom()} | :error
   def fetch(id) when is_binary(id) do
+    providers = providers()
+
     with {:ok, atom} <- existing_atom(id),
-         :current <- Map.get(@providers, atom) do
+         :current <- Map.get(providers, atom) do
       {:ok, atom}
     else
       _ -> :error
@@ -126,8 +104,10 @@ defmodule LLMDB.Generated.ProviderRegistry do
 
   @spec fetch_snapshot(String.t()) :: {:ok, atom()} | :error
   def fetch_snapshot(id) when is_binary(id) do
+    providers = providers()
+
     with {:ok, atom} <- existing_atom(id),
-         true <- Map.has_key?(@providers, atom) do
+         true <- Map.has_key?(providers, atom) do
       {:ok, atom}
     else
       _ -> :error

@@ -133,6 +133,55 @@ defmodule LLMDB.PackagedLookupTest do
     assert LLMDB.candidates(scope: :openai, require: [chat: true]) == candidates
   end
 
+  test "selection and ties keep the consumer's snapshot order across preload and filters" do
+    on_exit(&LLMDB.Store.clear!/0)
+    assert {:ok, source} = Archive.decode(File.read!(LLMDB.Packaged.snapshot_path()))
+
+    groups = Enum.group_by(source.models, & &1.provider)
+
+    for provider <- [:openai, :google] do
+      expected =
+        for %{id: id, capabilities: %{chat: true}} <- groups[provider], do: {provider, id}
+
+      assert length(expected) > 2
+      opts = [scope: provider, require: [chat: true]]
+      LLMDB.Store.clear!()
+      assert_order(opts, expected)
+      assert {:ok, _} = LLMDB.load()
+      assert_order(opts, expected)
+
+      [{_, first} | rest] = expected
+      assert {:ok, _} = LLMDB.load(allow: [provider], deny: %{provider => [first]})
+      assert_order(opts, rest)
+    end
+  end
+
+  defp assert_order(opts, expected) do
+    for sort <- [[], [sort_by: :minimum_vram_gb], [sort_by: :minimum_vram_gb, sort_order: :desc]] do
+      assert LLMDB.candidates(opts ++ sort) == expected
+      assert LLMDB.select(opts ++ sort) == {:ok, hd(expected)}
+    end
+  end
+
+  test "cached reads do not bypass a new checksum or revision check" do
+    registry = Application.fetch_env!(:llm_db, :provider_registry)
+    digest = Application.fetch_env!(:llm_db, :catalog_sha256)
+
+    on_exit(fn ->
+      Application.put_env(:llm_db, :catalog_sha256, digest)
+      Application.put_env(:llm_db, :provider_registry, registry)
+    end)
+
+    assert {:ok, model} = LLMDB.model("openai:gpt-6.3-astra")
+    assert {:ok, ^model} = LLMDB.model("openai:gpt-6.3-astra")
+    PackagedLookup.clear()
+    Application.put_env(:llm_db, :catalog_sha256, <<0::256>>)
+    assert {:error, :catalog_checksum} = LLMDB.model("openai:gpt-6.3-astra")
+    Application.put_env(:llm_db, :catalog_sha256, digest)
+    Application.put_env(:llm_db, :provider_registry, put_elem(registry, 0, "other"))
+    assert {:error, :catalog_revision} = LLMDB.model("openai:gpt-6.3-astra")
+  end
+
   test "rejects a corrupted CDB for point lookups and explicit loads" do
     original = File.read!(@index_path)
 
@@ -151,6 +200,16 @@ defmodule LLMDB.PackagedLookupTest do
 
     assert Registry.revision() == original.snapshot_id
     assert Enum.map(LLMDB.providers(), & &1.id) == Enum.map(original.providers, & &1.id)
+    assert {:ok, db} = CDB.with_open(@index_path, &CDB.prepare/1)
+
+    for provider <- original.providers do
+      assert CDB.value(db, CDB.key("p", Atom.to_string(provider.id))) === provider
+    end
+
+    for {{provider, name}, id} <- LLMDB.ModelResolver.index_aliases(original.models) do
+      assert CDB.value(db, CDB.key("a", Atom.to_string(provider), name)) == id
+    end
+
     expected = Map.new(original.models, &{{&1.provider, &1.id}, &1})
 
     models = LLMDB.models()
