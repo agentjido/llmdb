@@ -23,9 +23,9 @@ The development checkout also uses `dotenvy`, `plug`, `meck`, `ex_doc`,
 
 ## Quality standard
 
-Use Elixir 1.20 and the adjacent `../plumbline` checkout for the local
-standard and lock commands. The fallback Git tag lacks these commands.
-On older Elixir versions, `mix test` still runs the behavior cases.
+Use Elixir 1.20 or later and run `mix deps.get` to install the pinned
+Plumbline revision. On older supported Elixir versions, `mix test` still
+runs the behavior cases.
 
 - `.plumbline.exs` names the four public modules. Review their declarations
   in `test/plumbline/api/`.

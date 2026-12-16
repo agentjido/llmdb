@@ -15,6 +15,7 @@ Runs on every push and pull request to ensure code quality.
 **Jobs:**
 - Workflow security job: validate workflow syntax and scan for high-severity findings
 - NPM package spike job: build and check `@agentjido/llmdb` on the supported Node.js versions
+- Plumbline job (Elixir 1.20, OTP 29): check the locked standard, public API and behavior against the pull request base when it has a lock.
 - Lint job: format check, compile with warnings as errors, Credo, Dialyzer, unused dependency check, Hex audit
 - Test job: compile and run the test suite across the supported Elixir/OTP matrix
 - Build check job: verify the packaged snapshot is up to date and check history drift

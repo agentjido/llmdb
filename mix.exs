@@ -116,22 +116,15 @@ defmodule LLMDB.MixProject do
       {:ex_doc, "~> 0.40", only: :dev, runtime: false},
       {:git_ops, "~> 2.12", only: :dev, runtime: false},
       {:git_hooks, "~> 0.9", only: :dev, runtime: false},
-      plumbline_dep(),
+      {:plumbline,
+       github: "agentjido/plumbline",
+       ref: "980cfa8da01e286ecb8830b5d98249e0489b6a5c",
+       only: if(Version.match?(System.version(), "~> 1.20"), do: [:dev, :test], else: []),
+       runtime: false},
       {:dialyxir, "~> 1.4", only: [:dev, :test], runtime: false},
       {:credo, "~> 1.7", only: [:dev, :test], runtime: false},
       {:usage_rules, "~> 1.3", only: :dev, runtime: false}
     ] ++ source_deps()
-  end
-
-  # The adjacent checkout supplies the standard and lock commands during development.
-  defp plumbline_dep do
-    source =
-      if File.regular?(Path.expand("../plumbline/mix.exs", __DIR__)),
-        do: [path: "../plumbline"],
-        else: [github: "agentjido/plumbline", tag: "v0.5.0"]
-
-    envs = if Version.match?(System.version(), "~> 1.20"), do: [:dev, :test], else: []
-    {:plumbline, [only: envs, runtime: false] ++ source}
   end
 
   # Only a full checkout (including Git/path dependencies) needs the offline
