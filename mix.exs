@@ -122,10 +122,14 @@ defmodule LLMDB.MixProject do
       {:git_hooks, "~> 0.9", only: :dev, runtime: false},
       {:plumbline,
        github: "agentjido/plumbline",
-       tag: "v0.5.0",
+       branch: "main",
        only: if(Version.match?(System.version(), "~> 1.20"), do: [:dev, :test], else: []),
        runtime: false},
       {:dialyxir, "~> 1.4", only: [:dev, :test], runtime: false},
+      {:covenant, "~> 0.2.0", only: [:dev, :test], runtime: false},
+      {:ex_slop, "~> 0.4.5", only: [:dev, :test], runtime: false},
+      {:ex_dna, "~> 1.6", only: [:dev, :test], runtime: false},
+      {:reach, "~> 2.8", only: [:dev, :test], runtime: false},
       {:credo, "~> 1.7", only: [:dev, :test], runtime: false},
       {:usage_rules, "~> 1.3", only: :dev, runtime: false}
     ] ++ source_deps()

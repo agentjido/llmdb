@@ -22,6 +22,12 @@ Git and path dependencies use `req` and `toml` at build time only. The isolated
 compiler reads local data. It does not call providers. Hex skips the source build.
 The development checkout also uses `dotenvy`, `plug`, `meck`, `ex_doc`,
 `git_ops`, `git_hooks`, `dialyxir`, `credo`, and `usage_rules`.
+Development and test use `ex_slop` for additional Credo checks, `ex_dna`
+for duplicate blocks in `lib/`, and `reach` for architecture checks.
+Run `mix covenant.check` to verify the obligations in `test/contracts/llmdb`
+with `covenant` and the tests in `test/contracts/proofs`.
+The rules in `.reach.exs` keep the API, lookup and data layers independent
+of catalog builds, history, maintenance, snapshots and source adapters.
 On Elixir 1.20 or later, `plumbline` is available in development and test.
 Run `mix plumbline` to assess the checkout.
 

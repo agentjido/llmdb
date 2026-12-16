@@ -4,7 +4,7 @@ defmodule LLMDB.CDBTest do
   alias LLMDB.CDB
 
   @moduletag :tmp_dir
-  @catalog Path.expand("../../priv/llm_db/catalog.cdb", __DIR__)
+  @catalog Application.app_dir(:llm_db, "priv/llm_db/catalog.cdb")
 
   test "file identity, missing files and directory errors have separate results", %{tmp_dir: dir} do
     path = Path.join(dir, "sample.cdb")

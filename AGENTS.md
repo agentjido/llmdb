@@ -26,7 +26,7 @@
 
 Keep the public declarations of `LLMDB`, `LLMDB.Model`, `LLMDB.Provider` and
 `LLMDB.Pricing` consistent with [the API tests](test/plumbline/). Preserve the
-[behavioral obligations](test/contracts/llmdb.obligations.md). Run
+[behavioral obligations](test/contracts/llmdb). Run
 `mix test test/plumbline test/contracts` and `mix plumbline.ci` on Elixir 1.20.
 If an API change is intentional, show the declaration diff to the maintainer
 for review before changing a contract or `plumbline.lock`.

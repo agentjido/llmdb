@@ -3,7 +3,7 @@ defmodule LLMDB.PackagedTest do
 
   alias LLMDB.Packaged
 
-  @local_cohere_dir Path.expand("../../priv/llm_db/local/cohere", __DIR__)
+  @local_cohere_dir Application.app_dir(:llm_db, "priv/llm_db/local/cohere")
   @local_cohere_rerank_model_ids "rerank-*.toml"
                                  |> then(&Path.join(@local_cohere_dir, &1))
                                  |> Path.wildcard()
@@ -14,7 +14,7 @@ defmodule LLMDB.PackagedTest do
                                    |> Map.fetch!("id")
                                  end)
                                  |> Enum.sort()
-  @local_nearai_dir Path.expand("../../priv/llm_db/local/nearai", __DIR__)
+  @local_nearai_dir Application.app_dir(:llm_db, "priv/llm_db/local/nearai")
   @local_nearai_chat_model_ids "*.toml"
                                |> then(&Path.join(@local_nearai_dir, &1))
                                |> Path.wildcard()
@@ -26,7 +26,7 @@ defmodule LLMDB.PackagedTest do
                                  |> Map.fetch!("id")
                                end)
                                |> Enum.sort()
-  @local_opencode_dir Path.expand("../../priv/llm_db/local/opencode", __DIR__)
+  @local_opencode_dir Application.app_dir(:llm_db, "priv/llm_db/local/opencode")
   @local_opencode_execution_model_ids "*.toml"
                                       |> then(&Path.join(@local_opencode_dir, &1))
                                       |> Path.wildcard()

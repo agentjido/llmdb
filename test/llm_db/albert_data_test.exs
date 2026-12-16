@@ -21,7 +21,7 @@ defmodule LLMDB.AlbertDataTest do
   )
 
   setup_all do
-    dir = Path.expand("../../priv/llm_db/local", __DIR__)
+    dir = Application.app_dir(:llm_db, "priv/llm_db/local")
 
     dir_reader = fn
       ^dir -> ["albert"]

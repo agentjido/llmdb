@@ -607,7 +607,7 @@ defmodule LLMDB.Model do
       [_single] ->
         nil
 
-      parts when length(parts) >= 2 ->
+      [_, _ | _] ->
         parts
         |> Enum.slice(0..-2//1)
         |> Enum.join("-")

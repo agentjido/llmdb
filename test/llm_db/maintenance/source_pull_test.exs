@@ -40,7 +40,7 @@ defmodule LLMDB.SourcePullTest do
       [{OpenAI, %{}}] ->
         [{OpenAI, {:ok, cache}}]
 
-      sources when length(sources) > 1 ->
+      [_, _ | _] ->
         [
           {OpenAI, {:ok, cache}},
           {XAI, :not_modified},

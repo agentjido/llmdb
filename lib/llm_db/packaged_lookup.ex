@@ -5,6 +5,8 @@ defmodule LLMDB.PackagedLookup do
   alias LLMDB.Generated.ProviderRegistry, as: Registry
   alias LLMDB.ReqLLMCompat.Catalog
 
+  @typep catalog_revision :: %{snapshot_id: String.t(), generated_at: String.t() | nil}
+
   @cache {__MODULE__, :catalog}
   @installed_cache {__MODULE__, :installed}
   @filename "priv/llm_db/catalog.cdb"
@@ -81,7 +83,7 @@ defmodule LLMDB.PackagedLookup do
 
   @doc "Materialize providers, bundled and installed models, and the base revision for a compatibility view."
   @spec compat_catalog() ::
-          {:ok, {[LLMDB.Provider.t()], [Model.t()], LLMDB.catalog_revision()}} | {:error, term()}
+          {:ok, {[LLMDB.Provider.t()], [Model.t()], catalog_revision()}} | {:error, term()}
   def compat_catalog do
     with_base(fn base ->
       db = Map.put(base, :installed, installed(base))
@@ -92,12 +94,12 @@ defmodule LLMDB.PackagedLookup do
   end
 
   @doc "Read the revision and generation time from the bundled index."
-  @spec revision() :: {:ok, LLMDB.catalog_revision()} | {:error, term()}
+  @spec revision() :: {:ok, catalog_revision()} | {:error, term()}
   def revision, do: with_base(&{:ok, %{snapshot_id: &1.revision, generated_at: &1.generated_at}})
 
   @doc "Read a canonical row from the selected catalog and optionally return its source revision."
   @spec exact_model(atom(), String.t(), keyword()) ::
-          {:ok, Model.t()} | {:ok, Model.t(), LLMDB.catalog_revision()} | {:error, term()}
+          {:ok, Model.t()} | {:ok, Model.t(), catalog_revision()} | {:error, term()}
   def exact_model(provider, id, opts) do
     read = if opts[:catalog] == :base, do: &with_base/1, else: &indexed/1
 

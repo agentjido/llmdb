@@ -311,6 +311,9 @@ defmodule LLMDB.Pricing do
 
   def target_matches?(_pattern, _id), do: false
 
+  # Legacy cost data falls back to the JSON key for nil or false atom values.
+  defp legacy_field(map, key), do: Map.get(map, key) || Map.get(map, Atom.to_string(key))
+
   defp field(map, key) when is_map(map), do: Map.get(map, key, Map.get(map, Atom.to_string(key)))
   defp field(_map, _key), do: nil
 
@@ -336,17 +339,17 @@ defmodule LLMDB.Pricing do
   end
 
   defp apply_cost_components_to_model(model) do
-    cost = Map.get(model, :cost) || Map.get(model, "cost")
+    cost = legacy_field(model, :cost)
 
     if is_map(cost) and map_size(cost) > 0 do
-      pricing = Map.get(model, :pricing) || Map.get(model, "pricing") || %{}
+      pricing = legacy_field(model, :pricing) || %{}
       existing_components = components_list(pricing)
 
       cost_components = cost_components(cost, pricing)
       merged_components = merge_list_by_id(cost_components, existing_components)
 
       currency =
-        Map.get(pricing, :currency) || Map.get(pricing, "currency") || "USD"
+        legacy_field(pricing, :currency) || "USD"
 
       updated_pricing =
         pricing
@@ -367,7 +370,7 @@ defmodule LLMDB.Pricing do
   end
 
   defp merge_mode(pricing) do
-    mode = Map.get(pricing, :merge) || Map.get(pricing, "merge")
+    mode = legacy_field(pricing, :merge)
 
     case mode do
       :replace -> "replace"
@@ -380,10 +383,8 @@ defmodule LLMDB.Pricing do
 
   defp merge_by_id(defaults, pricing) do
     currency =
-      Map.get(pricing, :currency) ||
-        Map.get(pricing, "currency") ||
-        Map.get(defaults, :currency) ||
-        Map.get(defaults, "currency")
+      legacy_field(pricing, :currency) ||
+        legacy_field(defaults, :currency)
 
     default_components = components_list(defaults)
     pricing_components = components_list(pricing)
@@ -395,14 +396,14 @@ defmodule LLMDB.Pricing do
   end
 
   defp components_list(pricing) when is_map(pricing) do
-    Map.get(pricing, :components) || Map.get(pricing, "components") || []
+    legacy_field(pricing, :components) || []
   end
 
   defp components_list(_pricing), do: []
 
   defp component_status(component, context) do
-    excludes_when = Map.get(component, :excludes_when) || Map.get(component, "excludes_when")
-    applies_when = Map.get(component, :applies_when) || Map.get(component, "applies_when")
+    excludes_when = legacy_field(component, :excludes_when)
+    applies_when = legacy_field(component, :applies_when)
 
     application = conditions_status(applies_when, context, :application)
     exclusion = conditions_status(excludes_when, context, :exclusion)
@@ -531,31 +532,30 @@ defmodule LLMDB.Pricing do
 
   defp cost_components(cost, pricing) do
     excluded =
-      Map.get(pricing, :excluded_cost_components) ||
-        Map.get(pricing, "excluded_cost_components") || []
+      legacy_field(pricing, :excluded_cost_components) || []
 
     Enum.reject(cost_components(cost), &(&1.id in excluded))
   end
 
   defp cost_components(cost) when is_map(cost) do
     []
-    |> maybe_add_token_component("token.input", Map.get(cost, :input) || Map.get(cost, "input"))
+    |> maybe_add_token_component("token.input", legacy_field(cost, :input))
     |> maybe_add_token_component(
       "token.output",
-      Map.get(cost, :output) || Map.get(cost, "output")
+      legacy_field(cost, :output)
     )
     |> maybe_add_token_component(
       "token.cache_read",
-      Map.get(cost, :cache_read) || Map.get(cost, "cache_read") ||
-        Map.get(cost, :cached_input) || Map.get(cost, "cached_input")
+      legacy_field(cost, :cache_read) ||
+        legacy_field(cost, :cached_input)
     )
     |> maybe_add_token_component(
       "token.cache_write",
-      Map.get(cost, :cache_write) || Map.get(cost, "cache_write")
+      legacy_field(cost, :cache_write)
     )
     |> maybe_add_token_component(
       "token.reasoning",
-      Map.get(cost, :reasoning) || Map.get(cost, "reasoning")
+      legacy_field(cost, :reasoning)
     )
   end
 
@@ -594,5 +594,5 @@ defmodule LLMDB.Pricing do
     merged ++ extras
   end
 
-  defp list_item_id(item), do: Map.get(item, :id) || Map.get(item, "id")
+  defp list_item_id(item), do: legacy_field(item, :id)
 end

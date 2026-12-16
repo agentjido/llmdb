@@ -36,7 +36,7 @@ defmodule LLMDB.InstalledModelsTest do
     %{offer_file: path, models_path: models_path, tmp_dir: tmp_dir}
   end
 
-  unless File.regular?(Path.expand("../../priv/llm_db/catalog.cdb", __DIR__)) do
+  unless File.regular?(Application.app_dir(:llm_db, "priv/llm_db/catalog.cdb")) do
     @tag skip: "Build the packaged index before compiling the catalog"
   end
 

@@ -96,12 +96,14 @@ defmodule LLMDB.Sources.Config do
     {:ok, result}
   end
 
+  defp source_field(row, key), do: row[key] || row[Atom.to_string(key)]
+
   defp convert_to_nested_format(providers, models) do
-    provider_map = Map.new(providers, fn p -> {to_string(p[:id] || p["id"]), p} end)
+    provider_map = Map.new(providers, fn p -> {to_string(source_field(p, :id)), p} end)
 
     models_by_provider =
       Enum.group_by(models, fn m ->
-        to_string(m[:provider] || m["provider"])
+        to_string(source_field(m, :provider))
       end)
 
     # Start with existing providers

@@ -193,8 +193,10 @@ defmodule LLMDB.ReqLLMCompat.Catalog do
   @doc "Open the packaged index and raise if its revision cannot be read."
   @spec ensure_loaded!() :: :ok
   def ensure_loaded! do
-    LLMDB.loaded_catalog_revision()
-    :ok
+    case LLMDB.PackagedLookup.revision() do
+      {:ok, _revision} -> :ok
+      {:error, reason} -> raise LLMDB.LoadError, reason: reason
+    end
   end
 
   @doc "Forget the stored compatibility view."

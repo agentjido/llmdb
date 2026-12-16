@@ -69,9 +69,6 @@ defmodule LLMDB.Spec do
     with {:ok, provider_atom} <- Normalize.normalize_provider_id(input),
          {:ok, _} <- verify_provider_exists(provider_atom) do
       {:ok, provider_atom}
-    else
-      {:error, :bad_provider} -> {:error, :bad_provider}
-      {:error, :unknown_provider} -> {:error, :unknown_provider}
     end
   end
 
