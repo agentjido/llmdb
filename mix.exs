@@ -123,7 +123,7 @@ defmodule LLMDB.MixProject do
       {:git_hooks, "~> 0.9", only: :dev, runtime: false},
       {:plumbline,
        github: "agentjido/plumbline",
-       ref: "8cd3bd85ca25a41716f78a056fbb6d11e5df4976",
+       ref: "35caaf85159a7eade1127f8dab1845f134b3eb21",
        only: if(Version.match?(System.version(), "~> 1.20"), do: [:dev, :test], else: []),
        runtime: false},
       {:dialyxir, "~> 1.4", only: [:dev, :test], runtime: false},
