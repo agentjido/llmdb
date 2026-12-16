@@ -86,12 +86,9 @@ defmodule LLMDB.PackagedLookup do
   def resolve_bare(id) do
     indexed(fn db ->
       direct =
-        Enum.flat_map(db.providers, fn provider ->
-          case lookup_model(db, provider, id, :alias) do
-            nil -> []
-            model -> [{provider, model.id, model}]
-          end
-        end)
+        for provider <- db.providers,
+            model = lookup_model(db, provider, id, :alias),
+            do: {provider, model.id, model}
 
       ModelResolver.resolve_bare(id, direct, elem(db.routing, 1), &routed_lookup(db, &1, &2, &3))
     end)
@@ -144,7 +141,7 @@ defmodule LLMDB.PackagedLookup do
         with {:ok, db} <- read_catalog(digest),
              true <- db.revision == Registry.revision() do
           [names, _, generated_at] = CDB.providers(db)
-          providers = Enum.map(by_id(names), fn {_, id} -> String.to_existing_atom(id) end)
+          providers = provider_ids(names)
 
           db =
             Map.merge(CDB.prepare(db), %{
@@ -164,6 +161,10 @@ defmodule LLMDB.PackagedLookup do
       db ->
         {:ok, db}
     end
+  end
+
+  defp provider_ids(names) do
+    Enum.map(by_id(names), fn {_, id} -> String.to_existing_atom(id) end)
   end
 
   catalog_path = Path.expand("../../" <> @filename, __DIR__)

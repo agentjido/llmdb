@@ -81,21 +81,21 @@ defmodule LLMDB.Query do
   """
   @spec select(keyword()) :: {:ok, {provider(), model_id()}} | {:error, :no_match}
   def select(opts \\ []) do
-    with_selection(opts, fn providers, models, filters, sort_by, sort_order ->
-      case sort_by do
-        nil ->
-          find_first_match(providers, models, filters)
+    with_selection(opts, &select_candidate/5)
+  end
 
-        _ ->
-          providers
-          |> find_all_matching_models(models, filters)
-          |> sort_candidates(sort_by, sort_order)
-          |> case do
-            [] -> {:error, :no_match}
-            [{provider, model} | _] -> {:ok, {provider, model.id}}
-          end
-      end
-    end)
+  defp select_candidate(providers, models, filters, nil, _order) do
+    find_first_match(providers, models, filters)
+  end
+
+  defp select_candidate(providers, models, filters, sort_by, order) do
+    providers
+    |> find_all_matching_models(models, filters)
+    |> sort_candidates(sort_by, order)
+    |> case do
+      [] -> {:error, :no_match}
+      [{provider, model} | _] -> {:ok, {provider, model.id}}
+    end
   end
 
   @doc """
@@ -259,16 +259,12 @@ defmodule LLMDB.Query do
   defp matches_architecture?(model, architecture), do: architecture_type(model) == architecture
 
   defp architecture_type(model) do
-    case metadata_value(Map.get(model, :extra), :llmfit) do
-      llmfit when is_map(llmfit) ->
-        case metadata_value(metadata_value(llmfit, :moe), :is_moe) do
-          true -> :moe
-          false -> :dense
-          _ -> if usable_architecture?(llmfit), do: :dense, else: :unknown
-        end
+    llmfit = llmfit_metadata(model)
 
-      _ ->
-        :unknown
+    case metadata_value(metadata_value(llmfit, :moe), :is_moe) do
+      true -> :moe
+      false -> :dense
+      _ -> if usable_architecture?(llmfit), do: :dense, else: :unknown
     end
   end
 
@@ -301,8 +297,7 @@ defmodule LLMDB.Query do
     |> Enum.sort_by(fn {{_provider, model}, index} ->
       case model_sort_value(model, sort_by) do
         value when is_number(value) ->
-          ordered_value = if sort_order == :asc, do: value, else: -value
-          {0, ordered_value, index}
+          {0, ordered_value(value, sort_order), index}
 
         _ ->
           {1, 0, index}
@@ -310,6 +305,9 @@ defmodule LLMDB.Query do
     end)
     |> Enum.map(&elem(&1, 0))
   end
+
+  defp ordered_value(value, :asc), do: value
+  defp ordered_value(value, :desc), do: -value
 
   defp model_sort_value(model, :total_parameters) do
     model |> llmfit_metadata() |> metadata_value(:parameters_raw)

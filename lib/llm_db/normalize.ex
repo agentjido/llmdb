@@ -67,11 +67,9 @@ defmodule LLMDB.Normalize do
   # Custom providers can be declared by trusted runtime configuration. Accept
   # their atoms only after another trusted code path has created them.
   defp existing_provider_atom(str) do
-    try do
-      {:ok, String.to_existing_atom(str)}
-    rescue
-      ArgumentError -> {:error, :unknown_provider}
-    end
+    {:ok, String.to_existing_atom(str)}
+  rescue
+    ArgumentError -> {:error, :unknown_provider}
   end
 
   defp valid_provider_string?(str) when is_binary(str) do

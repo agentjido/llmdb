@@ -51,16 +51,12 @@ defmodule LLMDB.ModelResolver do
         ) :: {:ok, resolution()} | {:error, :not_found | :ambiguous}
   def resolve_bare(model_id, direct, rules, lookup) do
     prefixed =
-      Enum.flat_map(rules, fn {provider_id, prefixes} ->
-        case strip_prefix(model_id, prefixes) do
-          {_base_id, nil} ->
-            []
-
-          {_base_id, _prefix} ->
-            provider_lookup = fn lookup_id, mode -> lookup.(provider_id, lookup_id, mode) end
-            [{provider_id, find_model(model_id, prefixes, provider_lookup)}]
-        end
-      end)
+      for {provider_id, prefixes} <- rules,
+          {_base_id, prefix} = strip_prefix(model_id, prefixes),
+          not is_nil(prefix) do
+        provider_lookup = &lookup.(provider_id, &1, &2)
+        {provider_id, find_model(model_id, prefixes, provider_lookup)}
+      end
 
     replaced_providers =
       prefixed
@@ -172,9 +168,7 @@ defmodule LLMDB.ModelResolver do
       acc = Map.put_new(acc, provider_id, [provider_id])
 
       if is_atom(alias_of) do
-        Map.update(acc, alias_of, [alias_of, provider_id], fn ids ->
-          Enum.uniq(ids ++ [provider_id])
-        end)
+        Map.update(acc, alias_of, [alias_of, provider_id], &Enum.uniq(&1 ++ [provider_id]))
       else
         acc
       end

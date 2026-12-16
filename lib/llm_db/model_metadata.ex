@@ -1,8 +1,8 @@
 defmodule LLMDB.ModelMetadata do
   @moduledoc false
 
-  alias LLMDB.{InstalledModels, Model, Spec}
   alias LLMDB.Generated.ProviderRegistry
+  alias LLMDB.{InstalledModels, Model, Spec}
 
   @origin "https://llmcatalog.dev/api/v1/models"
   @max_bytes 65_536

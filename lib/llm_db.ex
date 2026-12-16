@@ -320,7 +320,7 @@ defmodule LLMDB do
       )
   """
   @spec select(keyword()) :: {:ok, {provider(), model_id()}} | {:error, :no_match}
-  def select(), do: Query.select([])
+  def select, do: Query.select([])
   defdelegate select(opts), to: Query
 
   @doc """
@@ -352,7 +352,7 @@ defmodule LLMDB do
       )
   """
   @spec candidates(keyword()) :: [{provider(), model_id()}]
-  def candidates(), do: Query.candidates([])
+  def candidates, do: Query.candidates([])
   defdelegate candidates(opts), to: Query
 
   @doc """

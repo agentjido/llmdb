@@ -181,18 +181,17 @@ defmodule LLMDB.ModelJSON do
   defp maybe_normalize_json_modality(modalities, key) do
     case get_value(modalities, key) do
       list when is_list(list) ->
-        normalized =
-          Enum.map(list, fn item ->
-            case ValidModalities.fetch(item) do
-              {:ok, atom} -> atom
-              :error -> item
-            end
-          end)
-
-        put_value(modalities, key, normalized)
+        put_value(modalities, key, Enum.map(list, &normalize_modality/1))
 
       _other ->
         modalities
+    end
+  end
+
+  defp normalize_modality(item) do
+    case ValidModalities.fetch(item) do
+      {:ok, atom} -> atom
+      :error -> item
     end
   end
 

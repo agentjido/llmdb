@@ -263,19 +263,7 @@ defmodule LLMDB.Pricing do
         missing_context(unresolved, context)
 
       {active, []} ->
-        Enum.reduce_while(active, {:ok, 1.0, []}, fn component, {:ok, factor, ids} ->
-          id = name(field(component, :id))
-          multiplier = field(component, :multiplier)
-
-          if is_binary(id) and non_negative?(multiplier) and
-               component_role(component) == {:ok, :modifier} and
-               name(field(component, :charge_scope)) in [nil, "full_request"] and
-               id not in ids do
-            {:cont, {:ok, factor * multiplier, [id | ids]}}
-          else
-            {:halt, {:error, {:unsupported_rule, id}}}
-          end
-        end)
+        Enum.reduce_while(active, {:ok, 1.0, []}, &combine_modifier/2)
         |> case do
           {:ok, _factor, []} ->
             {:ok, rate}
@@ -286,6 +274,19 @@ defmodule LLMDB.Pricing do
           error ->
             error
         end
+    end
+  end
+
+  defp combine_modifier(component, {:ok, factor, ids}) do
+    id = name(field(component, :id))
+    multiplier = field(component, :multiplier)
+
+    if is_binary(id) and non_negative?(multiplier) and
+         component_role(component) == {:ok, :modifier} and
+         name(field(component, :charge_scope)) in [nil, "full_request"] and id not in ids do
+      {:cont, {:ok, factor * multiplier, [id | ids]}}
+    else
+      {:halt, {:error, {:unsupported_rule, id}}}
     end
   end
 
