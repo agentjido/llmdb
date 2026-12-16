@@ -232,12 +232,19 @@ defmodule Mix.Tasks.Compile.LlmDbCatalog do
       :crypto.hash(:sha256, Enum.map(files, &[&1, 0, :crypto.hash(:sha256, File.read!(&1))]))
 
     manifest = Path.join(Mix.Project.manifest_path(), "compile.llm_db_catalog")
+    # All Mix environments share the CDB in priv. Reuse it only when both
+    # its source fingerprint and its bytes match a successful build.
+    shared = "_build/llm_db/compile.llm_db_catalog"
     current = digest()
 
     if current && File.read(manifest) == {:ok, fingerprint <> current} do
       {:noop, []}
     else
-      build_catalog!()
+      unless current && File.read(shared) == {:ok, fingerprint <> current} do
+        build_catalog!()
+        File.mkdir_p!(Path.dirname(shared))
+        File.write!(shared, fingerprint <> digest())
+      end
 
       # A Git or path dependency builds the CDB from the compiled adapters.
       # Refresh its external resource before Mix writes the application.

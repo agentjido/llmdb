@@ -97,19 +97,26 @@ defmodule LLMDB.CatalogCommandsTest do
             assert_raise Mix.Error, ~r/out of date/, fn -> Build.run(["--check" | args]) end
             Build.run(["--install-source" | args])
             Build.run(["--check" | args])
+
+            # Mix compiles the runtime CDB separately from the JSON export.
+            assert_raise Mix.Error, ~r/catalog.cdb/, fn ->
+              Build.run(["--check", "--install-source" | args])
+            end
+
+            File.cp!(Path.join([dir, "build", "catalog.cdb"]), "priv/llm_db/catalog.cdb")
             Build.run(["--check", "--install-source" | args])
             Build.run(["--install-source", "--report", report | args])
             Build.run(["--verify" | args])
           end)
 
-        assert out =~ "Source snapshot already matches"
+        assert out =~ "Snapshot artifacts are up to date"
         assert out =~ "strict and semantically reproducible"
         assert read_json(report)["status"] == "verified"
         original = File.read!(Snapshot.source_packaged_path())
         Application.put_env(:llm_db, :sources, [{Source, %{id: "different"}}])
 
         capture_io(fn ->
-          assert_raise Mix.Error, ~r/mix llm_db.build --install-source/, fn ->
+          assert_raise Mix.Error, ~r/Snapshot artifacts are out of date/, fn ->
             Build.run(["--check", "--install-source" | args])
           end
         end)

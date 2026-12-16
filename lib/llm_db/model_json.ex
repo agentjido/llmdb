@@ -158,6 +158,8 @@ defmodule LLMDB.ModelJSON do
     normalize_model(model, normalized_provider)
   end
 
+  @doc "Normalize model keys and modalities using an already resolved provider ID."
+  @spec normalize_model(map(), atom() | String.t()) :: map()
   def normalize_model(model, provider) do
     model
     |> normalize_json_modalities()

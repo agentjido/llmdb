@@ -112,7 +112,11 @@ jobs:
       - name: Check the quality level and public API
         run: |
           test -s plumbline.lock
+          mix compile
+          # Switching from dev to test must keep the catalog used for the report.
+          sha256sum priv/llm_db/catalog.cdb > "$RUNNER_TEMP/llmdb-catalog.sha256"
           mix plumbline.ci
+          sha256sum --check "$RUNNER_TEMP/llmdb-catalog.sha256"
 
   lint:
     name: Lint

@@ -174,7 +174,7 @@ defmodule LLMDB.PackagedLookup do
         with {:ok, db} <- read_catalog(digest),
              true <- db.revision == Registry.revision() do
           [names, _, generated_at] = CDB.providers(db)
-          providers = Enum.map(by_id(names), fn {_, id} -> String.to_existing_atom(id) end)
+          providers = provider_ids(names)
 
           db =
             Map.merge(CDB.prepare(db), %{
@@ -194,6 +194,10 @@ defmodule LLMDB.PackagedLookup do
       db ->
         {:ok, db}
     end
+  end
+
+  defp provider_ids(names) do
+    Enum.map(by_id(names), fn {_, id} -> String.to_existing_atom(id) end)
   end
 
   catalog_path = Path.expand("../../" <> @filename, __DIR__)

@@ -12,7 +12,6 @@ defmodule LLMDB.CDBTest do
     assert {:error, :enoent} = CDB.with_open(path, & &1.revision)
     <<_first::little-32, rest::binary>> = File.read!(@catalog)
     invalid = <<0::little-32, rest::binary>>
-    File.write!(path, invalid)
     assert {:error, :catalog_checksum} = CDB.verify(invalid, <<0::256>>)
 
     assert {:error, {:invalid_cdb, :directory}} =

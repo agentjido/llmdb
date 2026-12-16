@@ -196,6 +196,7 @@ defmodule LLMDB.Merge do
   end
 
   @doc false
+  @spec exclude_models([map()], map()) :: [map()]
   def exclude_models(models, excludes) do
     compiled_excludes = compile_excludes(excludes)
 
