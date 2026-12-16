@@ -5,11 +5,11 @@ defmodule LLMDB.Test.GitHistoryFixture do
   @manifest_path "priv/llm_db/manifest.json"
   @git_environment ~w(GIT_ALTERNATE_OBJECT_DIRECTORIES GIT_CONFIG GIT_CONFIG_PARAMETERS GIT_CONFIG_COUNT GIT_OBJECT_DIRECTORY GIT_DIR GIT_WORK_TREE GIT_IMPLICIT_WORK_TREE GIT_GRAFT_FILE GIT_INDEX_FILE GIT_NO_REPLACE_OBJECTS GIT_REPLACE_REF_BASE GIT_PREFIX GIT_SHALLOW_FILE GIT_COMMON_DIR)
 
-  def create! do
+  def create!(opts \\ []) do
     repo =
       Path.join(
         System.tmp_dir!(),
-        "llm_db_git_history_#{System.unique_integer([:positive])}"
+        "llm_db_git_history_#{System.pid()}_#{System.unique_integer([:positive])}"
       )
 
     File.rm_rf!(repo)
@@ -20,6 +20,15 @@ defmodule LLMDB.Test.GitHistoryFixture do
     git!(repo, ["config", "user.email", "llm_db@example.test"])
     git!(repo, ["config", "commit.gpgSign", "false"])
     git!(repo, ["remote", "add", "origin", "https://example.test/llm_db.git"])
+
+    if snapshot = opts[:snapshot] do
+      policy = "priv/llm_db/local/deprecated-families.toml"
+      path = "priv/llm_db/snapshot.json"
+      File.mkdir_p!(Path.join(repo, Path.dirname(policy)))
+      File.write!(Path.join(repo, policy), "[families]\n")
+      LLMDB.Snapshot.write!(Path.join(repo, path), snapshot)
+      git!(repo, ["add", policy, path])
+    end
 
     commits = [
       commit!(repo, "2026-01-01T00:00:00Z", "add initial catalog", initial_provider()),

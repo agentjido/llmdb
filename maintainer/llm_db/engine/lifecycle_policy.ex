@@ -1,6 +1,8 @@
 defmodule LLMDB.Engine.LifecyclePolicy do
   @moduledoc false
 
+  @doc "Read the set of deprecated provider and model pairs, or an empty set when no path is given."
+  @spec read(Path.t() | nil) :: {:ok, MapSet.t({String.t(), String.t()})} | {:error, term()}
   def read(nil), do: {:ok, MapSet.new()}
 
   def read(path) do
@@ -12,6 +14,8 @@ defmodule LLMDB.Engine.LifecyclePolicy do
     end
   end
 
+  @doc "Mark listed offers as deprecated and retain the state of retired models."
+  @spec apply([map()], MapSet.t({String.t(), String.t()})) :: [map()]
   def apply(models, offers) do
     Enum.map(models, fn model ->
       key = {Atom.to_string(model.provider), model.id}

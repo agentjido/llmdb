@@ -302,7 +302,7 @@ if Version.match?(System.version(), "~> 1.20") do
       @spec new_inline(map()) :: {:ok, t()} | {:error, term()}
       @function retired?: 1
       @spec retired?(t(), DateTime.t()) :: boolean()
-      @function schema: 0
+      @spec schema() :: Zoi.schema()
       @spec spec(t()) :: String.t()
       @spec spec(t(), atom() | nil) :: String.t()
     end

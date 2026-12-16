@@ -2,7 +2,8 @@ defmodule LLMDB.OpenAIDeprecationsTest do
   use ExUnit.Case, async: false
 
   alias LLMDB.Build.Normalize
-  alias LLMDB.{Model, Provider}
+  alias LLMDB.Model
+  alias LLMDB.Provider
   alias LLMDB.Sources.Local
   alias LLMDB.Test.Index, as: Store
 

@@ -55,28 +55,30 @@ defmodule Mix.Tasks.LlmDb.Model.Install do
   def run(_args), do: Mix.raise("Usage: mix llm_db.model.install provider:model")
 
   defp check_base(key, path) do
-    PackagedLookup.with_base_offers(&check_base(key, path, &1, &2))
+    PackagedLookup.with_base_offers(fn providers, bundled? ->
+      with {:ok, _models, installed} <-
+             InstalledModels.load_directory(Path.dirname(path), providers, bundled?) do
+        validate_offer(key, path, providers, bundled?, installed)
+      end
+    end)
   end
 
-  defp check_base({provider, _id} = key, path, providers, bundled?) do
-    with {:ok, _models, installed} <-
-           InstalledModels.load_directory(Path.dirname(path), providers, bundled?) do
-      cond do
-        bundled?.(key) ->
-          {:error, :already_bundled}
+  defp validate_offer({provider, _id} = key, path, providers, bundled?, installed) do
+    cond do
+      bundled?.(key) ->
+        {:error, :already_bundled}
 
-        provider not in providers ->
-          {:error, {:unsupported_offer_provider, provider}}
+      provider not in providers ->
+        {:error, {:unsupported_offer_provider, provider}}
 
-        Map.has_key?(installed, key) ->
-          {:error, {:offer_already_installed, key}}
+      Map.has_key?(installed, key) ->
+        {:error, {:offer_already_installed, key}}
 
-        File.exists?(path) ->
-          {:error, {path, :already_installed}}
+      File.exists?(path) ->
+        {:error, {path, :already_installed}}
 
-        true ->
-          :ok
-      end
+      true ->
+        :ok
     end
   end
 

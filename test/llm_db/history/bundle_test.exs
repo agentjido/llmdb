@@ -1,7 +1,8 @@
 defmodule LLMDB.History.BundleTest do
   use ExUnit.Case, async: true
 
-  alias LLMDB.History.{Bundle, Reader}
+  alias LLMDB.History.Bundle
+  alias LLMDB.History.Reader
   alias LLMDB.Maintenance.History.BundleWriter
   alias LLMDB.Snapshot
 

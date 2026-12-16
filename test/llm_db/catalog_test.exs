@@ -1,7 +1,10 @@
 defmodule LLMDB.CatalogTest do
   use ExUnit.Case, async: false
 
-  alias LLMDB.{Catalog, Model, Provider, Spec}
+  alias LLMDB.Catalog
+  alias LLMDB.Model
+  alias LLMDB.Provider
+  alias LLMDB.Spec
   alias LLMDB.Test.Index
 
   setup do

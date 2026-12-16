@@ -4,6 +4,8 @@ defmodule LLMDB.Snapshot.SQLite.History do
   alias LLMDB.History.{Diff, Reader}
   alias LLMDB.Snapshot
 
+  @doc "Verify the history head against the supplied snapshot and associate events with their revisions."
+  @spec read(Path.t(), map()) :: {:ok, map()} | {:error, term()}
   def read(directory, snapshot) do
     snapshot_id = snapshot["snapshot_id"]
 

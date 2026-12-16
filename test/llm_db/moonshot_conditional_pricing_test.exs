@@ -2,7 +2,9 @@ defmodule LLMDB.MoonshotConditionalPricingTest do
   use ExUnit.Case, async: true
 
   alias LLMDB.Build.Normalize
-  alias LLMDB.{Loader, Model, Pricing}
+  alias LLMDB.Loader
+  alias LLMDB.Model
+  alias LLMDB.Pricing
   alias LLMDB.Sources.Local
 
   setup_all do

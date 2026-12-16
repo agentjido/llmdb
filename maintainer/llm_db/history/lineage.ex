@@ -4,6 +4,7 @@ defmodule LLMDB.History.Lineage do
   @lineage_inference_threshold 30
   @lineage_overrides_file "lineage_overrides.json"
 
+  @doc "Read explicit model lineage overrides from the history output directory."
   @spec load_overrides(Path.t()) :: {:ok, map()} | {:error, String.t()}
   def load_overrides(output_dir) do
     path = Path.join(output_dir, @lineage_overrides_file)
@@ -38,6 +39,7 @@ defmodule LLMDB.History.Lineage do
     end)
   end
 
+  @doc "Assign initial lineage keys to the first set of model rows."
   @spec initialize(map(), map()) :: map()
   def initialize(models, lineage_overrides) when is_map(models) and is_map(lineage_overrides) do
     models
@@ -49,6 +51,7 @@ defmodule LLMDB.History.Lineage do
     end)
   end
 
+  @doc "Carry model identities across revisions, including renames and explicit overrides."
   @spec resolve(map(), map(), map(), map()) :: map()
   def resolve(previous_models, current_models, previous_lineage_by_key, lineage_overrides)
       when is_map(previous_models) and is_map(current_models) and
@@ -135,6 +138,7 @@ defmodule LLMDB.History.Lineage do
     end)
   end
 
+  @doc "Attach the previous or current lineage key to each change event."
   @spec attach([map()], map(), map()) :: [map()]
   def attach(events, previous_lineage_by_key, current_lineage_by_key)
       when is_list(events) and is_map(previous_lineage_by_key) and

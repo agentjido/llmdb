@@ -284,6 +284,7 @@ defmodule LLMDB.Model do
   defstruct Zoi.Struct.struct_fields(@schema)
 
   @doc "Returns the Zoi schema for Model"
+  @spec schema() :: Zoi.schema()
   def schema, do: @schema
 
   @doc """
@@ -606,7 +607,7 @@ defmodule LLMDB.Model do
       [_single] ->
         nil
 
-      parts when length(parts) >= 2 ->
+      [_, _ | _] ->
         parts
         |> Enum.slice(0..-2//1)
         |> Enum.join("-")

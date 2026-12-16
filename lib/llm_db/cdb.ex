@@ -4,12 +4,15 @@ defmodule LLMDB.CDB do
   import Bitwise
 
   @version 8
+  @doc "Return the supported catalog format version."
+  @spec version() :: pos_integer()
   def version, do: @version
 
   @header_size 2048
   @metadata_size 106
   @record_window 256
 
+  @doc "Run a reader on the catalog file and return any directory or record error."
   @spec with_open(Path.t(), (map() -> result)) ::
           {:ok, result} | {:error, term()}
         when result: term()
@@ -22,6 +25,8 @@ defmodule LLMDB.CDB do
     {__MODULE__, reason} -> {:error, {:invalid_cdb, reason}}
   end
 
+  @doc "Verify the catalog bytes against the expected SHA-256 digest before opening the index."
+  @spec verify(binary(), binary() | nil) :: {:ok, map()} | {:error, term()}
   def verify(_input, nil), do: {:error, :missing_catalog_checksum}
 
   def verify(input, digest) do
@@ -66,12 +71,15 @@ defmodule LLMDB.CDB do
 
   defp valid_tables?(_, _, _), do: false
 
+  @doc "Encode the record kind and provider as a lookup key."
   @spec key(binary(), binary()) :: binary()
   def key(kind, provider), do: <<kind::binary, 0, provider::binary>>
 
+  @doc "Encode the record kind, provider and exact model ID as a lookup key."
   @spec key(binary(), binary(), binary()) :: binary()
   def key(kind, provider, id), do: <<kind::binary, 0, provider::binary, 0, id::binary>>
 
+  @doc "Return the raw record bytes or nil for a missing key."
   @spec get(map(), binary()) :: binary() | nil
   def get(db, key) do
     hash = hash(key, 5381)
@@ -83,6 +91,8 @@ defmodule LLMDB.CDB do
     end
   end
 
+  @doc "Read current and historical provider names and the catalog generation time."
+  @spec providers(map()) :: list()
   def providers(db) do
     case decode(get(db, "providers")) do
       [names, previous, _time] = data when is_list(names) and is_list(previous) -> data
@@ -90,6 +100,8 @@ defmodule LLMDB.CDB do
     end
   end
 
+  @doc "Load the routing tables and the compression dictionary for indexed reads."
+  @spec prepare(map()) :: map()
   def prepare(db) do
     {aliases, prefixes} =
       case decode(get(db, "routing")) do
@@ -104,6 +116,8 @@ defmodule LLMDB.CDB do
     Map.merge(db, %{deflate: get(db, "deflate-dict"), routing: {lookup, rules}})
   end
 
+  @doc "Decode one MessagePack record, or return nil on a miss."
+  @spec value(map(), binary()) :: term()
   def value(db, key) do
     case get(db, key) do
       nil -> nil

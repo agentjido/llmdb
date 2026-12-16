@@ -110,6 +110,7 @@ defmodule LLMDB.Sources.OpenAI do
   }
   ```
   """
+  @spec transform(map()) :: LLMDB.Source.data()
   def transform(content) when is_map(content) do
     models_list =
       content

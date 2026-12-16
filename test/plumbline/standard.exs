@@ -1,7 +1,7 @@
 [
   # Runtime API
   %Plumbline.Standard.Requirement{
-    id: "llmdb.lookup.I1",
+    id: "llmdb.lookup.I2",
     boundary: "LLMDB.model/3",
     must: "Exact lookup returns the row whose provider and canonical ID match the input.",
     cases: %{
@@ -12,7 +12,7 @@
     }
   },
   %Plumbline.Standard.Requirement{
-    id: "llmdb.revision.I1",
+    id: "llmdb.revision.I2",
     boundary: "LLMDB.model/3",
     must: "Return the source revision of the matching bundled row when requested.",
     cases: %{
@@ -23,7 +23,7 @@
     }
   },
   %Plumbline.Standard.Requirement{
-    id: "llmdb.selection.I1",
+    id: "llmdb.selection.I2",
     boundary: "LLMDB.select/1",
     must:
       "Select the first visible candidate that meets the query, or return {:error, :no_match}.",

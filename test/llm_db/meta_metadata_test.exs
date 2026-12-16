@@ -4,7 +4,9 @@ defmodule LLMDB.MetaMetadataTest do
   alias LLMDB.Build.Normalize
   alias LLMDB.ExecutionContract
   alias LLMDB.Maintenance.Pricing, as: PricingValidation
-  alias LLMDB.{Model, Pricing, Provider}
+  alias LLMDB.Model
+  alias LLMDB.Pricing
+  alias LLMDB.Provider
   alias LLMDB.Sources.Local
 
   test "the packaged catalog resolves Meta Muse Wonder" do

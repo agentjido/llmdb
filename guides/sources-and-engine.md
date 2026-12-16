@@ -5,7 +5,7 @@ environment. The checkout provides `LLMDB.Engine`, `LLMDB.Source`, and
 `LLMDB.Snapshot.Builder`.
 
 `LLMDB.Engine` loads the selected sources. By default, it uses
-`LLMDB.Source.configured/0`. It validates and merges the source layers,
+the sources in the `:llm_db` application configuration. It validates and merges the source layers,
 then enriches the provider and model records. The compiler applies pricing
 defaults and writes MessagePack records directly to the CDB. The JSON export
 keeps the original prices. Consumers query the CDB through `LLMDB`.

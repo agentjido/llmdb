@@ -146,6 +146,8 @@ defmodule LLMDB.ModelJSON do
                           :extra
                         ])
 
+  @doc "Normalize a decoded model's provider, modalities and recognized keys."
+  @spec normalize_json_model(map()) :: map()
   def normalize_json_model(%{"provider" => provider} = model) when is_binary(provider) do
     normalized_provider =
       case ProviderRegistry.fetch_snapshot(provider) do
@@ -156,6 +158,8 @@ defmodule LLMDB.ModelJSON do
     normalize_model(model, normalized_provider)
   end
 
+  @doc "Normalize model keys and modalities using an already resolved provider ID."
+  @spec normalize_model(map(), atom() | String.t()) :: map()
   def normalize_model(model, provider) do
     model
     |> normalize_json_modalities()
@@ -209,6 +213,8 @@ defmodule LLMDB.ModelJSON do
     end
   end
 
+  @doc "Convert only recognized JSON field names to atoms and preserve unknown keys."
+  @spec atomize_known_keys(term()) :: term()
   def atomize_known_keys(%_{} = struct), do: struct
 
   def atomize_known_keys(map) when is_map(map) do

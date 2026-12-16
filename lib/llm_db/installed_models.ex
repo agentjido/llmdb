@@ -9,20 +9,32 @@ defmodule LLMDB.InstalledModels do
              limits cost pricing modalities capabilities tags deprecated retired lifecycle
              catalog_only aliases execution)
 
+  @doc "Return the relative directory for installed offer definitions."
+  @spec directory() :: Path.t()
   def directory, do: @directory
 
+  @doc "Return the application that owns installed offers, if configured."
+  @spec configured_app() :: atom() | nil
   def configured_app, do: Application.get_env(:llm_db, :installed_models)
 
+  @doc "Read the application's offers and their revisions after checking for conflicts with bundled rows."
+  @spec load_indexed(atom(), [atom()], ({atom(), String.t()} -> boolean())) ::
+          {:ok, [Model.t()], %{{atom(), String.t()} => String.t()}} | {:error, term()}
   def load_indexed(app, provider_ids, bundled?) do
     with {:ok, directory} <- application_directory(app),
          do: load_directory(directory, provider_ids, bundled?)
   end
 
+  @doc "Validate each JSON file in order and reject duplicate or unsupported offers."
+  @spec load_directory(Path.t(), [atom()], ({atom(), String.t()} -> boolean())) ::
+          {:ok, [Model.t()], %{{atom(), String.t()} => String.t()}} | {:error, term()}
   def load_directory(directory, provider_ids, bundled?) do
     with {:ok, files} <- definition_files(directory),
          do: read_files(files, MapSet.new(provider_ids), bundled?)
   end
 
+  @doc "Validate a model definition and return its model and source snapshot ID."
+  @spec decode(binary()) :: {:ok, Model.t(), String.t()} | {:error, term()}
   def decode(content) do
     with {:ok,
           %{
@@ -43,11 +55,15 @@ defmodule LLMDB.InstalledModels do
     end
   end
 
+  @doc "Build a filename from the provider and a digest of the exact model ID."
+  @spec path(Path.t(), atom(), String.t()) :: Path.t()
   def path(directory, provider, id) do
     digest = :sha256 |> :crypto.hash(id) |> Base.encode16(case: :lower)
     Path.join(directory, "#{provider}-#{digest}.json")
   end
 
+  @doc "Return the provider and canonical model ID used to detect duplicate offers."
+  @spec identity(Model.t()) :: {atom(), String.t()}
   def identity(%{provider: provider, id: id}), do: {provider, id}
 
   defp application_directory(app) when is_atom(app) do
@@ -105,6 +121,8 @@ defmodule LLMDB.InstalledModels do
     end
   end
 
+  @doc "Describe the invalid file and how to resolve an installation conflict."
+  @spec error_message(Path.t(), term()) :: String.t()
   def error_message(path, {:bundled_offer, {provider, id}}) do
     source = Path.join(@directory, Path.basename(path))
 

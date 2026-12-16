@@ -7,6 +7,7 @@ defmodule LLMDB.Maintenance.ReleasePublisher do
   @generation_publish_attempts 2
   @retained_generations 2
 
+  @doc "Publish the snapshot index and latest entry as one release generation."
   @spec publish_snapshot_index([String.t()], keyword() | map()) ::
           {:ok, String.t()} | {:error, term()}
   def publish_snapshot_index(asset_paths, overrides) when is_list(asset_paths) do
@@ -30,6 +31,7 @@ defmodule LLMDB.Maintenance.ReleasePublisher do
     end
   end
 
+  @doc "Ensure the tagged release contains the snapshot and its matching metadata."
   @spec ensure_snapshot_release(String.t(), String.t(), String.t(), keyword() | map()) ::
           {:ok, String.t()} | {:error, term()}
   def ensure_snapshot_release(snapshot_path, meta_path, snapshot_id, overrides) do
@@ -53,6 +55,7 @@ defmodule LLMDB.Maintenance.ReleasePublisher do
     end
   end
 
+  @doc "Publish the archive and metadata for the specified history revision."
   @spec publish_history_release([String.t()], String.t(), keyword() | map()) ::
           {:ok, String.t()} | {:error, term()}
   def publish_history_release(asset_paths, snapshot_id, overrides)

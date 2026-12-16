@@ -121,9 +121,8 @@ Important current behavior:
 - Sparse overlay validation also preserves only schema-known keys.
 - Therefore, the schema must be expanded before any source transform or local
   TOML starts emitting new canonical fields, or the data can be silently lost.
-- Runtime pricing enrichment runs in `LLMDB.Loader` after packaged/custom models
-  are validated, so new pricing fields must validate before
-  `LLMDB.Pricing.apply_cost_components/1` sees them.
+- Validate new pricing fields before the catalog build or the custom
+  overlay converts legacy costs to pricing components.
 
 ## Goals
 
@@ -643,8 +642,8 @@ incompatible fields. Untyped legacy components must continue to parse.
 ### 8. Runtime Load
 
 - `LLMDB.Loader` should deserialize old and new shapes.
-- `LLMDB.Pricing.apply_cost_components/1` should remain idempotent and avoid
-  overwriting explicit conditional components.
+- Applying offer pricing twice should produce the same result as applying
+  it once. Preserve explicit conditional components.
 - Consumers should be able to ignore `applies_when` and still read base rates.
 - Custom provider overlays must accept the new shape only after schema support is
   in place; otherwise `validate_model_overlay/1` can strip the new fields before
@@ -708,8 +707,8 @@ Implementation PRs should add coverage at these layers:
 - `LLMDB.Validate.validate_model_overlay/1` preserves new sparse overlay fields.
 - `LLMDB.Sources.Anthropic.transform/1` maps direct API capabilities without
   dropping raw provider capability data.
-- `LLMDB.Pricing.apply_cost_components/1` keeps legacy generated components and
-  preserves explicit conditional/derived components.
+- Offer pricing retains generated legacy components and preserves explicit
+  conditional and derived components.
 - Snapshot load accepts old snapshots and new snapshots.
 - Runtime custom providers can define new pricing/capability fields.
 - Pricing helper selection handles:

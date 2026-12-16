@@ -3,6 +3,8 @@ defmodule LLMDB.Enrich.Flex do
 
   @path [:experimental, "modes", "flex"]
 
+  @doc "Apply the provider's flex mode defaults to matching models without replacing explicit settings."
+  @spec enrich_models([map()], [map()]) :: [map()]
   def enrich_models(providers, models) do
     policies =
       for %{id: id, extra: %{experimental: %{"modes" => %{"flex" => %{"models" => _} = policy}}}} <-

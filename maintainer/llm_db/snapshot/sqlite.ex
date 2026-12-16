@@ -18,6 +18,18 @@ defmodule LLMDB.Snapshot.SQLite do
   ]
 
   @doc false
+  @spec build(Path.t(), Path.t(), Path.t()) ::
+          {:ok,
+           %{
+             path: Path.t(),
+             snapshot_id: String.t(),
+             history_id: String.t(),
+             counts: map(),
+             schema_version: pos_integer(),
+             sha256: String.t(),
+             bytes: non_neg_integer()
+           }}
+          | {:error, term()}
   def build(snapshot_path, history_dir, output_path) do
     snapshot_path = Path.expand(snapshot_path)
     output_path = Path.expand(output_path)

@@ -2,7 +2,8 @@ defmodule LLMDB.Enrich.RuntimeContractTest do
   use ExUnit.Case, async: true
 
   alias LLMDB.Enrich.RuntimeContract
-  alias LLMDB.{Model, Provider}
+  alias LLMDB.Model
+  alias LLMDB.Provider
   alias LLMDB.Sources.Local
 
   describe "enrich_provider/1" do

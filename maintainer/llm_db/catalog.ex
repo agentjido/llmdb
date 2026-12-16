@@ -8,11 +8,13 @@ defmodule LLMDB.Catalog do
   @provider_aliases %{google_vertex_anthropic: :google_vertex}
 
   @doc false
+  @spec provider_alias_of(atom(), atom() | String.t() | nil) :: atom() | String.t() | nil
   def provider_alias_of(provider, default), do: Map.get(@provider_aliases, provider, default)
 
   @typedoc false
   @type t :: map()
 
+  @doc "Build provider, model and alias indexes while retaining the unfiltered rows."
   @spec build(list(), list(), list(), keyword()) :: t()
   def build(providers, filtered_models, base_models, opts)
       when is_list(providers) and is_list(filtered_models) and is_list(base_models) and
@@ -39,11 +41,13 @@ defmodule LLMDB.Catalog do
     |> put_resolution_indexes(filtered_models)
   end
 
+  @doc "Create an empty catalog with the supplied filters and metadata."
   @spec empty(keyword()) :: t()
   def empty(opts) when is_list(opts) do
     build([], [], [], opts)
   end
 
+  @doc "Rebuild lookup indexes for the visible rows and keep the original base models."
   @spec with_runtime_view(t(), list(), map()) :: t()
   def with_runtime_view(catalog, filtered_models, filters)
       when is_map(catalog) and is_list(filtered_models) and is_map(filters) do
@@ -60,9 +64,11 @@ defmodule LLMDB.Catalog do
   # Persistent storage belongs to the catalog boundary. Store remains a
   # compatibility facade, while Spec and Query can depend on Catalog directly
   # without forming Model -> Spec -> Store -> Model.
+  @doc "Return the stored snapshot, options and epoch, or nil before the first load."
   @spec get() :: map() | nil
   def get, do: :persistent_term.get(@store_key, nil)
 
+  @doc "Return the current snapshot without starting a load."
   @spec snapshot() :: t() | nil
   def snapshot do
     case get() do
@@ -71,6 +77,7 @@ defmodule LLMDB.Catalog do
     end
   end
 
+  @doc "Return the version of the stored view, or zero before the first load."
   @spec epoch() :: non_neg_integer()
   def epoch do
     case get() do
@@ -79,6 +86,7 @@ defmodule LLMDB.Catalog do
     end
   end
 
+  @doc "Return the options used to store the current catalog."
   @spec last_opts() :: keyword()
   def last_opts do
     case get() do
@@ -87,6 +95,7 @@ defmodule LLMDB.Catalog do
     end
   end
 
+  @doc "Publish a catalog and its options under a new epoch."
   @spec put!(t(), keyword()) :: :ok
   def put!(catalog, opts) when is_map(catalog) and is_list(opts) do
     epoch = :erlang.unique_integer([:monotonic, :positive])
@@ -94,6 +103,7 @@ defmodule LLMDB.Catalog do
     :ok
   end
 
+  @doc "Discard the stored view and the cached package index."
   @spec clear!() :: :ok
   def clear! do
     :persistent_term.erase(@store_key)
@@ -101,9 +111,11 @@ defmodule LLMDB.Catalog do
     :ok
   end
 
+  @doc "Serialize a catalog update on the local node and return its result."
   @spec load((-> result)) :: result when result: term()
   def load(fun) when is_function(fun, 0), do: with_load_lock(fun)
 
+  @doc "Load the configured catalog once unless automatic loading is disabled."
   @spec ensure_loaded() :: :ok | {:error, term()}
   def ensure_loaded do
     cond do
@@ -124,6 +136,7 @@ defmodule LLMDB.Catalog do
     end
   end
 
+  @doc "Ensure the catalog can load or raise a catalog load error."
   @spec ensure_loaded!() :: :ok
   def ensure_loaded! do
     case ensure_loaded() do
@@ -132,6 +145,7 @@ defmodule LLMDB.Catalog do
     end
   end
 
+  @doc "Read the current snapshot and attempt a lazy load when it is absent."
   @spec read_snapshot!() :: t() | nil
   def read_snapshot! do
     case snapshot() do
@@ -144,10 +158,12 @@ defmodule LLMDB.Catalog do
     end
   end
 
+  @doc "List the providers in a snapshot, or return an empty list for a missing catalog."
   @spec providers(t() | nil) :: list()
   def providers(%{providers: providers}) when is_list(providers), do: providers
   def providers(_catalog), do: []
 
+  @doc "Look up a provider row by ID in a given snapshot."
   @spec provider(t() | nil, atom()) :: {:ok, map()} | {:error, :not_found}
   def provider(%{providers_by_id: providers}, provider_id)
       when is_map(providers) and is_atom(provider_id) do
@@ -159,12 +175,14 @@ defmodule LLMDB.Catalog do
 
   def provider(_catalog, _provider_id), do: {:error, :not_found}
 
+  @doc "Look up a provider row by ID in the active catalog."
   @spec provider(atom()) :: {:ok, map()} | {:error, :not_found}
   def provider(provider_id) do
     ensure_loaded!()
     provider(snapshot(), provider_id)
   end
 
+  @doc "Return the active provider as a validated provider struct."
   @spec provider_struct(atom()) :: {:ok, Provider.t()} | {:error, :not_found}
   def provider_struct(provider_id) when is_atom(provider_id) do
     case provider(provider_id) do
@@ -174,6 +192,7 @@ defmodule LLMDB.Catalog do
     end
   end
 
+  @doc "Convert the providers in a snapshot to provider structs."
   @spec provider_structs(t() | nil) :: [Provider.t()]
   def provider_structs(catalog) do
     providers(catalog)
@@ -183,9 +202,11 @@ defmodule LLMDB.Catalog do
     end)
   end
 
+  @doc "List provider structs for the active catalog."
   @spec provider_structs() :: [Provider.t()]
   def provider_structs, do: provider_structs(read_snapshot!())
 
+  @doc "Convert a provider's visible model rows to structs in a given snapshot."
   @spec model_structs(t() | nil, atom()) :: [Model.t()]
   def model_structs(catalog, provider_id) do
     models(catalog, provider_id)
@@ -195,10 +216,12 @@ defmodule LLMDB.Catalog do
     end)
   end
 
+  @doc "List model structs for a provider in the active catalog."
   @spec model_structs(atom()) :: [Model.t()]
   def model_structs(provider_id) when is_atom(provider_id),
     do: model_structs(read_snapshot!(), provider_id)
 
+  @doc "Resolve an ID or alias to a model struct in a given snapshot."
   @spec model_struct(t() | nil, atom(), String.t()) :: {:ok, Model.t()} | {:error, term()}
   def model_struct(catalog, provider_id, model_id) do
     case model(catalog, provider_id, model_id) do
@@ -208,10 +231,12 @@ defmodule LLMDB.Catalog do
     end
   end
 
+  @doc "Resolve an ID or alias to a model struct in the active catalog."
   @spec model_struct(atom(), String.t()) :: {:ok, Model.t()} | {:error, term()}
   def model_struct(provider_id, model_id) when is_atom(provider_id) and is_binary(model_id),
     do: model_struct(read_snapshot!(), provider_id, model_id)
 
+  @doc "Check whether a snapshot contains the provider ID."
   @spec provider_exists?(t() | nil, atom()) :: boolean()
   def provider_exists?(%{providers_by_id: providers}, provider_id)
       when is_map(providers) and is_atom(provider_id) do
@@ -220,12 +245,14 @@ defmodule LLMDB.Catalog do
 
   def provider_exists?(_catalog, _provider_id), do: false
 
+  @doc "Check whether the active catalog contains the provider ID."
   @spec provider_exists?(atom()) :: boolean()
   def provider_exists?(provider_id) do
     ensure_loaded!()
     provider_exists?(snapshot(), provider_id)
   end
 
+  @doc "Return the visible model rows for a provider in a snapshot."
   @spec models(t() | nil, atom()) :: list()
   def models(catalog, provider_id) when is_map(catalog) and is_atom(provider_id) do
     models = Map.get(catalog, :models) || Map.get(catalog, :models_by_provider) || %{}
@@ -242,6 +269,7 @@ defmodule LLMDB.Catalog do
 
   def models(_catalog, _provider_id), do: []
 
+  @doc "Look up one model row in a snapshot by provider and model ID."
   @spec model(t() | nil, atom(), String.t()) :: {:ok, map()} | {:error, :not_found}
   def model(catalog, provider_id, model_id)
       when is_atom(provider_id) and is_binary(model_id) do
@@ -251,12 +279,14 @@ defmodule LLMDB.Catalog do
     end
   end
 
+  @doc "Look up one model row in the active catalog."
   @spec model(atom(), String.t()) :: {:ok, map()} | {:error, :not_found}
   def model(provider_id, model_id) do
     ensure_loaded!()
     model(snapshot(), provider_id, model_id)
   end
 
+  @doc "Resolve a provider and ID against the active catalog and return the canonical row."
   @spec resolve_model(atom(), String.t()) ::
           {:ok, {atom(), String.t(), map()}} | {:error, :not_found}
   def resolve_model(provider_id, model_id) do
@@ -264,6 +294,7 @@ defmodule LLMDB.Catalog do
     resolve_model(snapshot(), provider_id, model_id)
   end
 
+  @doc "Resolve aliases and routing prefixes within the supplied snapshot."
   @spec resolve_model(t() | nil, atom(), String.t()) ::
           {:ok, {atom(), String.t(), map()}} | {:error, :not_found}
   def resolve_model(nil, _provider_id, _model_id), do: {:error, :not_found}
@@ -301,6 +332,7 @@ defmodule LLMDB.Catalog do
     end)
   end
 
+  @doc "Resolve an unqualified ID in a snapshot and reject ambiguous matches."
   @spec resolve_bare(t() | nil, String.t()) ::
           {:ok, {atom(), String.t(), map()}} | {:error, :not_found | :ambiguous}
   def resolve_bare(nil, _model_id), do: {:error, :not_found}
@@ -315,6 +347,7 @@ defmodule LLMDB.Catalog do
     LLMDB.ModelResolver.resolve_bare(model_id, direct, prefix_rules(catalog), lookup)
   end
 
+  @doc "Resolve an unqualified ID across the active providers."
   @spec resolve_bare(String.t()) ::
           {:ok, {atom(), String.t(), map()}} | {:error, :not_found | :ambiguous}
   def resolve_bare(model_id) do
@@ -322,6 +355,9 @@ defmodule LLMDB.Catalog do
     resolve_bare(snapshot(), model_id)
   end
 
+  @doc "Resolve a row and apply the provider's routing prefix to its request ID."
+  @spec request_model(t() | nil, atom(), String.t()) ::
+          {:ok, map()} | {:error, {:not_found, atom(), String.t()}}
   def request_model(catalog, provider, id) do
     case resolve_model(catalog, provider, id) do
       {:ok, {^provider, routed_id, model}} ->
@@ -333,6 +369,7 @@ defmodule LLMDB.Catalog do
     end
   end
 
+  @doc "Split a known provider prefix from a model ID in the active view."
   @spec strip_prefix(atom(), String.t()) :: {String.t(), String.t() | nil}
   def strip_prefix(provider_id, model_id) when is_binary(model_id) do
     prefixes = Map.get(prefix_rules(snapshot() || %{}), provider_id, [])
@@ -351,6 +388,7 @@ defmodule LLMDB.Catalog do
     LLMDB.ModelResolver.prefix_rules(provider_metadata)
   end
 
+  @doc "Return the preferred provider order for a snapshot."
   @spec prefer(t() | nil) :: [atom()]
   def prefer(%{prefer: prefer}) when is_list(prefer), do: prefer
   def prefer(_catalog), do: []

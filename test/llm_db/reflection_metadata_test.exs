@@ -4,7 +4,9 @@ defmodule LLMDB.ReflectionMetadataTest do
   alias LLMDB.Build.Normalize
   alias LLMDB.ExecutionContract
   alias LLMDB.Generated.ProviderRegistry
-  alias LLMDB.{Model, Packaged, Provider}
+  alias LLMDB.Model
+  alias LLMDB.Packaged
+  alias LLMDB.Provider
   alias LLMDB.Sources.Local
 
   @model_id "Beam-1.0-501B-A23B"

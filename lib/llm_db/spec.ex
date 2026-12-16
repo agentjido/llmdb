@@ -69,9 +69,6 @@ defmodule LLMDB.Spec do
     with {:ok, provider_atom} <- Normalize.normalize_provider_id(input),
          {:ok, _} <- verify_provider_exists(provider_atom) do
       {:ok, provider_atom}
-    else
-      {:error, :bad_provider} -> {:error, :bad_provider}
-      {:error, :unknown_provider} -> {:error, :unknown_provider}
     end
   end
 
@@ -137,11 +134,18 @@ defmodule LLMDB.Spec do
   end
 
   @doc false
+  @spec parse_spec(String.t() | {atom() | String.t(), String.t()}, keyword(), (String.t() ->
+                                                                                 {:ok, atom()}
+                                                                                 | {:error,
+                                                                                    term()})) ::
+          {:ok, {atom(), String.t()}} | {:error, term()}
   def parse_spec(input, opts, provider_lookup) when is_function(provider_lookup, 1) do
     parse_lookup_spec(input, opts, provider_lookup)
   end
 
   @doc false
+  @spec parse_registered_spec(String.t() | {atom() | String.t(), String.t()}) ::
+          {:ok, {atom(), String.t()}} | {:error, term()}
   def parse_registered_spec(input) do
     parse_spec_with(input, [], &parse_registered_provider/1)
   end
@@ -350,16 +354,6 @@ defmodule LLMDB.Spec do
 
   # Private parsing helpers
 
-  # When both separators occur, prefer model@provider if the provider is valid.
-  defp parse_mixed_format(spec, lookup) do
-    [_, provider_part] = String.split(spec, "@", parts: 2)
-
-    case lookup.(provider_part) do
-      {:ok, provider} -> parse_at_format(spec, fn _ -> {:ok, provider} end)
-      {:error, _} -> parse_colon_format(spec, lookup)
-    end
-  end
-
   defp parse_colon_format(spec, lookup) do
     case String.split(spec, ":", parts: 2) do
       [provider_str, model_id] ->
@@ -403,6 +397,15 @@ defmodule LLMDB.Spec do
 
       true ->
         {:ok, segment}
+    end
+  end
+
+  defp parse_mixed_format(spec, lookup) do
+    [_, provider_part] = String.split(spec, "@", parts: 2)
+
+    case lookup.(provider_part) do
+      {:ok, provider} -> parse_at_format(spec, fn _ -> {:ok, provider} end)
+      {:error, _} -> parse_colon_format(spec, lookup)
     end
   end
 

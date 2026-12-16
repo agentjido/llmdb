@@ -72,6 +72,7 @@ defmodule LLMDB.Sources.LLMAPI do
   end
 
   @doc "Transforms the public catalog into canonical data without filtering model IDs."
+  @spec transform(map()) :: LLMDB.Source.data()
   def transform(content) do
     models =
       case content do

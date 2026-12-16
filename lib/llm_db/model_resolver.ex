@@ -6,6 +6,7 @@ defmodule LLMDB.ModelResolver do
   @provider_aliases %{google_vertex_anthropic: :google_vertex}
 
   @doc false
+  @spec provider_alias_of(atom(), atom() | String.t() | nil) :: atom() | String.t() | nil
   def provider_alias_of(provider, default), do: Map.get(@provider_aliases, provider, default)
 
   @type resolution :: {atom(), String.t(), map()}
@@ -13,6 +14,7 @@ defmodule LLMDB.ModelResolver do
   @type lookup :: (String.t(), mode() -> resolution() | nil)
   @type prefix_rules :: %{atom() => [String.t()]}
 
+  @doc "Build a per-provider list of routing prefixes, longest first."
   @spec prefix_rules([map()]) :: prefix_rules()
   def prefix_rules(providers) do
     Enum.reduce(providers, @prefix_rules, fn provider, rules ->
@@ -34,6 +36,7 @@ defmodule LLMDB.ModelResolver do
     end)
   end
 
+  @doc "Resolve an ID through the supplied canonical and alias lookup function."
   @spec resolve_model(String.t(), [String.t()], lookup()) ::
           {:ok, resolution()} | {:error, :not_found}
   def resolve_model(model_id, prefixes, lookup) do
@@ -43,6 +46,7 @@ defmodule LLMDB.ModelResolver do
     end
   end
 
+  @doc "Resolve a provider-free ID across direct and prefixed matches, reporting ambiguity."
   @spec resolve_bare(
           String.t(),
           [resolution()],
@@ -115,6 +119,7 @@ defmodule LLMDB.ModelResolver do
     end
   end
 
+  @doc "Return the base ID and the matched prefix, or nil for the prefix if none matches."
   @spec strip_prefix(String.t(), [String.t()]) :: {String.t(), String.t() | nil}
   def strip_prefix(model_id, prefixes) when is_binary(model_id) do
     Enum.find_value(prefixes, {model_id, nil}, fn prefix ->
@@ -124,6 +129,8 @@ defmodule LLMDB.ModelResolver do
     end)
   end
 
+  @doc "Apply the requested prefix to the wire ID without changing the catalog ID."
+  @spec route_model(map(), String.t(), [String.t()]) :: map()
   def route_model(model, id, prefixes) do
     case strip_prefix(id, prefixes) do
       {_base, nil} ->
@@ -136,11 +143,13 @@ defmodule LLMDB.ModelResolver do
   end
 
   @doc false
+  @spec index_models([map()]) :: %{{atom(), String.t()} => map()}
   def index_models(models) do
     Map.new(models, &{{field(&1, :provider), field(&1, :id)}, &1})
   end
 
   @doc false
+  @spec index_aliases([map()]) :: %{{atom(), String.t()} => String.t()}
   def index_aliases(models) do
     models
     |> Enum.flat_map(fn model ->
@@ -155,6 +164,7 @@ defmodule LLMDB.ModelResolver do
   end
 
   @doc false
+  @spec index_provider_lookup_ids([map()]) :: %{atom() => [atom()]}
   def index_provider_lookup_ids(providers) do
     provider_ids_by_name =
       Map.new(providers, fn provider ->

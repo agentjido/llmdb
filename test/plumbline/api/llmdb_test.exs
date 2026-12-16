@@ -11,7 +11,7 @@ if Version.match?(System.version(), "~> 1.20") do
       @spec allowed?(model_spec()) :: boolean()
       @function build: 1
       @spec build(String.t() | {provider(), model_id()}, keyword()) :: String.t()
-      @function candidates: 0
+      @spec candidates() :: [{provider(), model_id()}]
       @spec candidates(keyword()) :: [{provider(), model_id()}]
       @spec capabilities(model_spec()) :: map() | nil
       @function fetch_model: 1
@@ -43,7 +43,7 @@ if Version.match?(System.version(), "~> 1.20") do
               {provider(), model_id()}
       @spec provider(provider()) :: {:ok, LLMDB.Provider.t()} | {:error, term()}
       @spec providers() :: [LLMDB.Provider.t()]
-      @function select: 0
+      @spec select() :: {:ok, {provider(), model_id()}} | {:error, :no_match}
       @spec select(keyword()) :: {:ok, {provider(), model_id()}} | {:error, :no_match}
     end
   end

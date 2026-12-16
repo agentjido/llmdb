@@ -4,8 +4,14 @@ defmodule LLMDB.Build.Normalize do
   alias LLMDB.Generated.ValidModalities
   alias LLMDB.Normalize
 
+  @doc "Normalize a provider identifier using only existing atoms."
+  @spec normalize_provider_id(atom() | binary()) ::
+          {:ok, atom()} | {:error, :bad_provider | :unknown_provider}
   def normalize_provider_id(provider), do: Normalize.normalize_provider_id(provider)
 
+  @doc "Permit new provider atoms only for trusted build inputs with the unsafe option enabled."
+  @spec normalize_provider_id(atom() | binary(), keyword()) ::
+          {:ok, atom()} | {:error, :bad_provider | :unknown_provider}
   def normalize_provider_id(provider, opts) do
     if Keyword.get(opts, :unsafe, false) and is_binary(provider) do
       with {:ok, key} <- Normalize.normalize_provider_key(provider),

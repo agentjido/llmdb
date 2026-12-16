@@ -1,6 +1,8 @@
 defmodule LLMDB.Maintenance.Dotenv do
   @moduledoc false
 
+  @doc "Load the selected dotenv file when enabled and honor the environment override policy."
+  @spec load!(keyword()) :: :ok
   def load!(opts \\ []) do
     if Application.get_env(:llm_db, :load_dotenv, true) do
       env_path = Keyword.get(opts, :path, Path.join(File.cwd!(), ".env"))

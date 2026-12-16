@@ -10,6 +10,8 @@ defmodule LLMDB.Build.Catalog do
   @dictionary_size 32_768
   @table_size 2_048
 
+  @doc "Validate identities, apply provider pricing and write the MessagePack CDB."
+  @spec build!(map(), Path.t()) :: :ok
   def build!(%{version: 2, providers: nested} = catalog, output) do
     # The publication ID covers the original prices, before applying defaults.
     revision =
@@ -61,6 +63,8 @@ defmodule LLMDB.Build.Catalog do
   end
 
   @doc false
+  @spec write!([Provider.t()], [Model.t()], String.t(), String.t() | nil, [String.t()], Path.t()) ::
+          :ok
   def write!(providers, models, revision, generated_at, previous, output) do
     names = Enum.map(providers, &Atom.to_string(&1.id))
     rows = records(providers, models) |> Enum.map(fn {key, value} -> {key, encode(value)} end)

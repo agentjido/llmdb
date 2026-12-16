@@ -75,6 +75,7 @@ defmodule LLMDB.Sources.Meta do
   end
 
   @doc "Converts registry records to sparse catalog entries under provider `:meta`."
+  @spec transform(map()) :: LLMDB.Source.data()
   def transform(%{"data" => models}) when is_list(models) do
     models =
       models

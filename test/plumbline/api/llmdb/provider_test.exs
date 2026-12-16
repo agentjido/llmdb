@@ -120,7 +120,7 @@ if Version.match?(System.version(), "~> 1.20") do
             }
       @spec new(map()) :: {:ok, t()} | {:error, term()}
       @spec new!(map()) :: t()
-      @function schema: 0
+      @spec schema() :: Zoi.schema()
     end
   end
 end

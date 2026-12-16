@@ -2,7 +2,9 @@ defmodule LLMDB.OpenAIMetadataTest do
   use ExUnit.Case, async: true
 
   alias LLMDB.Build.Normalize
-  alias LLMDB.{Model, Packaged, Pricing}
+  alias LLMDB.Model
+  alias LLMDB.Packaged
+  alias LLMDB.Pricing
   alias LLMDB.Sources.Local
 
   @local_dir "priv/llm_db/local"

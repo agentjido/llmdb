@@ -4,7 +4,7 @@ defmodule LLMDB.PackagedLookupTest do
   alias LLMDB.{Archive, CDB, Model, PackagedLookup, Provider}
   alias LLMDB.Generated.ProviderRegistry, as: Registry
 
-  @index_path Path.expand("../../priv/llm_db/catalog.cdb", __DIR__)
+  @index_path Application.app_dir(:llm_db, "priv/llm_db/catalog.cdb")
 
   unless File.regular?(@index_path) do
     @moduletag skip: "Build the packaged index before compiling the catalog"

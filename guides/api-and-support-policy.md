@@ -56,8 +56,8 @@ provider adapter supports requests.
   the LLMDB source checkout.
 - For billing, use `LLMDB.Pricing.components_for/2` to inspect conditional
   components or `LLMDB.Pricing.resolve/2` for effective rates. Strict
-  component validation and selection are in `LLMDB.Maintenance.Pricing`
-  in the source checkout. The index includes legacy cost conversions and
+  component validation and selection are in the source checkout at
+  `maintainer/llm_db/pricing.ex`. The index includes legacy cost conversions and
   provider defaults.
 - Declare any direct use of Req, Toml or Dotenvy in your own dependencies.
   The package uses Finch for HTTP. Normal offline lookups need no network.

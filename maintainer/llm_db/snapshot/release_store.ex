@@ -34,9 +34,11 @@ defmodule LLMDB.Snapshot.ReleaseStore do
   }
 
   @doc false
+  @spec catalog_asset_specs() :: %{String.t() => {String.t(), String.t()}}
   def catalog_asset_specs, do: @catalog_asset_specs
 
   @doc false
+  @spec history_asset_specs() :: %{String.t() => {String.t(), String.t()}}
   def history_asset_specs, do: @history_asset_specs
 
   @type config :: %{
@@ -46,6 +48,7 @@ defmodule LLMDB.Snapshot.ReleaseStore do
           cache_dir: String.t()
         }
 
+  @doc "Resolve repository, release tags and cache settings from overrides and defaults."
   @spec config(keyword() | map()) :: config()
   def config(overrides \\ []) do
     app_config =
@@ -72,18 +75,22 @@ defmodule LLMDB.Snapshot.ReleaseStore do
     }
   end
 
+  @doc "Build the release tag for an immutable snapshot."
   @spec snapshot_tag(String.t()) :: String.t()
   def snapshot_tag(snapshot_id), do: release_tag("snapshot", snapshot_id)
 
+  @doc "Build the release tag for a history bundle ending at the given snapshot."
   @spec history_tag(String.t()) :: String.t()
   def history_tag(snapshot_id), do: release_tag("history", snapshot_id)
 
+  @doc "Build the download URL for a named asset in a tagged release."
   @spec asset_url(String.t(), String.t(), keyword() | map()) :: String.t()
   def asset_url(tag, filename, overrides \\ %{}) do
     cfg = config(overrides)
     release_asset_url(cfg.repo, tag, filename)
   end
 
+  @doc "Return the snapshot data URL for the given ID."
   @spec snapshot_asset_url(String.t(), keyword() | map()) :: String.t() | nil
   def snapshot_asset_url(snapshot_id, overrides \\ %{}) do
     case find_snapshot_entry(snapshot_id, overrides) do
@@ -92,6 +99,7 @@ defmodule LLMDB.Snapshot.ReleaseStore do
     end
   end
 
+  @doc "Return the metadata URL for a snapshot."
   @spec snapshot_meta_asset_url(String.t(), keyword() | map()) :: String.t() | nil
   def snapshot_meta_asset_url(snapshot_id, overrides \\ %{}) do
     case find_snapshot_entry(snapshot_id, overrides) do
@@ -100,6 +108,7 @@ defmodule LLMDB.Snapshot.ReleaseStore do
     end
   end
 
+  @doc "Return the archive URL for a history bundle."
   @spec history_archive_asset_url(String.t(), keyword() | map()) :: String.t() | nil
   def history_archive_asset_url(snapshot_id, overrides \\ %{}) do
     case find_history_entry(snapshot_id, overrides) do
@@ -108,6 +117,7 @@ defmodule LLMDB.Snapshot.ReleaseStore do
     end
   end
 
+  @doc "Return the metadata URL for a history bundle."
   @spec history_meta_asset_url(String.t(), keyword() | map()) :: String.t() | nil
   def history_meta_asset_url(snapshot_id, overrides \\ %{}) do
     case find_history_entry(snapshot_id, overrides) do
@@ -116,6 +126,7 @@ defmodule LLMDB.Snapshot.ReleaseStore do
     end
   end
 
+  @doc "Read the latest published entry from the snapshot index."
   @spec fetch_latest(keyword() | map()) :: {:ok, map()} | {:error, term()}
   def fetch_latest(overrides \\ %{}) do
     with {:ok, snapshots} <- fetch_snapshot_index(overrides),
@@ -127,6 +138,7 @@ defmodule LLMDB.Snapshot.ReleaseStore do
     end
   end
 
+  @doc "Read the published snapshot entries in release order."
   @spec fetch_snapshot_index(keyword() | map()) :: {:ok, [map()]} | {:error, term()}
   def fetch_snapshot_index(overrides \\ %{}) do
     case override_entries(overrides, :snapshot_index) do
@@ -234,6 +246,7 @@ defmodule LLMDB.Snapshot.ReleaseStore do
     end
   end
 
+  @doc "Read the metadata for the published history bundle."
   @spec fetch_history_meta(keyword() | map()) :: {:ok, map()} | {:error, term()}
   def fetch_history_meta(overrides \\ %{}) do
     cfg = config(overrides)
@@ -261,6 +274,7 @@ defmodule LLMDB.Snapshot.ReleaseStore do
     end
   end
 
+  @doc "Resolve a publication by ID or latest and read its verified snapshot."
   @spec fetch_snapshot(:latest | String.t(), keyword() | map()) ::
           {:ok, %{snapshot: map(), snapshot_id: String.t(), path: String.t()}} | {:error, term()}
   def fetch_snapshot(ref, overrides \\ %{})
@@ -308,6 +322,7 @@ defmodule LLMDB.Snapshot.ReleaseStore do
     end
   end
 
+  @doc "Download the published history archive to the destination path."
   @spec download_history_archive(String.t(), keyword() | map()) :: :ok | {:error, term()}
   def download_history_archive(destination, overrides \\ %{}) when is_binary(destination) do
     cfg = config(overrides)
@@ -356,6 +371,7 @@ defmodule LLMDB.Snapshot.ReleaseStore do
   end
 
   @doc false
+  @spec find_snapshot_entry(String.t(), keyword() | map()) :: {:ok, map()} | {:error, term()}
   def find_snapshot_entry(snapshot_id, overrides) do
     with {:ok, entries} <- snapshot_entries(overrides),
          %{} = entry <- Enum.find(entries, &(&1["snapshot_id"] == snapshot_id)) do

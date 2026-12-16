@@ -32,14 +32,14 @@ defmodule Plumbline.Behavior.CatalogTest do
     :ok
   end
 
-  @tag obligation: "llmdb.lookup.I1", scenario: "alias_only"
+  @tag obligation: "llmdb.lookup.I2", scenario: "alias_only"
   test "ordinary lookup resolves an alias and exact lookup requires the full ID" do
     assert {:ok, %Model{provider: :openai, id: @id} = row} = LLMDB.model("openai:short")
     assert {:ok, ^row} = LLMDB.model(:openai, @id, match: :exact)
     assert {:error, :not_found} = LLMDB.model(:openai, "short", match: :exact)
   end
 
-  @tag obligation: "llmdb.lookup.I1", scenario: "regional_collision"
+  @tag obligation: "llmdb.lookup.I2", scenario: "regional_collision"
   test "a canonical Bedrock ID takes precedence over the same alias on a base row" do
     assert {:ok, %Model{id: @regional, cost: %{input: 5.5}} = row} =
              LLMDB.model(:amazon_bedrock, @regional, match: :exact)
@@ -47,7 +47,7 @@ defmodule Plumbline.Behavior.CatalogTest do
     assert {:ok, ^row} = LLMDB.model(:amazon_bedrock, @regional)
   end
 
-  @tag obligation: "llmdb.revision.I1", scenario: "base_after_filter"
+  @tag obligation: "llmdb.revision.I2", scenario: "base_after_filter"
   test "a filtered reload preserves the bundled row and its source revision" do
     opts = [match: :exact, catalog: :base, with_revision: true]
     revision = LLMDB.loaded_catalog_revision()
@@ -60,20 +60,20 @@ defmodule Plumbline.Behavior.CatalogTest do
     assert LLMDB.loaded_catalog_revision() == revision
   end
 
-  @tag obligation: "llmdb.revision.I1", scenario: "missing_row"
+  @tag obligation: "llmdb.revision.I2", scenario: "missing_row"
   test "an absent row has no associated revision" do
     opts = [match: :exact, catalog: :base, with_revision: true]
     assert {:error, :not_found} = LLMDB.model(:openai, "missing", opts)
   end
 
-  @tag obligation: "llmdb.selection.I1", scenario: "preferred_chat"
+  @tag obligation: "llmdb.selection.I2", scenario: "preferred_chat"
   test "selection returns the first eligible candidate in provider preference order" do
     opts = [prefer: [:amazon_bedrock], require: [chat: true]]
     assert [@bedrock, @offer] = LLMDB.candidates(opts)
     assert {:ok, @bedrock} = LLMDB.select(opts)
   end
 
-  @tag obligation: "llmdb.selection.I1", scenario: "denied_chat"
+  @tag obligation: "llmdb.selection.I2", scenario: "denied_chat"
   test "denying the only scoped chat model also excludes its alias" do
     opts = [scope: :openai, require: [chat: true]]
     assert [@offer] = LLMDB.candidates(opts)

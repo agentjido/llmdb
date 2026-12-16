@@ -1,7 +1,9 @@
 defmodule LLMDB.SnapshotSparseTest do
   use ExUnit.Case, async: true
 
-  alias LLMDB.{Loader, Snapshot, Snapshot.Builder}
+  alias LLMDB.Loader
+  alias LLMDB.Snapshot
+  alias LLMDB.Snapshot.Builder
   alias Mix.Tasks.LlmDb.Build
 
   defmodule FixtureSource do

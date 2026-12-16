@@ -11,9 +11,20 @@ defmodule LLMDB.Validate do
   alias LLMDB.{ExecutionContract, Model, Provider}
   alias LLMDB.Schema.Overlay
 
+  @doc "Validate one complete provider and apply its schema defaults."
+  @spec validate_provider(map()) :: {:ok, Provider.t()} | {:error, term()}
   defdelegate validate_provider(map), to: Overlay
+
+  @doc "Validate one complete model and apply its schema defaults."
+  @spec validate_model(map()) :: {:ok, Model.t()} | {:error, term()}
   defdelegate validate_model(map), to: Overlay
+
+  @doc "Validate a provider override and retain only its identity and explicit fields."
+  @spec validate_provider_overlay(map()) :: {:ok, map()} | {:error, term()}
   defdelegate validate_provider_overlay(map), to: Overlay
+
+  @doc "Validate a model override and retain only its identity and explicit fields."
+  @spec validate_model_overlay(map()) :: {:ok, map()} | {:error, term()}
   defdelegate validate_model_overlay(map), to: Overlay
 
   @doc """
@@ -247,6 +258,9 @@ defmodule LLMDB.Validate do
   end
 
   @doc false
+  @spec partition([map()], (map() -> {:ok, item} | {:error, reason})) ::
+          {[item], [{map(), reason}]}
+        when item: term(), reason: term()
   def partition(maps, validator) do
     {valid, invalid} =
       Enum.reduce(maps, {[], []}, fn map, {valid_acc, invalid_acc} ->

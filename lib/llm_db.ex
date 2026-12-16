@@ -319,6 +319,7 @@ defmodule LLMDB do
         prefer: [:openai, :anthropic]
       )
   """
+  @spec select() :: {:ok, {provider(), model_id()}} | {:error, :no_match}
   @spec select(keyword()) :: {:ok, {provider(), model_id()}} | {:error, :no_match}
   def select, do: Query.select([])
   defdelegate select(opts), to: Query
@@ -351,6 +352,7 @@ defmodule LLMDB do
         prefer: [:openai, :anthropic]
       )
   """
+  @spec candidates() :: [{provider(), model_id()}]
   @spec candidates(keyword()) :: [{provider(), model_id()}]
   def candidates, do: Query.candidates([])
   defdelegate candidates(opts), to: Query

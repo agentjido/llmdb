@@ -578,4 +578,69 @@ defmodule LLMDB.PricingTest do
       }
     }
   end
+
+  test "strict validation identifies broken components before selecting a price" do
+    rate = %{id: "token.input", unit: "token", per: 1_000_000, rate: 1}
+    modifier = %{id: "discount", multiplier: 0.5, applies_to: ["token.input"]}
+    derived = %{id: "token.output", unit: "token", per: 1, multiplier: 2, derives_from: "absent"}
+
+    for {components, expected} <- [
+          {[%{id: "no-signature"}], :missing_component_role},
+          {[%{id: "bad", role: "other"}], :invalid_component_role},
+          {[rate, rate], :duplicate_component_id},
+          {[Map.put(rate, :applies_when, "bad")], :invalid_conditions},
+          {[%{rate | per: 0}], :invalid_role_field},
+          {[rate, Map.merge(modifier, %{role: "modifier", rate: 5})], :invalid_role_field},
+          {[derived], :missing_derived_rate_target},
+          {[rate, modifier, %{modifier | id: "nested", applies_to: ["discount"]}],
+           :invalid_modifier_target},
+          {[rate, %{modifier | applies_to: [42]}], :invalid_modifier_target}
+        ] do
+      assert {:error, errors} = PricingValidation.validate_components(components)
+      assert Enum.any?(errors, &(&1.code == expected)), inspect(errors)
+    end
+
+    assert {:error, %{errors: [%{code: :missing_pricing_components}]}} =
+             PricingValidation.select_components(%{pricing: nil})
+  end
+
+  test "a rate group cannot specify two different selection policies" do
+    rate = %{unit: "token", per: 1, rate: 1, rate_group: "group"}
+
+    rates = [
+      Map.merge(rate, %{id: "first", rate_group_policy: :exactly_one}),
+      Map.merge(rate, %{id: "second", rate_group_policy: :at_most_one})
+    ]
+
+    assert {:error, [%{code: :conflicting_rate_group_policy, rate_group: "group"}]} =
+             PricingValidation.validate_components(rates)
+  end
+
+  test "legacy meter names keep custom and image charges separate from token rates" do
+    assert Pricing.meter_key(%{kind: :image, size_class: :large}) == {:image, "large"}
+    assert Pricing.meter_key(%{kind: "token", id: "token.cache.read"}) == "cache_read_tokens"
+    assert Pricing.meter_key(%{kind: "token", id: "token.custom"}) == "token.custom"
+    assert Pricing.meter_key(%{kind: "token", id: "custom"}) == "custom"
+    assert Pricing.meter_key(%{kind: "request", id: "calls"}) == "calls"
+    assert Pricing.target_matches?("token.*", "token.custom")
+    refute Pricing.target_matches?("token.*.read", "token.cache.read")
+    refute Pricing.target_matches?(nil, "token.input")
+  end
+
+  test "atom and string merge modes agree about replacing inherited components" do
+    defaults = %{currency: "credits", components: [%{id: "inherited", rate: 1}]}
+    own = %{id: "own", rate: 2}
+
+    for mode <- [:replace, "replace", :merge_by_id, "merge_by_id"] do
+      pricing = %{components: [own], merge: mode}
+      result = Pricing.apply_offer_pricing(%{pricing: pricing}, defaults)
+
+      if mode in [:replace, "replace"] do
+        assert result.pricing == pricing
+      else
+        assert result.pricing.currency == "credits"
+        assert Enum.map(result.pricing.components, & &1.id) |> Enum.sort() == ["inherited", "own"]
+      end
+    end
+  end
 end

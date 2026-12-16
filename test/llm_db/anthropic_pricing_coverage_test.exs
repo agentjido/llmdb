@@ -3,7 +3,8 @@ defmodule LLMDB.AnthropicPricingCoverageTest do
 
   alias LLMDB.Loader
   alias LLMDB.Maintenance.Pricing, as: PricingValidation
-  alias LLMDB.{Model, Pricing}
+  alias LLMDB.Model
+  alias LLMDB.Pricing
 
   @rates %{
     "claude-fable-5" => [10.0, 50.0, 1.0, 12.5],

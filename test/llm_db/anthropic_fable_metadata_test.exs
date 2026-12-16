@@ -2,7 +2,10 @@ defmodule LLMDB.AnthropicFableMetadataTest do
   use ExUnit.Case, async: true
 
   alias LLMDB.Build.Normalize
-  alias LLMDB.{ExecutionContract, Model, Pricing, Provider}
+  alias LLMDB.ExecutionContract
+  alias LLMDB.Model
+  alias LLMDB.Pricing
+  alias LLMDB.Provider
   alias LLMDB.Sources.Local
 
   @local_dir "priv/llm_db/local"
