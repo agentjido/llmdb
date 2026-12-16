@@ -63,6 +63,7 @@ defmodule LLMDB.MixProject do
             LLMDB.LoadError,
             LLMDB.Model,
             LLMDB.Provider,
+            LLMDB.Pricing,
             LLMDB.Spec
           ],
           "Supported Build Extensions": [
@@ -82,7 +83,7 @@ defmodule LLMDB.MixProject do
           ],
           "Internal Runtime Implementation": [
             LLMDB.Snapshot.ReleaseStore,
-            ~r/^LLMDB\.(Catalog|Config|Generated|Loader|Merge|ModelResolver|Normalize|Packaged|Pricing|Query|Runtime)(\.|$)/
+            ~r/^LLMDB\.(Catalog|Config|Generated|Loader|Merge|ModelResolver|Normalize|Packaged|Query|Runtime|Schema)(\.|$)/
           ]
         ]
       ]

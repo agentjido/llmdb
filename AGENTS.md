@@ -22,6 +22,15 @@
 - **Dependencies**: `mix deps.get`
 - **Release**: `mix llm_db.version && mix git_ops.release && git push && git push --tags` (bumps to date-based version, generates release notes from Git history, tags, and pushes)
 
+## Public API
+
+Keep the public declarations of `LLMDB`, `LLMDB.Model`, `LLMDB.Provider` and
+`LLMDB.Pricing` consistent with [the API tests](test/plumbline/). Preserve the
+[behavioral obligations](test/contracts/llmdb.obligations.md). Run
+`mix test test/plumbline test/contracts` and `mix plumbline.ci` on Elixir 1.20.
+If an API change is intentional, show the declaration diff to the maintainer
+for review before changing a contract or `plumbline.lock`.
+
 ## Git Hooks
 
 Hooks auto-install via `git_hooks` on `mix compile` in dev:

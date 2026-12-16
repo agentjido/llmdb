@@ -8,7 +8,7 @@
     load: true,
     bench: true
   ],
-  api: [enabled: true, required: ["LLMDB"]],
+  api: [enabled: true, required: ["LLMDB", "LLMDB.Model", "LLMDB.Provider", "LLMDB.Pricing"]],
   examples: true,
   usage_rules: true,
   components: [enabled: true, required: ["LLMDB"]],

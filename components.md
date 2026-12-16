@@ -15,8 +15,11 @@ if the same inputs still give the documented results.
 | [`LLMDB.Snapshot`](guides/snapshot-formats.md) | Read, encode and verify the catalog snapshot in a source checkout. |
 | [`LLMDB.Engine`](guides/sources-and-engine.md) | Combine and validate catalog inputs before the snapshot build. |
 
-The [API declaration test](test/plumbline/llmdb_test.exs) fixes the public
-surface of `LLMDB`. The [behavior tests](test/contracts/llmdb.obligations.md)
+The API tests cover [LLMDB](test/plumbline/llmdb_test.exs),
+[Model](test/plumbline/llmdb/model_test.exs),
+[Provider](test/plumbline/llmdb/provider_test.exs) and
+[Pricing](test/plumbline/llmdb/pricing_test.exs). Run `mix test test/plumbline`
+on Elixir 1.20 before changing these modules. The [behavior tests](test/contracts/llmdb.obligations.md)
 specify the results that callers depend on. Run `mix test test/contracts`
 after you change lookup or selection. See the
 [support policy](guides/api-and-support-policy.md) for the boundary between
