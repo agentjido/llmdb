@@ -17,6 +17,7 @@ defmodule LLMDB.MixProject do
       description: @description,
       package: package(),
       elixirc_paths: elixirc_paths(Mix.env()),
+      test_ignore_filters: ["test/plumbline/standard.exs"],
       test_coverage: [summary: [threshold: 50]],
 
       # Dialyzer configuration
@@ -115,10 +116,22 @@ defmodule LLMDB.MixProject do
       {:ex_doc, "~> 0.40", only: :dev, runtime: false},
       {:git_ops, "~> 2.12", only: :dev, runtime: false},
       {:git_hooks, "~> 0.9", only: :dev, runtime: false},
+      plumbline_dep(),
       {:dialyxir, "~> 1.4", only: [:dev, :test], runtime: false},
       {:credo, "~> 1.7", only: [:dev, :test], runtime: false},
       {:usage_rules, "~> 1.3", only: :dev, runtime: false}
     ] ++ source_deps()
+  end
+
+  # The adjacent checkout supplies the standard and lock commands during development.
+  defp plumbline_dep do
+    source =
+      if File.regular?(Path.expand("../plumbline/mix.exs", __DIR__)),
+        do: [path: "../plumbline"],
+        else: [github: "agentjido/plumbline", tag: "v0.5.0"]
+
+    envs = if Version.match?(System.version(), "~> 1.20"), do: [:dev, :test], else: []
+    {:plumbline, [only: envs, runtime: false] ++ source}
   end
 
   # Only a full checkout (including Git/path dependencies) needs the offline
@@ -221,12 +234,19 @@ defmodule Mix.Tasks.Compile.LlmDbCatalog do
       :crypto.hash(:sha256, Enum.map(files, &[&1, 0, :crypto.hash(:sha256, File.read!(&1))]))
 
     manifest = Path.join(Mix.Project.manifest_path(), "compile.llm_db_catalog")
+    # Dev and test share one catalog. Reuse it only when the source inputs
+    # and the bytes on disk match the same successful build.
+    shared = "_build/llm_db/compile.llm_db_catalog"
     current = digest()
 
     if current && File.read(manifest) == {:ok, fingerprint <> current} do
       {:noop, []}
     else
-      build_catalog!()
+      unless current && File.read(shared) == {:ok, fingerprint <> current} do
+        build_catalog!()
+        File.mkdir_p!(Path.dirname(shared))
+        File.write!(shared, fingerprint <> digest())
+      end
 
       # A Git or path dependency builds the CDB from the compiled adapters.
       # Refresh its external resource before Mix writes the application.
