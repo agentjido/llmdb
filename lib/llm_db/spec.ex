@@ -31,7 +31,10 @@ defmodule LLMDB.Spec do
   uses its metadata, but the returned model ID retains the "us." prefix for API routing purposes.
   """
 
-  alias LLMDB.{Model, Normalize, PackagedLookup}
+  alias LLMDB.Generated.ProviderRegistry
+  alias LLMDB.Model
+  alias LLMDB.Normalize
+  alias LLMDB.PackagedLookup
 
   @doc """
   Parses and validates a provider identifier.
@@ -134,18 +137,25 @@ defmodule LLMDB.Spec do
   end
 
   @doc false
+  @spec parse_spec(String.t() | {atom() | String.t(), String.t()}, keyword(), (String.t() ->
+                                                                                 {:ok, atom()}
+                                                                                 | {:error,
+                                                                                    term()})) ::
+          {:ok, {atom(), String.t()}} | {:error, term()}
   def parse_spec(input, opts, provider_lookup) when is_function(provider_lookup, 1) do
     parse_lookup_spec(input, opts, provider_lookup)
   end
 
   @doc false
+  @spec parse_registered_spec(String.t() | {atom() | String.t(), String.t()}) ::
+          {:ok, {atom(), String.t()}} | {:error, term()}
   def parse_registered_spec(input) do
     parse_spec_with(input, [], &parse_registered_provider/1)
   end
 
   defp parse_registered_provider(input) do
     with {:ok, atom} <- Normalize.normalize_provider_id(input),
-         {:ok, ^atom} <- LLMDB.Generated.ProviderRegistry.fetch(Atom.to_string(atom)) do
+         {:ok, ^atom} <- ProviderRegistry.fetch(Atom.to_string(atom)) do
       {:ok, atom}
     else
       :error -> {:error, :unknown_provider}
@@ -200,24 +210,7 @@ defmodule LLMDB.Spec do
 
     case {has_colon, has_at, Keyword.get(opts, :format)} do
       {true, true, nil} ->
-        # When both separators present, try to determine format based on provider validity
-        # Try @ format first (model@provider), check if potential provider is valid
-        case String.split(spec, "@", parts: 2) do
-          [_model_part, provider_part] ->
-            # Check if the part after @ could be a valid provider
-            case lookup.(provider_part) do
-              {:ok, provider} ->
-                # @ format works, use it
-                parse_at_format(spec, fn _ -> {:ok, provider} end)
-
-              {:error, _} ->
-                # @ format doesn't work, try colon format
-                parse_colon_format(spec, lookup)
-            end
-
-          _ ->
-            parse_colon_format(spec, lookup)
-        end
+        parse_mixed_format(spec, lookup)
 
       {true, true, :colon} ->
         parse_colon_format(spec, lookup)
@@ -410,16 +403,17 @@ defmodule LLMDB.Spec do
     end
   end
 
-  defp validate_model_segment(segment, _format) do
-    trimmed = String.trim(segment)
+  defp parse_mixed_format(spec, lookup) do
+    [_, provider_part] = String.split(spec, "@", parts: 2)
 
-    cond do
-      trimmed == "" ->
-        {:error, :empty_segment}
-
-      true ->
-        {:ok, segment}
+    case lookup.(provider_part) do
+      {:ok, provider} -> parse_at_format(spec, fn _ -> {:ok, provider} end)
+      {:error, _} -> parse_colon_format(spec, lookup)
     end
+  end
+
+  defp validate_model_segment(segment, _format) do
+    if String.trim(segment) == "", do: {:error, :empty_segment}, else: {:ok, segment}
   end
 
   @doc """
@@ -510,17 +504,18 @@ defmodule LLMDB.Spec do
   defp qualified_or_bare(spec) do
     if String.contains?(spec, "@") do
       case qualified(spec) do
-        {:error, _reason} = error ->
-          case PackagedLookup.resolve_bare(spec) do
-            {:error, :not_found} -> error
-            result -> result
-          end
-
-        result ->
-          result
+        {:error, _} = error -> bare_or_error(spec, error)
+        result -> result
       end
     else
       PackagedLookup.resolve_bare(spec)
+    end
+  end
+
+  defp bare_or_error(spec, error) do
+    case PackagedLookup.resolve_bare(spec) do
+      {:error, :not_found} -> error
+      result -> result
     end
   end
 

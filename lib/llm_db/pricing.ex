@@ -35,6 +35,7 @@ defmodule LLMDB.Pricing do
           | {:unsupported_rule, String.t() | nil}
 
   @doc false
+  @spec apply_offer_pricing(map(), map() | nil) :: map()
   def apply_offer_pricing(model, defaults) do
     model
     |> apply_cost_components_to_model()
@@ -150,6 +151,10 @@ defmodule LLMDB.Pricing do
   defp legacy_token_meter(_id), do: nil
 
   @doc false
+  @spec component_role(map()) ::
+          {:ok, :rate | :derived_rate | :modifier}
+          | {:error,
+             :invalid_component_role | :missing_component_role | :ambiguous_component_role}
   def component_role(component) do
     case field(component, :role) do
       role when role in ["rate", :rate] -> {:ok, :rate}
@@ -263,19 +268,7 @@ defmodule LLMDB.Pricing do
         missing_context(unresolved, context)
 
       {active, []} ->
-        Enum.reduce_while(active, {:ok, 1.0, []}, fn component, {:ok, factor, ids} ->
-          id = name(field(component, :id))
-          multiplier = field(component, :multiplier)
-
-          if is_binary(id) and non_negative?(multiplier) and
-               component_role(component) == {:ok, :modifier} and
-               name(field(component, :charge_scope)) in [nil, "full_request"] and
-               id not in ids do
-            {:cont, {:ok, factor * multiplier, [id | ids]}}
-          else
-            {:halt, {:error, {:unsupported_rule, id}}}
-          end
-        end)
+        Enum.reduce_while(active, {:ok, 1.0, []}, &combine_modifier/2)
         |> case do
           {:ok, _factor, []} ->
             {:ok, rate}
@@ -289,11 +282,25 @@ defmodule LLMDB.Pricing do
     end
   end
 
+  defp combine_modifier(component, {:ok, factor, ids}) do
+    id = name(field(component, :id))
+    multiplier = field(component, :multiplier)
+
+    if is_binary(id) and non_negative?(multiplier) and
+         component_role(component) == {:ok, :modifier} and
+         name(field(component, :charge_scope)) in [nil, "full_request"] and id not in ids do
+      {:cont, {:ok, factor * multiplier, [id | ids]}}
+    else
+      {:halt, {:error, {:unsupported_rule, id}}}
+    end
+  end
+
   defp targets?(component, id) do
     component |> field(:applies_to) |> List.wrap() |> Enum.any?(&target_matches?(&1, id))
   end
 
   @doc false
+  @spec target_matches?(String.t(), String.t()) :: boolean()
   def target_matches?(pattern, id) when is_binary(pattern) and is_binary(id) do
     case String.split(pattern, "*", parts: 2) do
       [exact] -> exact == id

@@ -120,6 +120,7 @@ defmodule LLMDB.Provider do
   defstruct Zoi.Struct.struct_fields(@schema)
 
   @doc "Returns the Zoi schema for Provider"
+  @spec schema() :: Zoi.schema()
   def schema, do: @schema
 
   @doc """

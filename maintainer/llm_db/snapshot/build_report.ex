@@ -3,6 +3,9 @@ defmodule LLMDB.Snapshot.BuildReport do
 
   alias LLMDB.Snapshot
 
+  @doc "Check the candidate, baseline and cache revisions, then record additions and removals."
+  @spec verify(LLMDB.Snapshot.Builder.artifact(), map(), Path.t() | nil, Path.t() | nil) ::
+          :ok | {:error, term()}
   def verify(_artifact, _inputs, nil, _baseline_path), do: :ok
 
   def verify(artifact, inputs, report_path, baseline_path) do
@@ -32,6 +35,8 @@ defmodule LLMDB.Snapshot.BuildReport do
     end
   end
 
+  @doc "Record the blocked publication and return the original error."
+  @spec reject(Path.t() | nil, map(), term()) :: {:error, term()}
   def reject(nil, inputs, :incomplete_catalog), do: {:error, {:incomplete_catalog, inputs}}
   def reject(nil, _inputs, error), do: {:error, error}
 

@@ -62,7 +62,10 @@ defmodule LLMDB.Sources.Anthropic do
     req_opts = Keyword.put(req_opts, :headers, headers)
 
     limit = Map.get(opts, :limit, 1000)
-    all_models = fetch_all_pages(url, req_opts, limit, [])
+    params = [limit: limit]
+
+    all_models =
+      Remote.request_pages(url, Keyword.put(req_opts, :params, params), :after_id, &page/1)
 
     case all_models do
       {:ok, models} ->
@@ -126,6 +129,7 @@ defmodule LLMDB.Sources.Anthropic do
   }
   ```
   """
+  @spec transform(map()) :: LLMDB.Source.data()
   def transform(content) when is_map(content) do
     models_list =
       content
@@ -368,36 +372,16 @@ defmodule LLMDB.Sources.Anthropic do
   defp maybe_put(map, _key, nil), do: map
   defp maybe_put(map, key, value), do: Map.put(map, key, value)
 
-  defp fetch_all_pages(url, req_opts, limit, acc) do
-    params = [limit: limit]
-
-    params =
-      case acc do
-        [] -> params
-        [%{"id" => last_id} | _] -> [{:after_id, last_id} | params]
-      end
-
-    req_opts = Keyword.put(req_opts, :params, params)
-
-    case Remote.request_json(url, req_opts) do
-      {:ok, body} when is_map(body) ->
-        data = Map.get(body, "data", [])
-        has_more = Map.get(body, "has_more", false)
-        new_acc = acc ++ data
-
-        if has_more and not Enum.empty?(data) do
-          fetch_all_pages(url, req_opts, limit, new_acc)
-        else
-          {:ok, new_acc}
-        end
-
-      {:ok, _body} ->
-        {:error, :invalid_shape}
-
-      {:error, reason} ->
-        {:error, reason}
+  defp page(%{"data" => models, "has_more" => true} = body) when is_list(models) do
+    case List.last(models) do
+      %{"id" => id} when is_binary(id) and id != "" -> {models, body["last_id"] || id}
+      _ -> :invalid
     end
   end
+
+  defp page(%{"data" => models}) when is_list(models), do: {models, nil}
+
+  defp page(_body), do: :invalid
 
   defp get_api_key(opts) do
     Map.get(opts, :api_key) || System.get_env("ANTHROPIC_API_KEY")

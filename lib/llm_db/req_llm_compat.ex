@@ -4,6 +4,8 @@ defmodule LLMDB.ReqLLMCompat.Loader do
   alias LLMDB.{Model, ModelResolver, PackagedLookup, Pricing, Provider}
   alias LLMDB.ReqLLMCompat.Catalog
 
+  @doc "Apply custom models and filters to the offline catalog and build a compatibility view."
+  @spec load(keyword()) :: {:ok, map()} | {:error, term()}
   def load(opts \\ []) do
     with :ok <- validate_options(opts),
          {:ok, {providers, models, revision}} <- PackagedLookup.compat_catalog() do
@@ -31,6 +33,8 @@ defmodule LLMDB.ReqLLMCompat.Loader do
     end
   end
 
+  @doc "Resolve allow and deny filters and provider preferences from options and application settings."
+  @spec settings(keyword()) :: {%{allow: term(), deny: term()}, [atom()]}
   def settings(opts) do
     overrides = Keyword.get(opts, :runtime_overrides) || %{}
     filter = Map.get(overrides, :filter) || %{}
@@ -137,8 +141,12 @@ defmodule LLMDB.ReqLLMCompat.Catalog do
   @key {__MODULE__, :legacy_view}
   @consumer_build "maintainer" not in Mix.Project.config()[:elixirc_paths]
 
+  @doc "Return the stored compatibility view with its load options and epoch."
+  @spec get() :: %{snapshot: map(), opts: keyword(), epoch: pos_integer()} | nil
   def get, do: :persistent_term.get(@key, nil)
 
+  @doc "Read the stored snapshot without initializing a view."
+  @spec current() :: map() | nil
   def current do
     case get() do
       %{snapshot: snapshot} -> snapshot
@@ -146,6 +154,8 @@ defmodule LLMDB.ReqLLMCompat.Catalog do
     end
   end
 
+  @doc "Return the active view and initialize configured filters in a consumer build."
+  @spec runtime_view() :: map() | nil
   if @consumer_build do
     def runtime_view do
       current() || if configured?(), do: initialize!()
@@ -176,18 +186,26 @@ defmodule LLMDB.ReqLLMCompat.Catalog do
     def runtime_view, do: current()
   end
 
+  @doc "Read the active view or build an unfiltered preview without storing it."
+  @spec snapshot() :: map()
   def snapshot, do: runtime_view() || load_preview!()
 
+  @doc "Open the packaged index and raise if its revision cannot be read."
+  @spec ensure_loaded!() :: :ok
   def ensure_loaded! do
     LLMDB.loaded_catalog_revision()
     :ok
   end
 
+  @doc "Forget the stored compatibility view."
+  @spec clear!() :: :ok
   def clear! do
     :persistent_term.erase(@key)
     :ok
   end
 
+  @doc "Return the options used for the last stored view."
+  @spec last_opts() :: keyword()
   def last_opts do
     case get() do
       %{opts: opts} -> opts
@@ -195,6 +213,8 @@ defmodule LLMDB.ReqLLMCompat.Catalog do
     end
   end
 
+  @doc "Index the visible rows and retain the base rows, source revision and provider order."
+  @spec build([LLMDB.Provider.t()], [LLMDB.Model.t()], [LLMDB.Model.t()], keyword()) :: map()
   def build(providers, models, base_models, opts) do
     providers =
       Enum.map(providers, &%{&1 | alias_of: ModelResolver.provider_alias_of(&1.id, &1.alias_of)})
@@ -226,10 +246,14 @@ defmodule LLMDB.ReqLLMCompat.Catalog do
     with_runtime_view(catalog, models, Keyword.fetch!(opts, :filters))
   end
 
+  @doc "Load a filtered catalog and reuse the current view when its digest matches."
+  @spec load(keyword()) :: {:ok, map()} | {:error, term()}
   def load(opts) do
     :global.trans({{__MODULE__, :load}, self()}, fn -> load_and_store(opts) end, [node()])
   end
 
+  @doc "Replace the active view with an empty catalog using the given filters."
+  @spec load_empty(keyword()) :: {:ok, map()}
   def load_empty(opts) do
     :global.trans(
       {{__MODULE__, :load}, self()},
@@ -243,6 +267,8 @@ defmodule LLMDB.ReqLLMCompat.Catalog do
     )
   end
 
+  @doc "Return the current view's epoch or zero when no view is stored."
+  @spec epoch() :: non_neg_integer()
   def epoch do
     case get() do
       %{epoch: epoch} -> epoch
@@ -265,11 +291,15 @@ defmodule LLMDB.ReqLLMCompat.Catalog do
     end
   end
 
+  @doc "Store the snapshot and options with a new local epoch."
+  @spec put!(map(), keyword()) :: :ok
   def put!(snapshot, opts) do
     epoch = System.unique_integer([:monotonic, :positive])
     :persistent_term.put(@key, %{snapshot: snapshot, opts: opts, epoch: epoch})
   end
 
+  @doc "Index the visible models and update alias and provider routing tables."
+  @spec with_runtime_view(map(), [LLMDB.Model.t()], map()) :: map()
   def with_runtime_view(catalog, models, filters) do
     Map.merge(catalog, %{
       filters: filters,

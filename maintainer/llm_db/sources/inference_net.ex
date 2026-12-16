@@ -81,6 +81,7 @@ defmodule LLMDB.Sources.InferenceNet do
   end
 
   @doc "Transforms the public catalog into canonical LLMDB data."
+  @spec transform(map()) :: LLMDB.Source.data()
   def transform(content) do
     models =
       case content do

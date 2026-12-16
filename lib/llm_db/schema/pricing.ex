@@ -59,6 +59,7 @@ defmodule LLMDB.Schema.Pricing do
   }
 
   @doc false
+  @spec schema(map()) :: Zoi.schema()
   def schema(extra_fields \\ %{}) when is_map(extra_fields) do
     @base_fields
     |> Map.merge(extra_fields)
@@ -66,6 +67,7 @@ defmodule LLMDB.Schema.Pricing do
   end
 
   @doc false
+  @spec validate_declared_role(map(), term()) :: :ok | {:error, String.t()}
   def validate_declared_role(component, _opts) do
     case Map.get(component, :role) do
       nil ->

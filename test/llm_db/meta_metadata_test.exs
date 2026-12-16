@@ -1,9 +1,12 @@
 defmodule LLMDB.MetaMetadataTest do
   use ExUnit.Case, async: true
 
-  alias LLMDB.Maintenance.Pricing, as: PricingValidation
-  alias LLMDB.{ExecutionContract, Model, Pricing, Provider}
   alias LLMDB.Build.Normalize
+  alias LLMDB.ExecutionContract
+  alias LLMDB.Maintenance.Pricing, as: PricingValidation
+  alias LLMDB.Model
+  alias LLMDB.Pricing
+  alias LLMDB.Provider
   alias LLMDB.Sources.Local
 
   test "the packaged catalog resolves Meta Muse Wonder" do

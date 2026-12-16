@@ -1,7 +1,10 @@
 defmodule LLMDB.SnapshotSparseTest do
   use ExUnit.Case, async: true
 
-  alias LLMDB.{Loader, Snapshot, Snapshot.Builder}
+  alias LLMDB.Loader
+  alias LLMDB.Snapshot
+  alias LLMDB.Snapshot.Builder
+  alias Mix.Tasks.LlmDb.Build
 
   defmodule FixtureSource do
     @behaviour LLMDB.Source
@@ -132,7 +135,7 @@ defmodule LLMDB.SnapshotSparseTest do
 
   test "build task rejects installing sparse v2 as the packaged default" do
     assert_raise Mix.Error, ~r/cannot be installed as the packaged default/, fn ->
-      Mix.Tasks.LlmDb.Build.run(["--schema-version", "2", "--install-source"])
+      Build.run(["--schema-version", "2", "--install-source"])
     end
   end
 

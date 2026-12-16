@@ -38,6 +38,8 @@ defmodule LLMDB.MixProject do
           "guides/model-spec-formats.md",
           "guides/model-struct-evolution-proposal.md",
           "guides/package-footprint.md",
+          "guides/npm-package-spike.md",
+          "guides/openai-devday-rollout.md",
           "guides/snapshot-formats.md",
           "guides/sqlite-catalog.md",
           "guides/pricing-and-billing.md",
@@ -71,7 +73,9 @@ defmodule LLMDB.MixProject do
             ~r/^Mix\.Tasks\.LlmDb\./
           ],
           "Maintainer Internals": [
+            LLMDB.Archive,
             LLMDB.Engine,
+            LLMDB.ExecutionContract,
             LLMDB.Snapshot.Builder,
             ~r/^LLMDB\.(Enrich|History|Validate)(\.|$)/,
             ~r/^LLMDB\.Sources\./
@@ -149,7 +153,8 @@ defmodule LLMDB.MixProject do
         "GitHub" => @source_url,
         "Website" => "https://agentjido.xyz"
       },
-      files: ~w(config guides lib priv/llm_db/catalog.cdb mix.exs LICENSE README.md CHANGELOG.md)
+      files:
+        ~w(config guides lib priv/llm_db/catalog.cdb mix.exs LICENSE README.md usage-rules.md CHANGELOG.md)
     ]
   end
 

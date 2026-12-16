@@ -1,14 +1,18 @@
 defmodule LLMDB.CatalogTest do
   use ExUnit.Case, async: false
 
-  alias LLMDB.{Catalog, Model, Provider, Spec}
+  alias LLMDB.Catalog
+  alias LLMDB.Model
+  alias LLMDB.Provider
+  alias LLMDB.Spec
+  alias LLMDB.Test.Index
 
   setup do
     Catalog.clear!()
 
     on_exit(fn ->
       Catalog.clear!()
-      LLMDB.Test.Index.clear!()
+      Index.clear!()
     end)
 
     :ok
@@ -47,7 +51,7 @@ defmodule LLMDB.CatalogTest do
   test "maintainer and packaged resolution agree on provider aliases" do
     catalog = catalog_fixture()
     Catalog.put!(catalog, source: :test)
-    LLMDB.Test.Index.put!(catalog, [])
+    Index.put!(catalog, [])
 
     assert {:ok, maintainer_model} = Catalog.model(:google_vertex, "claude-alias")
 
@@ -186,7 +190,7 @@ defmodule LLMDB.CatalogTest do
 
     catalog = build_catalog([provider], [base])
     Catalog.put!(catalog, source: :test)
-    LLMDB.Test.Index.put!(catalog, [])
+    Index.put!(catalog, [])
 
     for lookup_id <- ["eu.anthropic.model", "eu.anthropic.alias", "us.anthropic.alias"] do
       {_, prefix} = Catalog.strip_prefix(:amazon_bedrock, lookup_id)
@@ -292,7 +296,7 @@ defmodule LLMDB.CatalogTest do
 
     catalog = build_catalog([provider], [base, scoped])
     Catalog.put!(catalog, source: :test)
-    LLMDB.Test.Index.put!(catalog, [])
+    Index.put!(catalog, [])
 
     assert Spec.strip_prefix(:openrouter, "tenant.eu.model") == {"model", "tenant.eu."}
 

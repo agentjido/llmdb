@@ -5,6 +5,15 @@ defmodule LLMDB.Archive do
   alias LLMDB.Generated.{ProviderRegistry, ValidModalities}
 
   @doc "Decodes a release and prepares each offer, including its effective pricing."
+  @spec decode(binary()) ::
+          {:ok,
+           %{
+             providers: [map()],
+             models: [map()],
+             generated_at: String.t() | nil,
+             snapshot_id: String.t() | nil
+           }}
+          | {:error, term()}
   def decode(content) do
     with {:ok, snapshot} <- Snapshot.decode(content),
          {:ok, {providers, models, generated_at, revision}} <- snapshot_items(snapshot) do
@@ -19,12 +28,15 @@ defmodule LLMDB.Archive do
   end
 
   @doc false
+  @spec apply_catalog_pricing([map()], [map()]) :: [map()]
   def apply_catalog_pricing(providers, models) do
     defaults = Map.new(providers, &{&1.id, Map.get(&1, :pricing_defaults)})
     Enum.map(models, &Pricing.apply_offer_pricing(&1, Map.get(defaults, &1.provider)))
   end
 
   @doc false
+  @spec snapshot_items(map()) ::
+          {:ok, {[map()], [map()], String.t() | nil, String.t() | nil}} | {:error, term()}
   def snapshot_items(snapshot) when is_map(snapshot) do
     providers = get_value(snapshot, :providers)
     models = get_value(snapshot, :models)
@@ -165,7 +177,7 @@ defmodule LLMDB.Archive do
     end
   end
 
-  defp normalize_model_item(%Model{} = model), do: {:ok, model}
+  defp normalize_model_item(%Model{} = model), do: {:ok, Map.from_struct(model)}
 
   defp normalize_model_item(model) when is_map(model) do
     with {:ok, normalized_provider} <- provider_atom(get_value(model, :provider)),

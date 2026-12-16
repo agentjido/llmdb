@@ -29,6 +29,7 @@ defmodule LLMDB.History.Migrator do
           to_snapshot_id: String.t() | nil
         }
 
+  @doc "Convert catalog revisions in the selected Git history to snapshot and event files."
   @spec run(keyword()) :: {:ok, summary()} | {:error, term()}
   def run(opts \\ []) do
     output_dir = history_dir(opts)

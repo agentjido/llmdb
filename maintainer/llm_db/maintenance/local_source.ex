@@ -3,8 +3,12 @@ defmodule LLMDB.Maintenance.LocalSource do
 
   require Logger
 
+  @doc "Read local provider and model files, logging errors for individual invalid files."
+  @spec load(map()) :: {:ok, map()} | {:error, term()}
   def load(opts), do: load_directory(opts, false)
 
+  @doc "Load local overrides and fail the scan if a required file cannot be parsed."
+  @spec load_strict(map()) :: {:ok, map()} | {:error, term()}
   def load_strict(opts), do: load_directory(opts, true)
 
   defp load_directory(%{dir: dir} = opts, strict?) when is_binary(dir) do

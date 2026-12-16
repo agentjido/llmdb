@@ -3,6 +3,7 @@ defmodule LLMDB.History.Diff do
 
   @sortable_list_keys MapSet.new(["aliases", "tags", "input", "output"])
 
+  @doc "Compare two sets of model rows and list additions, changes and removals."
   @spec models(%{optional(String.t()) => map()}, %{optional(String.t()) => map()}) :: [map()]
   def models(previous_models, current_models)
       when is_map(previous_models) and is_map(current_models) do
@@ -38,9 +39,12 @@ defmodule LLMDB.History.Diff do
     introduced ++ removed ++ changed
   end
 
+  @doc "Normalize metadata for a semantic comparison between snapshots."
   @spec normalize(term()) :: term()
   def normalize(value), do: normalize_value(value, [])
 
+  @doc "Flatten nested providers into a map of qualified offers for comparison."
+  @spec snapshot_models(map()) :: %{String.t() => map()}
   def snapshot_models(%{"providers" => providers}) when is_map(providers) do
     for {provider_key, provider} <- sort_ids(providers),
         provider_id = provider["id"] || provider[:id] || to_string(provider_key),
@@ -57,10 +61,14 @@ defmodule LLMDB.History.Diff do
 
   defp sort_ids(entries), do: Enum.sort_by(entries, fn {id, _} -> to_string(id) end)
 
+  @doc "Fill missing provider and model IDs without changing explicit identifiers."
+  @spec model_with_identity(map(), atom() | String.t(), String.t()) :: map()
   def model_with_identity(model, provider, id) do
     model |> Map.put_new("id", id) |> Map.put_new("provider", provider)
   end
 
+  @doc "Convert nested map keys to strings while preserving values and lists."
+  @spec stringify_keys(term()) :: term()
   def stringify_keys(map) when is_map(map) do
     Map.new(map, fn {key, value} ->
       value =
@@ -76,6 +84,7 @@ defmodule LLMDB.History.Diff do
 
   def stringify_keys(value), do: value
 
+  @doc "Hash the canonical representation of the model rows."
   @spec snapshot_digest(%{optional(String.t()) => map()}) :: String.t()
   def snapshot_digest(models) when is_map(models) do
     models

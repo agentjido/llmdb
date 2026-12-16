@@ -2,17 +2,19 @@
 
 ## Hex consumer package
 
-The package contains one compiled CDB. It checks the checksum and reads
-typed records offline. These are its modules:
+The package verifies the bundled CDB checksum and reads typed records
+offline. Use the [support policy](api-and-support-policy.md) to choose
+an interface for application code. The table also lists the internal
+modules so maintainers can locate their implementations.
 
-| Purpose | Modules |
-| --- | --- |
-| Public API and errors | `LLMDB`, `LLMDB.LoadError` |
-| Indexed data and routing | `LLMDB.CDB`, `LLMDB.PackagedLookup`, `LLMDB.Spec`, `LLMDB.ModelResolver`, `LLMDB.Normalize`, `LLMDB.Query` |
-| Typed data | `LLMDB.Model`, `LLMDB.Provider`, `LLMDB.ModelJSON`, `LLMDB.Pricing`, `LLMDB.Schema.Pricing` |
-| Catalog loading and filters | `LLMDB.Catalog`, `LLMDB.Loader`, `LLMDB.Store`, `LLMDB.Enrich`, `LLMDB.ReqLLMCompat.Catalog`, `LLMDB.ReqLLMCompat.Loader` |
-| Bounded provider and modality names | `LLMDB.Generated.ProviderRegistry`, `LLMDB.Generated.ProviderRegistry.Source`, `LLMDB.Generated.ValidModalities` |
-| Single-offer fetch and installation | `LLMDB.Application`, `LLMDB.ModelMetadata`, `LLMDB.InstalledModels`, `Mix.Tasks.LlmDb.Model.Install` |
+| Purpose | Documented interfaces | Internal modules |
+| --- | --- | --- |
+| Public API and errors | `LLMDB`, `LLMDB.LoadError` | LLMDB.Application |
+| Indexed data and routing | `LLMDB.Spec`, `LLMDB.Normalize`, `LLMDB.Query` | LLMDB.CDB, LLMDB.PackagedLookup, LLMDB.ModelResolver |
+| Typed data | `LLMDB.Model`, `LLMDB.Provider`, `LLMDB.Pricing` | LLMDB.ModelJSON, LLMDB.Schema.Pricing |
+| Catalog loading and filters | `LLMDB.load/1` | LLMDB.Catalog, LLMDB.Loader, LLMDB.Store, LLMDB.Enrich, LLMDB.ReqLLMCompat.Catalog, LLMDB.ReqLLMCompat.Loader |
+| Provider and modality names | `LLMDB.Generated.ValidModalities` | LLMDB.Generated.ProviderRegistry, LLMDB.Generated.ProviderRegistry.Source |
+| Single-offer fetch and installation | `LLMDB.fetch_model/2`, `Mix.Tasks.LlmDb.Model.Install` | LLMDB.ModelMetadata, LLMDB.InstalledModels |
 
 The direct runtime dependencies are `zoi`, `jason`, `msgpax`, `finch`, and `mint`.
 The package requires Mint 1.12.1 or later in the 1.x series for the TLS fixes.

@@ -3,6 +3,7 @@ defmodule LLMDB.History.Reader do
 
   @type signature :: {binary(), tuple() | nil, [{String.t(), tuple()}]}
 
+  @doc "Read the metadata and file stamps needed to detect a concurrent history update."
   @spec signature(String.t()) :: {:ok, signature()} | {:error, term()}
   def signature(dir) do
     paths = dir |> Path.join("events/*.ndjson") |> Path.wildcard() |> Enum.sort()
@@ -19,11 +20,13 @@ defmodule LLMDB.History.Reader do
     end
   end
 
+  @doc "Read and validate a consistent set of local history files."
   @spec read(String.t()) :: {:ok, map()} | {:error, term()}
   def read(dir) do
     with {:ok, signature} <- signature(dir), do: read(dir, signature)
   end
 
+  @doc "Read history only if it still matches the expected file signature."
   @spec read(String.t(), signature()) :: {:ok, map()} | {:error, term()}
   def read(dir, {meta_json, snapshots_stat, event_stats} = expected) do
     paths = Enum.map(event_stats, &elem(&1, 0))
@@ -43,6 +46,8 @@ defmodule LLMDB.History.Reader do
     end
   end
 
+  @doc "Identify an observation by snapshot ID, source commit and capture time."
+  @spec observation_key(term()) :: {String.t() | nil, String.t() | nil, String.t() | nil} | nil
   def observation_key(row) when is_map(row),
     do: {row["snapshot_id"], row["source_commit"], row["captured_at"]}
 

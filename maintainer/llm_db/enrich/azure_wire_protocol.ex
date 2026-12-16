@@ -23,6 +23,7 @@ defmodule LLMDB.Enrich.AzureWireProtocol do
 
   @azure_providers [:azure, :azure_cognitive_services]
 
+  @doc "Index cached Azure model entries by the names used for protocol lookup."
   @spec build_lookup() :: %{String.t() => atom()}
   def build_lookup do
     case File.read(cache_path()) do
@@ -46,6 +47,7 @@ defmodule LLMDB.Enrich.AzureWireProtocol do
     end
   end
 
+  @doc "Add wire protocol metadata to matching Azure models from the local cache."
   @spec enrich_models([map()]) :: [map()]
   def enrich_models(models) when is_list(models) do
     lookup = build_lookup()
@@ -130,6 +132,7 @@ defmodule LLMDB.Enrich.AzureWireProtocol do
   end
 
   @doc false
+  @spec cache_path() :: Path.t()
   def cache_path do
     cache_dir = Application.get_env(:llm_db, :azure_foundry_cache_dir, @default_cache_dir)
     Path.join(cache_dir, "#{@cache_id}.json")

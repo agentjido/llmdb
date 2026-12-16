@@ -1,8 +1,10 @@
 defmodule LLMDB.ConditionalPricingMetadataTest do
   use ExUnit.Case, async: true
 
-  alias LLMDB.{Loader, Model, Pricing}
   alias LLMDB.Build.Normalize
+  alias LLMDB.Loader
+  alias LLMDB.Model
+  alias LLMDB.Pricing
   alias LLMDB.Sources.Local
 
   @openai %{

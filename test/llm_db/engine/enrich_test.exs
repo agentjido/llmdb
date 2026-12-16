@@ -1,8 +1,8 @@
 defmodule LLMDB.Engine.EnrichTest do
   use ExUnit.Case, async: true
 
-  alias LLMDB.Model
   alias LLMDB.Maintenance.Enrich, as: BuildEnrich
+  alias LLMDB.Model
   alias LLMDB.Test.Fixtures
 
   doctest LLMDB.Maintenance.Enrich

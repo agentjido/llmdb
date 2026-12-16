@@ -13,6 +13,7 @@ defmodule LLMDB.Merge do
                    (is_map_key(left, :components) or is_map_key(right, :components))
 
   @type resolver3 :: (any(), any(), any() -> any())
+  @typedoc "Return this marker from a resolver to continue merging the nested maps."
   @type continue_deep_merge :: {module(), :continue_deep_merge}
 
   @doc """

@@ -7,6 +7,7 @@ defmodule LLMDB.Maintenance.NPMExport do
   @marker_filename ".llmdb-npm-export"
   @provider_filename ~r/\A[a-z0-9][a-z0-9_-]{0,63}\z/
 
+  @doc "Generate the npm catalog files from a verified snapshot."
   @spec export!(String.t(), keyword()) :: map()
   def export!(output_dir, opts \\ []) when is_binary(output_dir) and is_list(opts) do
     source_path = Keyword.get(opts, :source, Snapshot.source_packaged_path())

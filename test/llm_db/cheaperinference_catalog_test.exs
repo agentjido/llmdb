@@ -1,6 +1,8 @@
 defmodule LLMDB.CheaperInferenceCatalogTest do
   use ExUnit.Case, async: false
 
+  alias LLMDB.Generated.ProviderRegistry
+
   setup do
     :ok
   end
@@ -63,6 +65,6 @@ defmodule LLMDB.CheaperInferenceCatalogTest do
     provider = LLMDB.Packaged.snapshot()["providers"]["cheaperinference"]
     assert is_map(provider)
     assert Map.keys(provider["models"]) == ["claude-sonnet-5", "gpt-5.4-mini"]
-    assert {:ok, :cheaperinference} = LLMDB.Generated.ProviderRegistry.fetch("cheaperinference")
+    assert {:ok, :cheaperinference} = ProviderRegistry.fetch("cheaperinference")
   end
 end

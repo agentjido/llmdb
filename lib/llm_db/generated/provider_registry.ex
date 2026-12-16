@@ -6,6 +6,8 @@ defmodule LLMDB.Generated.ProviderRegistry.Source do
   @provider_id_regex ~r/\A[a-z0-9][a-z0-9_:-]{0,63}\z/
   @max_providers 2_048
 
+  @doc "Read the revision and bounded provider registry from a compiled catalog."
+  @spec from_catalog(Path.t()) :: {:ok, {String.t(), map()}} | {:error, term()}
   def from_catalog(path) do
     CDB.with_open(path, fn db ->
       [current, historical, _generated_at] = CDB.providers(db)
@@ -16,6 +18,8 @@ defmodule LLMDB.Generated.ProviderRegistry.Source do
     end)
   end
 
+  @doc "Validate the provider IDs and partition them into current and historical IDs."
+  @spec from_inputs!([String.t()], Path.t()) :: {[{String.t(), atom()}], [{String.t(), atom()}]}
   def from_inputs!(names, history_path) do
     split_ids!(names, read_history_ids!(history_path))
   end
@@ -86,10 +90,12 @@ defmodule LLMDB.Generated.ProviderRegistry do
   end
 
   @doc false
+  @spec revision() :: String.t() | nil
   def revision, do: elem(registry(), 0)
 
   defp providers, do: elem(registry(), 1)
 
+  @doc "Return the existing provider atom only for an ID in the current catalog."
   @spec fetch(String.t()) :: {:ok, atom()} | :error
   def fetch(id) when is_binary(id) do
     providers = providers()
@@ -102,6 +108,7 @@ defmodule LLMDB.Generated.ProviderRegistry do
     end
   end
 
+  @doc "Resolve a current or historical provider ID when decoding a snapshot."
   @spec fetch_snapshot(String.t()) :: {:ok, atom()} | :error
   def fetch_snapshot(id) when is_binary(id) do
     providers = providers()

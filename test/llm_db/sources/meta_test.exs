@@ -1,8 +1,13 @@
 defmodule LLMDB.Sources.MetaTest do
   use ExUnit.Case, async: false
 
-  alias LLMDB.{Engine, Source}
-  alias LLMDB.Sources.{Config, Local, Meta, Remote}
+  alias LLMDB.Engine
+  alias LLMDB.Source
+  alias LLMDB.Sources.Config
+  alias LLMDB.Sources.Local
+  alias LLMDB.Sources.Meta
+  alias LLMDB.Sources.Remote
+  alias Mix.Tasks.LlmDb.Pull
 
   @url "https://api.meta.ai/v1/models"
 
@@ -65,7 +70,7 @@ defmodule LLMDB.Sources.MetaTest do
 
     try do
       output =
-        ExUnit.CaptureIO.capture_io(fn -> Mix.Tasks.LlmDb.Pull.run(["--source", "meta"]) end)
+        ExUnit.CaptureIO.capture_io(fn -> Pull.run(["--source", "meta"]) end)
 
       assert output =~ "LLMDB.Sources.Meta: Skipped (no API key)"
       assert output =~ "0 failed"

@@ -1,8 +1,8 @@
 defmodule LLMDB.OpenAIEmbeddingPricingTest do
   use ExUnit.Case, async: true
 
-  alias LLMDB.{Model}
   alias LLMDB.Build.Normalize
+  alias LLMDB.Model
   alias LLMDB.Sources.Local
 
   @expected %{

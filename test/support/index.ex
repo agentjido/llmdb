@@ -1,5 +1,6 @@
 defmodule LLMDB.Test.Index do
   @moduledoc false
+  alias LLMDB.Build.Catalog
   alias LLMDB.{CDB, Model, PackagedLookup, Provider}
 
   def clear!, do: PackagedLookup.clear()
@@ -40,7 +41,7 @@ defmodule LLMDB.Test.Index do
     File.mkdir!(directory)
 
     try do
-      LLMDB.Build.Catalog.write!(providers, models, revision, nil, [], path)
+      Catalog.write!(providers, models, revision, nil, [], path)
 
       {:ok, db} = CDB.with_open(path, &CDB.prepare/1)
       provider_ids = Enum.map(providers, & &1.id)

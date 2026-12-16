@@ -86,6 +86,7 @@ defmodule LLMDB.Engine do
   end
 
   @doc false
+  @spec build_catalog(keyword()) :: {:ok, map(), map()} | {:error, term()}
   def build_catalog(opts \\ []) do
     policy =
       unless Keyword.has_key?(opts, :sources), do: "priv/llm_db/local/deprecated-families.toml"
