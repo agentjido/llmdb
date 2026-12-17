@@ -65,6 +65,16 @@ mix test test/llm_db/your_test.exs
 
 ## Code Quality Standards
 
+Run `mix plumbline.ci` on Elixir 1.20 with the locked Hex dependency.
+The local `LLMDB.Checks.Catalog` step runs `mix catalog.verify`. It reads
+the generated catalog with strict integrity checks and builds it again
+from the same inputs. The revision must match. It writes only to `_build`.
+
+Run `mix plumbline --only obligations` to check the behavior contracts.
+The tariff contract checks both sides of a price boundary, missing
+context, overlapping rates and duplicate discounts. Review the evidence
+in `mix plumbline --report` before proposing a stronger lock.
+
 All contributions must pass these checks:
 
 ### Formatting

@@ -1,4 +1,7 @@
+Code.require_file("maintainer/checks/catalog.exs", __DIR__)
+
 [
+  plugins: [LLMDB.Checks.Catalog],
   package_rules: true,
   inventory: [
     enabled: true,
