@@ -81,7 +81,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          fetch-depth: 2
+          # The event base SHA can be older than the merge commit's first parent.
+          fetch-depth: 0
           persist-credentials: false
 
       - name: Read the approved lock from the pull request base
