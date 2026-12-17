@@ -1,0 +1,27 @@
+id = "google-aistudio/gemini-4-neon"
+provider_model_id = "google-aistudio/gemini-4-neon"
+name = "Gemini 4 Neon"
+family = "gemini"
+last_updated = "2026-12-17"
+
+[limits]
+context = 1048576
+output = 65536
+
+[modalities]
+input = ["text", "image"]
+output = ["text"]
+
+[capabilities]
+chat = true
+embeddings = false
+
+[capabilities.tools]
+enabled = true
+
+[capabilities.streaming]
+text = true
+tool_calls = true
+
+[extra.wire]
+protocol = "openai_chat"

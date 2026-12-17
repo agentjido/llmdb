@@ -1,0 +1,21 @@
+# Hopscotch is not in models.dev. This adds the provider with its OpenAI chat
+# runtime contract and two starter models. Model IDs are pinned provider/model;
+# rates follow each upstream provider and are not fixed here.
+# https://docs.hopscotchlabs.ai/integrations/overview
+id = "hopscotch"
+name = "Hopscotch"
+base_url = "https://api.hopscotchlabs.ai/v1"
+doc = "https://docs.hopscotchlabs.ai/integrations/overview"
+env = ["HOPSCOTCH_API_KEY"]
+
+[runtime]
+base_url = "https://api.hopscotchlabs.ai/v1"
+doc_url = "https://docs.hopscotchlabs.ai/integrations/overview"
+
+[runtime.auth]
+type = "bearer"
+env = ["HOPSCOTCH_API_KEY"]
+
+[runtime.execution]
+text = "openai_chat_compatible"
+object = "openai_chat_compatible"
