@@ -139,7 +139,7 @@ jobs:
 
       - name: Upload the SQLite catalog and manifest
         if: steps.integrate.outputs.committed == 'true' && !contains(github.event.head_commit.message, '[skip publish]')
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: catalog-sqlite
           path: ${{ runner.temp }}/catalog-sqlite/
@@ -147,7 +147,7 @@ jobs:
 
       - name: Upload catalog build and publication reports
         if: always()
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: integration-catalog-build-reports
           path: |
