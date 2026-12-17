@@ -1,5 +1,5 @@
 defmodule LLMDB.LookupContractTest do
-  use Covenant.Case, component: "llmdb.lookup", async: false
+  use ExUnit.Case, async: false
 
   alias LLMDB.Test.ContractFixture
 

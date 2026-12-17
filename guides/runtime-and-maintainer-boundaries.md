@@ -24,8 +24,10 @@ The development checkout also uses `dotenvy`, `plug`, `meck`, `ex_doc`,
 `git_ops`, `git_hooks`, `dialyxir`, `credo`, and `usage_rules`.
 Development and test use `ex_slop` for additional Credo checks, `ex_dna`
 for duplicate blocks in `lib/`, and `reach` for architecture checks.
-Run `mix covenant.check` to verify the obligations in `test/contracts/llmdb`
-with `covenant` and the tests in `test/contracts/proofs`.
+Run `mix plumbline --only obligations` to check the declarations in
+`test/contracts/llmdb` and the ExUnit tests in `test/contracts/proofs`.
+Use `mix plumbline.challenge llmdb.lookup` to test the lookup proof against
+one source change at a time. Run `mix plumbline.climb` to review the result.
 The rules in `.reach.exs` keep the API, lookup and data layers independent
 of catalog builds, history, maintenance, snapshots and source adapters.
 
@@ -40,7 +42,7 @@ runs the behavior cases.
 - `test/plumbline/standard.exs` defines each requirement and its named cases.
   Each case has one test in `test/plumbline/behavior/` with matching
   `obligation` and `scenario` tags. Shared inputs go in `test/plumbline/fixtures/`.
-- For lookup, revision and selection, `.I1` identifies each Covenant proof.
+- For lookup, revision and selection, `.I1` identifies each Markdown contract proof.
   The corresponding `.I2` requirement has its own named cases. Plumbline
   checks both sets independently.
 - `test/plumbline/standard.lock` records the required quality step and the

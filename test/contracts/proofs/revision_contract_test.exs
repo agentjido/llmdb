@@ -1,5 +1,5 @@
 defmodule LLMDB.RevisionContractTest do
-  use Covenant.Case, component: "llmdb.revision", async: false
+  use ExUnit.Case, async: false
 
   alias LLMDB.Test.ContractFixture
 

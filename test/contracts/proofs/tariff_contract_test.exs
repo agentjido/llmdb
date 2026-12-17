@@ -1,5 +1,5 @@
 defmodule LLMDB.TariffContractTest do
-  use Covenant.Case, component: "llmdb.tariff", async: true
+  use ExUnit.Case, async: true
 
   alias LLMDB.Pricing
 

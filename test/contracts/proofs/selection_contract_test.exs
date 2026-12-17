@@ -1,5 +1,5 @@
 defmodule LLMDB.SelectionContractTest do
-  use Covenant.Case, component: "llmdb.selection", async: false
+  use ExUnit.Case, async: false
 
   alias LLMDB.Test.ContractFixture
 
