@@ -7,6 +7,10 @@ defmodule LLMDB.Maintenance.SourcePull do
   }
 
   # Pull from all sources and return list of {module, result} tuples
+  @doc "Call each available source adapter and retain the outcome for every source in order."
+  @spec pull([{module(), map()}]) :: [
+          {module(), :not_modified | :no_callback | {:ok, Path.t()} | {:error, term()}}
+        ]
   def pull(sources) do
     Enum.map(sources, fn {module, opts} ->
       {module, pull_source(Map.get(@pull_modules, module, module), opts)}
@@ -32,6 +36,8 @@ defmodule LLMDB.Maintenance.SourcePull do
   end
 
   # Clean up old cache files, keeping only the most recent version per URL hash
+  @doc "Retain the newest cache and manifest pair for each URL key in the upstream directory."
+  @spec cleanup_old_cache_files() :: :ok | nil
   def cleanup_old_cache_files do
     upstream_dir = Application.get_env(:llm_db, :upstream_cache_dir, "priv/llm_db/upstream")
 

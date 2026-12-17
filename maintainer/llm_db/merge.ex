@@ -13,6 +13,7 @@ defmodule LLMDB.Merge do
                    (is_map_key(left, :components) or is_map_key(right, :components))
 
   @type resolver3 :: (any(), any(), any() -> any())
+  @typedoc "Return this marker from a resolver to continue merging the nested maps."
   @type continue_deep_merge :: {module(), :continue_deep_merge}
 
   @doc """
@@ -195,6 +196,7 @@ defmodule LLMDB.Merge do
   end
 
   @doc false
+  @spec exclude_models([map()], map()) :: [map()]
   def exclude_models(models, excludes) do
     compiled_excludes = compile_excludes(excludes)
 

@@ -94,6 +94,7 @@ defmodule LLMDB.ExecutionContract do
     streaming: %{text: false, tool_calls: false}
   }
 
+  @doc "Resolve execution settings and return provider and model rows ready for publication."
   @spec enrich([Provider.t()], [Model.t()]) :: {[Provider.t()], [Model.t()]}
   def enrich(providers, models) when is_list(providers) and is_list(models) do
     {enriched_providers, enriched_models} = enrich_for_validation(providers, models)
@@ -124,6 +125,7 @@ defmodule LLMDB.ExecutionContract do
 
   def publish_provider(provider), do: provider
 
+  @doc "Derive runtime settings and mark providers that only supply catalog data."
   @spec enrich_provider(Provider.t()) :: Provider.t()
   def enrich_provider(%Provider{} = provider) do
     runtime = resolved_runtime(provider)
@@ -137,6 +139,7 @@ defmodule LLMDB.ExecutionContract do
     |> Map.put(:catalog_only, catalog_only)
   end
 
+  @doc "Combine provider execution defaults with the model's declared settings."
   @spec enrich_model(Model.t(), Provider.t() | nil) :: Model.t()
   def enrich_model(%Model{} = model, provider) do
     execution =

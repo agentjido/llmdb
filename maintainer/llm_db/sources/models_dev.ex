@@ -107,6 +107,7 @@ defmodule LLMDB.Sources.ModelsDev do
   - Transform field names (limit → limits, etc.)
   - Atomize known field keys
   """
+  @spec transform(map()) :: LLMDB.Source.data()
   def transform(content) when is_map(content), do: do_transform(content)
 
   # Private helpers

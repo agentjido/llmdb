@@ -17,6 +17,7 @@ defmodule LLMDB.History.Bundle do
     ".incremental-transaction"
   ]
 
+  @doc "Resolve the local history directory from a path or the application configuration."
   @spec history_dir(String.t() | nil) :: String.t()
   def history_dir(path \\ nil) do
     path
@@ -24,6 +25,7 @@ defmodule LLMDB.History.Bundle do
     |> expand_path()
   end
 
+  @doc "Read local history metadata with a fallback to the previous checkpoint."
   @spec read_meta(String.t() | nil) :: {:ok, map()} | {:error, term()}
   def read_meta(path \\ nil) do
     with {:ok, content} <-
@@ -33,6 +35,7 @@ defmodule LLMDB.History.Bundle do
   end
 
   @doc false
+  @spec with_checkpoint(Path.t(), (Path.t() -> result)) :: result when result: term()
   def with_checkpoint(path, read) do
     case read.(path) do
       {:error, reason} when reason in [:enoent, :history_unavailable] ->
@@ -51,6 +54,7 @@ defmodule LLMDB.History.Bundle do
 
   @stale_lock_seconds 300
 
+  @doc "Extract and verify a history archive before replacing the active directory."
   @spec install_archive(String.t(), String.t() | nil) :: :ok | {:error, term()}
   def install_archive(archive_path, destination \\ nil) when is_binary(archive_path) do
     suffix = :crypto.strong_rand_bytes(12) |> Base.url_encode64(padding: false)

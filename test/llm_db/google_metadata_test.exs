@@ -1,10 +1,14 @@
 defmodule LLMDB.GoogleMetadataTest do
   use ExUnit.Case, async: true
 
-  alias LLMDB.Maintenance.Pricing, as: PricingValidation
-  alias LLMDB.{ExecutionContract, Model, Pricing, Provider, Validate}
   alias LLMDB.Build.Normalize
+  alias LLMDB.ExecutionContract
+  alias LLMDB.Maintenance.Pricing, as: PricingValidation
+  alias LLMDB.Model
+  alias LLMDB.Pricing
+  alias LLMDB.Provider
   alias LLMDB.Sources.Local
+  alias LLMDB.Validate
 
   @local_dir "priv/llm_db/local"
 

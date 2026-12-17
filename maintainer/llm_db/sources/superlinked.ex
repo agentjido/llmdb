@@ -94,6 +94,7 @@ defmodule LLMDB.Sources.Superlinked do
   end
 
   @doc "Transforms the Superlinked catalog into canonical LLMDB data."
+  @spec transform(map()) :: LLMDB.Source.data()
   def transform(%{"models" => models}) when is_list(models) do
     models =
       models

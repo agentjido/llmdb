@@ -5,6 +5,7 @@ defmodule LLMDB.Sources.Remote do
 
   @type pull_result :: :noop | {:ok, String.t()} | {:error, term()}
 
+  @doc "Request the source with cache validators and store an updated response."
   @spec pull(String.t(), keyword()) :: pull_result()
   def pull(url, opts) when is_binary(url) and is_list(opts) do
     {cache_path, manifest_path} = paths(url, opts)
@@ -20,6 +21,7 @@ defmodule LLMDB.Sources.Remote do
   @spec load(String.t(), keyword()) :: {:ok, term()} | {:error, term()}
   defdelegate load(url, opts), to: Cache
 
+  @doc "Save a JSON response and its integrity manifest in the source cache."
   @spec store(String.t(), term(), keyword()) :: {:ok, String.t()} | {:error, term()}
   def store(url, body, opts) when is_binary(url) and is_list(opts) do
     {cache_path, manifest_path} = paths(url, opts)
@@ -31,6 +33,7 @@ defmodule LLMDB.Sources.Remote do
   @spec cache_path(String.t(), keyword()) :: String.t()
   defdelegate cache_path(url, opts), to: Cache, as: :path
 
+  @doc "Request JSON and return either the decoded document or a transport, status or decoding error."
   @spec request_json(String.t(), keyword()) :: {:ok, term()} | {:error, term()}
   def request_json(url, req_opts) when is_binary(url) and is_list(req_opts) do
     request = Keyword.get(req_opts, :request, &Req.get/2)
@@ -40,6 +43,42 @@ defmodule LLMDB.Sources.Remote do
       {:ok, %Req.Response{status: 200, body: body}} -> decode_body(body)
       {:ok, %Req.Response{status: status}} -> {:error, {:http_status, status}}
       {:error, reason} -> {:error, reason}
+    end
+  end
+
+  @doc "Fetch pages in order and reject malformed pages or a repeated continuation cursor."
+  @spec request_pages(String.t(), keyword(), atom(), (term() ->
+                                                        {list(), String.t() | nil} | :invalid)) ::
+          {:ok, list()} | {:error, term()}
+  def request_pages(url, opts, cursor_key, decode) do
+    request_pages(url, opts, cursor_key, decode, %{}, [])
+  end
+
+  defp request_pages(url, opts, key, decode, seen, rows) do
+    with {:ok, body} <- request_json(url, opts) do
+      case decode.(body) do
+        {page, nil} ->
+          {:ok, Enum.reverse(rows, page)}
+
+        {page, cursor} when is_binary(cursor) and cursor != "" ->
+          if Map.has_key?(seen, cursor) do
+            {:error, :repeated_cursor}
+          else
+            next = put_in(opts, [:params, key], cursor)
+
+            request_pages(
+              url,
+              next,
+              key,
+              decode,
+              Map.put(seen, cursor, true),
+              Enum.reverse(page, rows)
+            )
+          end
+
+        _ ->
+          {:error, :invalid_shape}
+      end
     end
   end
 

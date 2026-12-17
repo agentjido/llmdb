@@ -57,7 +57,10 @@ defmodule LLMDB.Sources.Google do
     req_opts = Keyword.put(req_opts, :headers, headers)
 
     page_size = Map.get(opts, :page_size, 1000)
-    all_models = fetch_all_pages(url, req_opts, page_size, [])
+    params = [pageSize: page_size]
+
+    all_models =
+      Remote.request_pages(url, Keyword.put(req_opts, :params, params), :pageToken, &page/1)
 
     case all_models do
       {:ok, models} ->
@@ -133,6 +136,7 @@ defmodule LLMDB.Sources.Google do
   }
   ```
   """
+  @spec transform(map()) :: LLMDB.Source.data()
   def transform(content) when is_map(content) do
     models_list =
       content
@@ -216,32 +220,11 @@ defmodule LLMDB.Sources.Google do
     end
   end
 
-  defp fetch_all_pages(url, req_opts, page_size, acc) do
-    params = [pageSize: page_size]
-    req_opts = Keyword.put(req_opts, :params, params)
-
-    case Remote.request_json(url, req_opts) do
-      {:ok, body} when is_map(body) ->
-        models = Map.get(body, "models", [])
-        next_page_token = Map.get(body, "nextPageToken")
-        new_acc = acc ++ models
-
-        if next_page_token && not Enum.empty?(models) do
-          req_opts =
-            Keyword.put(req_opts, :params, pageSize: page_size, pageToken: next_page_token)
-
-          fetch_all_pages(url, req_opts, page_size, new_acc)
-        else
-          {:ok, new_acc}
-        end
-
-      {:ok, _body} ->
-        {:error, :invalid_shape}
-
-      {:error, reason} ->
-        {:error, reason}
-    end
+  defp page(%{"models" => models} = body) when is_list(models) do
+    {models, body["nextPageToken"]}
   end
+
+  defp page(_body), do: :invalid
 
   defp put_if_present(map, _key, nil), do: map
   defp put_if_present(map, key, value), do: Map.put(map, key, value)

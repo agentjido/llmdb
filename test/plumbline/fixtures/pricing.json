@@ -1,0 +1,14 @@
+{
+  "pricing": {
+    "currency": "USD",
+    "components": [
+      {"id": "token.input", "kind": "token", "per": 1000000, "rate": 4.0},
+      {
+        "id": "pricing.batch",
+        "applies_to": ["token.input"],
+        "applies_when": {"api": "batch"},
+        "multiplier": 0.5
+      }
+    ]
+  }
+}

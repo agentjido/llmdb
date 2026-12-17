@@ -1,8 +1,10 @@
 defmodule LLMDB.AnthropicPricingCoverageTest do
   use ExUnit.Case, async: true
 
+  alias LLMDB.Loader
   alias LLMDB.Maintenance.Pricing, as: PricingValidation
-  alias LLMDB.{Loader, Model, Pricing}
+  alias LLMDB.Model
+  alias LLMDB.Pricing
 
   @rates %{
     "claude-fable-5" => [10.0, 50.0, 1.0, 12.5],

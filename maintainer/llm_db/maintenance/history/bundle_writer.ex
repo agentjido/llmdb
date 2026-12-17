@@ -4,6 +4,7 @@ defmodule LLMDB.Maintenance.History.BundleWriter do
 
   alias LLMDB.{History.Bundle, Snapshot}
 
+  @doc "Package the local history output and write its release metadata."
   @spec bundle(keyword()) ::
           {:ok, %{archive_path: String.t(), metadata_path: String.t(), metadata: map()}}
           | {:error, term()}

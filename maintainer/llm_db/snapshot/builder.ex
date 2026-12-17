@@ -21,6 +21,7 @@ defmodule LLMDB.Snapshot.Builder do
           metadata_path: String.t()
         }
 
+  @doc "Build a snapshot and its metadata in memory. If a report path is set, verify the candidate against the baseline."
   @spec build(keyword()) :: {:ok, artifact()} | {:error, term()}
   def build(opts \\ []) do
     # Local previews can use partial sources. Publication always requires a complete catalog.
@@ -69,6 +70,7 @@ defmodule LLMDB.Snapshot.Builder do
     }
   end
 
+  @doc "Write the snapshot and metadata to the output directory and optionally install the source snapshot."
   @spec write!(artifact(), keyword()) :: artifact()
   def write!(artifact, opts \\ []) do
     ensure_installable!(artifact, opts)
@@ -85,6 +87,7 @@ defmodule LLMDB.Snapshot.Builder do
     artifact
   end
 
+  @doc "Check the snapshot ID and local build metadata, or just the source ID for an installation."
   @spec up_to_date?(artifact(), keyword()) :: boolean()
   def up_to_date?(artifact, opts \\ []) do
     if Keyword.get(opts, :install_source, false) do

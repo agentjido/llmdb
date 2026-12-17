@@ -34,16 +34,17 @@ catalog and `mix hex.build` to measure the full archive.
 
 ## Hex package manifest
 
-The package deliberately includes:
+The package includes these files.
 
-- `lib` and `mix.exs` for runtime code and `mix llm_db.model.install`;
-- `priv/llm_db/catalog.cdb` for offline catalog use;
-- `config` for package defaults;
-- `guides`, `README.md`, and `CHANGELOG.md` for HexDocs and release history;
-- `LICENSE` for licensing.
+- `lib` and `mix.exs` for runtime code and `mix llm_db.model.install`
+- `priv/llm_db/catalog.cdb` for offline catalog use
+- `config` for package defaults
+- `guides`, `README.md`, and `CHANGELOG.md` for HexDocs and release history
+- `usage-rules.md` for agents that use the library
+- `LICENSE` for licensing
 
 Run catalog, history, SQLite, npm, and release tasks from the source checkout.
 Their code is in `maintainer/`, with the maintainer configuration and provider
 adapters. Hex excludes that directory, the contributor instructions
-(`AGENTS.md`, `usage-rules.md`), and the repository formatter configuration
+(`AGENTS.md`), and the repository formatter configuration
 (`.formatter.exs`).

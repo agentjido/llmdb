@@ -1,8 +1,9 @@
 defmodule LLMDB.OpenAIGPT62Test do
   use ExUnit.Case, async: true
 
-  alias LLMDB.{Model, Pricing}
   alias LLMDB.Build.Normalize
+  alias LLMDB.Model
+  alias LLMDB.Pricing
   alias LLMDB.Sources.Local
 
   @ids ~w(gpt-6.2-astra gpt-6.2-sol)

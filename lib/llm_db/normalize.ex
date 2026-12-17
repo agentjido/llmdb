@@ -48,6 +48,7 @@ defmodule LLMDB.Normalize do
   def normalize_provider_id(_), do: {:error, :bad_provider}
 
   @doc false
+  @spec normalize_provider_key(binary()) :: {:ok, String.t()} | {:error, :bad_provider}
   def normalize_provider_key(provider_id) when is_binary(provider_id) do
     if valid_provider_string?(provider_id) do
       {:ok, String.replace(provider_id, ["-", "."], "_")}
@@ -67,11 +68,9 @@ defmodule LLMDB.Normalize do
   # Custom providers can be declared by trusted runtime configuration. Accept
   # their atoms only after another trusted code path has created them.
   defp existing_provider_atom(str) do
-    try do
-      {:ok, String.to_existing_atom(str)}
-    rescue
-      ArgumentError -> {:error, :unknown_provider}
-    end
+    {:ok, String.to_existing_atom(str)}
+  rescue
+    ArgumentError -> {:error, :unknown_provider}
   end
 
   defp valid_provider_string?(str) when is_binary(str) do

@@ -1,6 +1,8 @@
 defmodule LLMDB.Sources.Cache do
   @moduledoc false
 
+  @doc "Read cached JSON for a source URL and distinguish an absent cache from a read error."
+  @spec load(String.t(), keyword()) :: {:ok, term()} | {:error, term()}
   def load(url, opts) do
     case File.read(path(url, opts)) do
       {:ok, content} -> decode(content)
@@ -9,6 +11,8 @@ defmodule LLMDB.Sources.Cache do
     end
   end
 
+  @doc "Combine the cache directory and source name with a digest of the URL."
+  @spec path(String.t(), keyword()) :: Path.t()
   def path(url, opts) do
     cache_dir = Keyword.fetch!(opts, :cache_dir)
     cache_key = Keyword.fetch!(opts, :cache_key)
@@ -16,6 +20,8 @@ defmodule LLMDB.Sources.Cache do
     Path.join(cache_dir, "#{cache_key}-#{hash}.json")
   end
 
+  @doc "Decode cached JSON and identify malformed documents."
+  @spec decode(binary()) :: {:ok, term()} | {:error, {:json_error, Jason.DecodeError.t()}}
   def decode(content) do
     case Jason.decode(content) do
       {:ok, decoded} -> {:ok, decoded}

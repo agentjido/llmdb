@@ -202,7 +202,10 @@ defmodule LLMDB.Loader do
 
   defp canonical_digest_term(term), do: term
 
-  # Private helpers
+  @doc "Decode a snapshot into providers, models, generation time and source revision."
+  @spec snapshot_items(map()) ::
+          {:ok, {[Provider.t()], [Model.t()], String.t() | nil, String.t() | nil}}
+          | {:error, term()}
   defdelegate snapshot_items(document), to: LLMDB.Archive
 
   defp deserialize_modality_list(list) when is_list(list) do
@@ -377,6 +380,8 @@ defmodule LLMDB.Loader do
   end
 
   @doc false
+  @spec snapshot_source(keyword()) ::
+          :packaged | Path.t() | {:file, Path.t()} | {:github_releases, keyword() | map()}
   def snapshot_source(opts) do
     case Keyword.get(opts, :snapshot_source, Config.get().snapshot_source) do
       :packaged -> Application.get_env(:llm_db, :snapshot_path) || :packaged

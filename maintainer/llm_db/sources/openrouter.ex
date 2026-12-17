@@ -150,6 +150,7 @@ defmodule LLMDB.Sources.OpenRouter do
   These are separate entries with potentially different pricing, limits, and capabilities.
   Model IDs may contain `/` which is part of the ID string, not a provider delimiter.
   """
+  @spec transform(map()) :: LLMDB.Source.data()
   def transform(content) when is_map(content) do
     models = Map.get(content, "data", [])
 

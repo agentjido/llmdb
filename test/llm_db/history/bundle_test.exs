@@ -1,8 +1,10 @@
 defmodule LLMDB.History.BundleTest do
   use ExUnit.Case, async: true
 
+  alias LLMDB.History.Bundle
+  alias LLMDB.History.Reader
   alias LLMDB.Maintenance.History.BundleWriter
-  alias LLMDB.{History.Bundle, History.Reader, Snapshot}
+  alias LLMDB.Snapshot
 
   @tag :tmp_dir
   test "installs a checkpoint without stale generated files", %{tmp_dir: dir} do

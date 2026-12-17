@@ -103,24 +103,31 @@ defmodule LLMDB.Snapshot do
   @spec build_meta_path() :: String.t()
   def build_meta_path, do: Path.join(build_dir(), @snapshot_meta_filename)
 
+  @doc "Return the filename of the canonical snapshot document."
   @spec snapshot_filename() :: String.t()
   def snapshot_filename, do: @snapshot_filename
 
+  @doc "Return the filename of the metadata for a single snapshot."
   @spec snapshot_meta_filename() :: String.t()
   def snapshot_meta_filename, do: @snapshot_meta_filename
 
+  @doc "Return the filename of the latest snapshot entry."
   @spec latest_filename() :: String.t()
   def latest_filename, do: @latest_filename
 
+  @doc "Return the filename of the ordered list of published snapshots."
   @spec snapshot_index_filename() :: String.t()
   def snapshot_index_filename, do: @snapshot_index_filename
 
+  @doc "Return the release filename of the history metadata."
   @spec history_meta_filename() :: String.t()
   def history_meta_filename, do: @history_meta_filename
 
+  @doc "Return the release filename of the compressed history bundle."
   @spec history_archive_filename() :: String.t()
   def history_archive_filename, do: @history_archive_filename
 
+  @doc "Return the filename of the incremental history checkpoint."
   @spec history_state_filename() :: String.t()
   def history_state_filename, do: @history_state_filename
 

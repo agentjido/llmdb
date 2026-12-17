@@ -23,6 +23,7 @@ defmodule LLMDB.Enrich.AzureWireProtocol.Pull do
     "azureml-alibaba"
   ]
 
+  @doc "Fetch the Azure registry pages and retain the current cache when the service rate limits requests."
   @spec pull(map()) :: :noop | {:ok, String.t()} | {:error, term()}
   def pull(opts \\ %{}) do
     req_opts = Map.get(opts, :req_opts, [])

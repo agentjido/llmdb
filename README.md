@@ -387,6 +387,14 @@ config :req_llm, custom_providers: [MyApp.ReqLLM.Providers.Local]
 mix setup  # Install dependencies and git hooks
 ```
 
+### Public API checks
+
+Use Elixir 1.20 and run `mix plumbline.ci` before you submit a change.
+Run `mix test test/plumbline test/contracts` to check the declarations and
+behavior of the public API. The contracts cover `LLMDB`, `LLMDB.Model`,
+`LLMDB.Provider` and `LLMDB.Pricing`. A change to these declarations needs
+maintainer review. See the [support policy](guides/api-and-support-policy.md).
+
 ### Git Hooks
 
 This project uses [git_hooks](https://hex.pm/packages/git_hooks) to enforce code quality. Hooks install automatically on `mix compile` in dev:

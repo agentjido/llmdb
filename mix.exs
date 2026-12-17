@@ -17,6 +17,7 @@ defmodule LLMDB.MixProject do
       description: @description,
       package: package(),
       elixirc_paths: elixirc_paths(Mix.env()),
+      test_ignore_filters: ["test/plumbline/standard.exs"],
       test_coverage: [summary: [threshold: 50]],
 
       # Dialyzer configuration
@@ -38,6 +39,8 @@ defmodule LLMDB.MixProject do
           "guides/model-spec-formats.md",
           "guides/model-struct-evolution-proposal.md",
           "guides/package-footprint.md",
+          "guides/npm-package-spike.md",
+          "guides/openai-devday-rollout.md",
           "guides/snapshot-formats.md",
           "guides/sqlite-catalog.md",
           "guides/pricing-and-billing.md",
@@ -61,6 +64,7 @@ defmodule LLMDB.MixProject do
             LLMDB.LoadError,
             LLMDB.Model,
             LLMDB.Provider,
+            LLMDB.Pricing,
             LLMDB.Spec
           ],
           "Supported Build Extensions": [
@@ -71,14 +75,16 @@ defmodule LLMDB.MixProject do
             ~r/^Mix\.Tasks\.LlmDb\./
           ],
           "Maintainer Internals": [
+            LLMDB.Archive,
             LLMDB.Engine,
+            LLMDB.ExecutionContract,
             LLMDB.Snapshot.Builder,
             ~r/^LLMDB\.(Enrich|History|Validate)(\.|$)/,
             ~r/^LLMDB\.Sources\./
           ],
           "Internal Runtime Implementation": [
             LLMDB.Snapshot.ReleaseStore,
-            ~r/^LLMDB\.(Catalog|Config|Generated|Loader|Merge|ModelResolver|Normalize|Packaged|Pricing|Query|Runtime)(\.|$)/
+            ~r/^LLMDB\.(Catalog|Config|Generated|Loader|Merge|ModelResolver|Normalize|Packaged|Query|Runtime|Schema)(\.|$)/
           ]
         ]
       ]
@@ -115,7 +121,13 @@ defmodule LLMDB.MixProject do
       {:ex_doc, "~> 0.40", only: :dev, runtime: false},
       {:git_ops, "~> 2.12", only: :dev, runtime: false},
       {:git_hooks, "~> 0.9", only: :dev, runtime: false},
+      {:plumbline, "~> 0.7.0",
+       only: if(Version.match?(System.version(), "~> 1.20"), do: [:dev, :test], else: []),
+       runtime: false},
       {:dialyxir, "~> 1.4", only: [:dev, :test], runtime: false},
+      {:ex_slop, "~> 0.4.5", only: [:dev, :test], runtime: false},
+      {:ex_dna, "~> 1.6", only: [:dev, :test], runtime: false},
+      {:reach, "~> 2.8", only: [:dev, :test], runtime: false},
       {:credo, "~> 1.7", only: [:dev, :test], runtime: false},
       {:usage_rules, "~> 1.3", only: :dev, runtime: false}
     ] ++ source_deps()
@@ -144,7 +156,8 @@ defmodule LLMDB.MixProject do
         "GitHub" => @source_url,
         "Website" => "https://agentjido.xyz"
       },
-      files: ~w(config guides lib priv/llm_db/catalog.cdb mix.exs LICENSE README.md CHANGELOG.md)
+      files:
+        ~w(config guides lib priv/llm_db/catalog.cdb mix.exs LICENSE README.md usage-rules.md CHANGELOG.md)
     ]
   end
 
@@ -221,12 +234,19 @@ defmodule Mix.Tasks.Compile.LlmDbCatalog do
       :crypto.hash(:sha256, Enum.map(files, &[&1, 0, :crypto.hash(:sha256, File.read!(&1))]))
 
     manifest = Path.join(Mix.Project.manifest_path(), "compile.llm_db_catalog")
+    # All Mix environments share the CDB in priv. Reuse it only when both
+    # its source fingerprint and its bytes match a successful build.
+    shared = "_build/llm_db/compile.llm_db_catalog"
     current = digest()
 
     if current && File.read(manifest) == {:ok, fingerprint <> current} do
       {:noop, []}
     else
-      build_catalog!()
+      unless current && File.read(shared) == {:ok, fingerprint <> current} do
+        build_catalog!()
+        File.mkdir_p!(Path.dirname(shared))
+        File.write!(shared, fingerprint <> digest())
+      end
 
       # A Git or path dependency builds the CDB from the compiled adapters.
       # Refresh its external resource before Mix writes the application.

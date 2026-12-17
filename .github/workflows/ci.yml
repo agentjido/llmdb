@@ -73,6 +73,52 @@ jobs:
       - name: Validate downstream TypeScript package
         run: npm run npm:check
 
+  plumbline:
+    name: Plumbline / Elixir 1.20
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # The event base SHA can be older than the merge commit's first parent.
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Read the approved lock from the pull request base
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          # The first adoption has no lock on the base branch.
+          entry=$(git ls-tree "$BASE_SHA" -- test/plumbline/standard.lock)
+          if [[ -n "$entry" ]]; then
+            git show "$BASE_SHA:test/plumbline/standard.lock" > "$RUNNER_TEMP/plumbline.base.lock"
+            echo "PLUMBLINE_BASE_LOCK=$RUNNER_TEMP/plumbline.base.lock" >> "$GITHUB_ENV"
+          fi
+
+      - uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124 # v1
+        with:
+          otp-version: "29"
+          elixir-version: "1.20"
+
+      - name: Prepare the catalog and dependencies
+        run: |
+          mix local.hex --force
+          mix local.rebar --force
+          mix deps.get --check-locked
+          mix llm_db.build --install-source
+
+      - name: Verify the quality standard, public API and behavior
+        run: |
+          test -s test/plumbline/standard.lock
+          mix compile
+          # Switching from dev to test must keep the catalog used for the report.
+          sha256sum priv/llm_db/catalog.cdb > "$RUNNER_TEMP/llmdb-catalog.sha256"
+          mix plumbline.ci
+          sha256sum --check "$RUNNER_TEMP/llmdb-catalog.sha256"
+
   lint:
     name: Lint
     runs-on: ubuntu-24.04

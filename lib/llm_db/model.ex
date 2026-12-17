@@ -278,12 +278,13 @@ defmodule LLMDB.Model do
             coerce: true
           )
 
-  @type t :: unquote(Zoi.type_spec(@schema))
+  @type t :: unquote(LLMDB.Schema.type_spec(@schema))
 
   @enforce_keys Zoi.Struct.enforce_keys(@schema)
   defstruct Zoi.Struct.struct_fields(@schema)
 
   @doc "Returns the Zoi schema for Model"
+  @spec schema() :: Zoi.schema()
   def schema, do: @schema
 
   @doc """
@@ -398,15 +399,17 @@ defmodule LLMDB.Model do
         ],
         execution,
         fn key, acc ->
-          update_in_nested_map(acc, key, fn operation ->
-            operation
-            |> normalize_string_field(:family)
-            |> normalize_string_field(:wire_protocol)
-            |> normalize_string_field(:transport)
-          end)
+          update_in_nested_map(acc, key, &normalize_operation/1)
         end
       )
     end)
+  end
+
+  defp normalize_operation(operation) do
+    operation
+    |> normalize_string_field(:family)
+    |> normalize_string_field(:wire_protocol)
+    |> normalize_string_field(:transport)
   end
 
   defp update_in_nested_map(attrs, key, fun) when is_map(attrs) do
@@ -475,23 +478,20 @@ defmodule LLMDB.Model do
     declared = lifecycle_status(model)
     lifecycle = model.lifecycle || %{}
 
-    deprecated_at =
-      parse_datetime(Map.get(lifecycle, :deprecated_at) || Map.get(lifecycle, "deprecated_at"))
-
-    retires_at =
-      parse_datetime(Map.get(lifecycle, :retires_at) || Map.get(lifecycle, "retires_at"))
+    deprecated_at = lifecycle_date(lifecycle, :deprecated_at)
+    retires_at = lifecycle_date(lifecycle, :retires_at)
 
     cond do
       declared == "retired" ->
         "retired"
 
-      not is_nil(retires_at) and DateTime.compare(now, retires_at) != :lt ->
+      reached?(now, retires_at) ->
         "retired"
 
       declared == "deprecated" ->
         "deprecated"
 
-      not is_nil(deprecated_at) and DateTime.compare(now, deprecated_at) != :lt ->
+      reached?(now, deprecated_at) ->
         "deprecated"
 
       model.retired ->
@@ -504,6 +504,13 @@ defmodule LLMDB.Model do
         "active"
     end
   end
+
+  defp lifecycle_date(lifecycle, key) do
+    parse_datetime(Map.get(lifecycle, key) || Map.get(lifecycle, Atom.to_string(key)))
+  end
+
+  defp reached?(_now, nil), do: false
+  defp reached?(now, date), do: DateTime.compare(now, date) != :lt
 
   @doc """
   Returns true if the model is deprecated or retired (effective status).
@@ -600,7 +607,7 @@ defmodule LLMDB.Model do
       [_single] ->
         nil
 
-      parts when length(parts) >= 2 ->
+      [_, _ | _] ->
         parts
         |> Enum.slice(0..-2//1)
         |> Enum.join("-")

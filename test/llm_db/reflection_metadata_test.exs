@@ -1,8 +1,12 @@
 defmodule LLMDB.ReflectionMetadataTest do
   use ExUnit.Case, async: true
 
-  alias LLMDB.{ExecutionContract, Model, Packaged, Provider}
   alias LLMDB.Build.Normalize
+  alias LLMDB.ExecutionContract
+  alias LLMDB.Generated.ProviderRegistry
+  alias LLMDB.Model
+  alias LLMDB.Packaged
+  alias LLMDB.Provider
   alias LLMDB.Sources.Local
 
   @model_id "Beam-1.0-501B-A23B"
@@ -109,6 +113,6 @@ defmodule LLMDB.ReflectionMetadataTest do
       assert model["execution"][operation]["wire_protocol"] == "openai_chat"
     end
 
-    assert {:ok, :reflection} = LLMDB.Generated.ProviderRegistry.fetch("reflection")
+    assert {:ok, :reflection} = ProviderRegistry.fetch("reflection")
   end
 end

@@ -42,6 +42,7 @@ defmodule LLMDB.Snapshot.Sparse do
     "tags" => nil
   }
 
+  @doc "Remove default fields to produce the sparse snapshot wire format."
   @spec encode(map()) :: map()
   def encode(snapshot) when is_map(snapshot) do
     update_providers(snapshot, fn provider ->
@@ -51,6 +52,7 @@ defmodule LLMDB.Snapshot.Sparse do
     end)
   end
 
+  @doc "Restore schema defaults omitted from a sparse snapshot."
   @spec expand(map()) :: map()
   def expand(snapshot) when is_map(snapshot) do
     update_providers(snapshot, fn provider ->

@@ -1,10 +1,14 @@
 defmodule LLMDB.DeepinfraDiscountPricingTest do
   use ExUnit.Case, async: true
 
-  alias LLMDB.Maintenance.Pricing, as: PricingValidation
-  alias LLMDB.{Merge, Model, Pricing}
   alias LLMDB.Build.Normalize
-  alias LLMDB.Sources.{Local, ModelsDev, Remote}
+  alias LLMDB.Maintenance.Pricing, as: PricingValidation
+  alias LLMDB.Merge
+  alias LLMDB.Model
+  alias LLMDB.Pricing
+  alias LLMDB.Sources.Local
+  alias LLMDB.Sources.ModelsDev
+  alias LLMDB.Sources.Remote
 
   @expected %{
     "Qwen/Qwen3.8-27B" => %{input: 0.15, output: 1.875, cache_read: 0.0375},

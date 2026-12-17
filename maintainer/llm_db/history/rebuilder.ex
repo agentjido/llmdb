@@ -22,6 +22,7 @@ defmodule LLMDB.History.Rebuilder do
           to_snapshot_id: String.t() | nil
         }
 
+  @doc "Rebuild history events from an ordered snapshot index and an optional checkpoint."
   @spec rebuild(keyword()) :: {:ok, summary()} | {:error, term()}
   def rebuild(opts) when is_list(opts) do
     observations =

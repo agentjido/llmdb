@@ -1,20 +1,28 @@
 defmodule LLMDB.ModelMetadata do
   @moduledoc false
 
-  alias LLMDB.{InstalledModels, Model, Spec}
   alias LLMDB.Generated.ProviderRegistry
+  alias LLMDB.InstalledModels
+  alias LLMDB.Model
+  alias LLMDB.Spec
 
   @origin "https://llmcatalog.dev/api/v1/models"
   @max_bytes 65_536
   @fields ~w(id provider name release_date last_updated knowledge limits cost pricing
              modalities capabilities tags deprecated retired lifecycle catalog_only aliases)
 
+  @doc "Fetch public metadata for an exact offer and verify the response identity."
+  @spec fetch(String.t() | {atom() | String.t(), String.t()}, keyword(), String.t()) ::
+          {:ok, Model.t()} | {:error, term()}
   def fetch(spec, opts, origin \\ @origin) do
     with {:ok, {provider, id}, body} <- fetch_document(spec, opts, origin, "") do
       decode(body, Atom.to_string(provider), id)
     end
   end
 
+  @doc "Fetch an installable offer and return the validated model, revision and original JSON."
+  @spec fetch_definition(String.t() | {atom() | String.t(), String.t()}, keyword(), String.t()) ::
+          {:ok, Model.t(), String.t(), binary()} | {:error, term()}
   def fetch_definition(spec, opts \\ [], origin \\ @origin) do
     with {:ok, {provider, id}, body} <- fetch_document(spec, opts, origin, "?format=definition"),
          {:ok, %Model{provider: ^provider, id: ^id} = model, revision} <-
