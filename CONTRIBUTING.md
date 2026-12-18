@@ -65,7 +65,7 @@ mix test test/llm_db/your_test.exs
 
 ## Code Quality Standards
 
-Run `mix plumbline.ci` on Elixir 1.20 with the locked Hex dependency.
+Run `mix plumbline.ci` on Elixir 1.20 with the locked Plumbline revision.
 The local `LLMDB.Checks.Catalog` step runs `mix catalog.verify`. It reads
 the generated catalog with strict integrity checks and builds it again
 from the same inputs. The revision must match. It writes only to `_build`.
@@ -74,6 +74,27 @@ Run `mix plumbline --only obligations` to check the behavior contracts.
 The tariff contract checks both sides of a price boundary, missing
 context, overlapping rates and duplicate discounts. Review the evidence
 in `mix plumbline --report` before proposing a stronger lock.
+
+### Check pricing scenarios
+
+The [pricing feature](test/contracts/features/pricing.feature) describes
+the three cases of `llmdb.pricing.I1` in the
+[standard](test/plumbline/standard.exs). Plumbline checks that the IDs
+match and runs the [ExUnit tests](test/plumbline/behavior/pricing_test.exs)
+against a local fixture. A batch request pays USD 2 per million input
+tokens. A synchronous request pays USD 4. A request without an API must
+return a missing context error.
+
+```sh
+mix plumbline.behavior --feature pricing
+mix plumbline.behavior --scenario batch --agent
+mix plumbline.ci
+mix plumbline.climb
+```
+
+The first two commands leave the saved assessment unchanged. Run CI to
+update the results for all named cases and the separate tariff tests.
+Review changes to the feature with the assertions and the pricing fixture.
 
 All contributions must pass these checks:
 
