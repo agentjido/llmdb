@@ -96,6 +96,47 @@ The first two commands leave the saved assessment unchanged. Run CI to
 update the results for all named cases and the separate tariff tests.
 Review changes to the feature with the assertions and the pricing fixture.
 
+### Check what a passing price test can miss
+
+Run the following commands after CI passes. The challenge changes one
+expression at a time in a separate Elixir process. It runs only the
+tests for this obligation. A change that the tests miss can give the
+challenge exit code 1. Read the climb even if that happens.
+
+```sh
+mix plumbline.climb --agent --limit 1
+mix plumbline.challenge llmdb.pricing.I1
+mix plumbline.climb --limit 1
+```
+
+For example, the batch and synchronous tests checked the price and
+`per: 1_000_000`. Both still passed when a mutation removed the
+`unit` field. The [additional tests](test/contracts/strength/pricing_test.exs)
+use the same fixture and require `unit: "token"`. They keep the approved
+tests and case IDs intact.
+
+Here is the pricing section of the climb after that change.
+
+```text
+  llmdb.pricing.I1 · complete · LLMDB.Pricing · 110 killed, 240 survived, 0 timed out, 13 invalid
+    llmdb.pricing.I1/batch · 95 detected · 11 unique
+    llmdb.pricing.I1/sync · 83 detected · 4 unique
+    llmdb.pricing.I1/unknown_api · 72 detected · 8 unique
+```
+
+The original three tests caught 103 of the same 350 valid changes.
+Both new tests caught the same seven missed changes. The total counts
+each change once. The challenge covers the entire pricing module.
+Some survivors affect other behavior. Check each change against the
+feature before adding an assertion.
+
+To repeat the comparison, save the full climb JSON and
+`cover/plumbline/challenges/llmdb.pricing.I1.json` before editing a test.
+Run CI and the same challenge again. Compare the `specification` and
+`challenge_set` values and check that the pricing source and fixture
+stayed the same. A focused challenge with `--only` can confirm one
+change. It cannot replace the full comparison.
+
 All contributions must pass these checks:
 
 ### Formatting
