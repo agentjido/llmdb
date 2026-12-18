@@ -1,0 +1,187 @@
+id = "gemini-helium"
+provider_model_id = "gemini-helium"
+name = "Gemini Helium"
+family = "gemini"
+release_date = "2026-12-18"
+last_updated = "2026-12-18"
+doc_url = "https://aistudio.google.com/docs/models/gemini-helium"
+
+# Input, thinking and output share one window. Long decodes use 65,536-token segments.
+[limits]
+context = 1048576
+input = 1048576
+output = 1048576
+
+# Standard paid tier. Output includes thinking tokens.
+[cost]
+input = 1.5
+output = 7.5
+cache_read = 0.075
+
+[pricing]
+currency = "USD"
+merge = "merge_by_id"
+
+[[pricing.components]]
+id = "token.input"
+role = "rate"
+kind = "token"
+unit = "token"
+per = 1000000
+rate = 1.5
+meter = "input_tokens"
+source = "provider_docs"
+
+[[pricing.components]]
+id = "token.output"
+role = "rate"
+kind = "token"
+unit = "token"
+per = 1000000
+rate = 7.5
+meter = "output_tokens"
+source = "provider_docs"
+
+[[pricing.components]]
+id = "token.cache_read"
+role = "rate"
+kind = "token"
+unit = "token"
+per = 1000000
+rate = 0.075
+meter = "cache_read_tokens"
+source = "provider_docs"
+
+[[pricing.components]]
+id = "tool.web_search"
+role = "rate"
+kind = "tool"
+tool = "web_search"
+unit = "query"
+per = 1000
+rate = 14.0
+meter = "web_search_queries"
+source = "provider_docs"
+notes = "Applies after the shared monthly allowance."
+
+[[pricing.components]]
+id = "tool.google_maps"
+role = "rate"
+kind = "tool"
+tool = "google_maps"
+unit = "query"
+per = 1000
+rate = 14.0
+meter = "google_maps_queries"
+source = "provider_docs"
+notes = "Applies after the shared monthly allowance."
+
+[[pricing.components]]
+id = "pricing.batch"
+role = "modifier"
+kind = "other"
+unit = "other"
+multiplier = 0.5
+applies_to = ["token.*"]
+applies_when = { api = "batch" }
+mode = "batch"
+source = "provider_docs"
+
+[[pricing.components]]
+id = "pricing.flex"
+role = "modifier"
+kind = "other"
+unit = "other"
+multiplier = 0.5
+applies_to = ["token.*"]
+applies_when = { service_tier = "flex" }
+excludes_when = { api = "batch" }
+mode = "flex"
+source = "provider_docs"
+
+[[pricing.components]]
+id = "pricing.priority"
+role = "modifier"
+kind = "other"
+unit = "other"
+multiplier = 1.8
+applies_to = ["token.*"]
+applies_when = { service_tier = "priority" }
+excludes_when = { api = "batch" }
+mode = "priority"
+source = "provider_docs"
+
+[modalities]
+input = ["text", "image", "video", "audio", "pdf"]
+output = ["text"]
+
+[capabilities.reasoning]
+enabled = true
+
+[capabilities.reasoning.effort]
+supported = true
+values = ["minimal", "low", "medium", "high", "xhigh"]
+default = "high"
+
+[capabilities.tools]
+enabled = true
+
+[capabilities.json]
+native = true
+schema = true
+strict = false
+
+[capabilities.caching]
+type = "implicit"
+
+[capabilities.batch]
+supported = true
+
+[capabilities.code_execution]
+supported = true
+
+[lifecycle]
+status = "active"
+
+[extra]
+availability = "general"
+supported_generation_methods = ["generateContent", "countTokens", "batchGenerateContent"]
+reasoning_options = [{ type = "effort", values = ["minimal", "low", "medium", "high", "xhigh"] }]
+structured_output = true
+agentic_video_understanding = true
+default_video_processing = "auto"
+document_inputs = ["pdf", "office", "opendocument"]
+computer_use = "supported"
+explicit_caching = false
+implicit_cache_min_tokens = 4096
+google_maps_grounding = true
+google_search_grounding = true
+url_context = true
+long_decode = true
+long_decode_requires_background = false
+long_decode_interactions_requires_background = false
+long_decode_generate_content_continuation = true
+shared_context_window = true
+output_segment_limit = 65536
+default_synchronous_output_limit = 65536
+source_urls = [
+  "https://aistudio.google.com/docs/models/gemini-helium",
+  "https://aistudio.google.com/docs/changelog",
+  "https://aistudio.google.com/docs/thinking",
+  "https://aistudio.google.com/docs/long-decode",
+  "https://aistudio.google.com/docs/structured-output",
+  "https://aistudio.google.com/docs/function-calling",
+  "https://aistudio.google.com/docs/caching",
+  "https://aistudio.google.com/docs/pricing#gemini-helium"
+]
+
+[extra.pricing]
+sources_checked_at = "2026-12-18"
+free_tier = true
+cache_type = "implicit_only"
+cache_write_starts = "2027-01-12"
+cache_write = 1.875
+search_free_monthly_allowance = 5000
+search_allowance_scope = "shared_across_gemini_3_and_newer"
+maps_free_monthly_allowance = 5000
+maps_allowance_scope = "shared_across_gemini_3_and_newer"

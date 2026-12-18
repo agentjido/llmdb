@@ -423,6 +423,26 @@ TTL separately and apply its rate only to that duration's reported token count.
 Count input, output, and cache reads once. An omitted or `nil` TTL leaves both
 cache-write variants unresolved; it does not assume the cheaper duration.
 
+#### Gemini Helium
+
+For `google:gemini-helium` and `google_vertex:gemini-helium`, pass the billed
+`api` and `service_tier` to `LLMDB.Pricing.resolve/2`. For Vertex, also pass
+`region: "global"` or `region: "us"`. The `cost` fields give the standard
+paid rates for the Gemini API and the global rates for Vertex. Count thinking
+tokens as output. The implicit cache applies to shared prefixes of at least
+4,096 tokens.
+
+| Provider | Example pricing context | USD per million input / output / cached input tokens |
+| --- | --- | --- |
+| [Gemini API](https://aistudio.google.com/docs/pricing#gemini-helium) | `[api: "interactions", service_tier: "flex"]` | 0.75 / 3.75 / 0.0375 |
+| [Vertex AI](https://cloud.google.com/model-garden/pricing) | `[api: "generate_content", service_tier: "priority", region: "us"]` | 2.97 / 14.85 / 0.1485 |
+
+Both providers charge half the standard token rates for Batch. On Vertex,
+the [Deferred tier](https://docs.cloud.google.com/gemini/platform/models/deferred-tier)
+also gives this discount for eligible Interactions requests on the global
+endpoint. Price selection does not check account access. The catalog records
+the planned January 12, 2027 cache write charge in `extra["pricing"]` only.
+
 #### Gemini 4 Argon and Carbon price periods
 
 For Gemini 4 Argon and Gemini 4 Carbon, supply `pricing_period: "introductory"` for the published
