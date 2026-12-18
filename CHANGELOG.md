@@ -7,6 +7,17 @@ This project uses [Calendar Versioning](https://calver.org/) with the format `YY
 
 <!-- changelog -->
 
+## [2026.12.3](https://github.com/agentjido/llmdb/compare/2026.12.2...2026.12.3) (2026-12-18)
+
+
+
+
+### Features:
+
+* google: add Gemini Helium for Google and Vertex AI (#464) by mikehostetler
+
+* catalog: compile MessagePack CDB directly from pinned sources (#457) by mikehostetler
+
 ## [2026.12.2](https://github.com/agentjido/llmdb/compare/2026.12.1...2026.12.2) (2026-12-15)
 
 
