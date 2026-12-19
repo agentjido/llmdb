@@ -24,7 +24,13 @@ min_dimensions = 3072
 max_dimensions = 3072
 default_dimensions = 3072
 
+# The path template already supplies the models/ prefix.
+[execution.embed]
+supported = true
+provider_model_id = "gemini-embedding-001"
+
 [extra]
+batch_embed_path = "/models/{provider_model_id}:batchEmbedContents"
 type = "embedding"
 open_weights = false
 reasoning = false

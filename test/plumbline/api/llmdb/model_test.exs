@@ -222,6 +222,17 @@ if Version.match?(System.version(), "~> 1.20") do
                           optional(:transport) => nil | binary(),
                           optional(:wire_protocol) => nil | binary(),
                           supported: boolean()
+                        },
+                    optional(:video) =>
+                      nil
+                      | %{
+                          optional(:base_url) => nil | binary(),
+                          optional(:family) => nil | binary(),
+                          optional(:path) => nil | binary(),
+                          optional(:provider_model_id) => nil | binary(),
+                          optional(:transport) => nil | binary(),
+                          optional(:wire_protocol) => nil | binary(),
+                          supported: boolean()
                         }
                   },
               extra: nil | nil | map(),
