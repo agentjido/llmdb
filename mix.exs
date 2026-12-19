@@ -121,7 +121,10 @@ defmodule LLMDB.MixProject do
       {:ex_doc, "~> 0.40", only: :dev, runtime: false},
       {:git_ops, "~> 2.12", only: :dev, runtime: false},
       {:git_hooks, "~> 0.9", only: :dev, runtime: false},
-      {:plumbline, "~> 0.7.0",
+      # Use the scenario runner until it is available in a Hex release.
+      {:plumbline,
+       github: "agentjido/plumbline",
+       ref: "d3c355f7348da57ab891e0b2812f6052dfe319bb",
        only: if(Version.match?(System.version(), "~> 1.20"), do: [:dev, :test], else: []),
        runtime: false},
       {:dialyxir, "~> 1.4", only: [:dev, :test], runtime: false},
