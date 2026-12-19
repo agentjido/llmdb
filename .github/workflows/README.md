@@ -27,6 +27,12 @@ Runs on every push and pull request to ensure code quality.
 - Elixir versions: 1.18, 1.19
 - OTP versions: 27, 28
 
+For a reviewed API change, merge a separate PR that adds
+`test/plumbline/approvals/<PR number>.api` to the base branch. Put the old
+and new API hashes on one line, separated by a space. CI reads the approval
+from the base commit and requires every other byte of the lock to match.
+Update the API PR from the base branch and remove its approval file in that PR.
+
 ### 2. Integrate Catalog Snapshot (`integrate-snapshot.yml`)
 
 Runs when mergeable catalog inputs or build code reach `main`. It builds the
