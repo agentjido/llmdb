@@ -1,0 +1,15 @@
+id = "MiniMax-H3-Highspeed"
+
+[modalities]
+input = ["text"]
+output = ["video"]
+
+[capabilities]
+chat = false
+
+[execution.video]
+supported = true
+family = "minimax_video_v2"
+wire_protocol = "minimax_video_v2"
+base_url = "https://api.minimax.io"
+path = "/v2/video_generation"

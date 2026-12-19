@@ -1,5 +1,8 @@
 id = "gpt-5.6-luna"
 
+[extra.wire]
+protocol = "openai_responses"
+
 # Standard short-context rates; conditional rates are in pricing.components.
 [cost]
 input = 0.2

@@ -182,6 +182,7 @@ defmodule LLMDB.Model do
                       rerank: @execution_operation_schema |> Zoi.nullish(),
                       embed: @execution_operation_schema |> Zoi.nullish(),
                       image: @execution_operation_schema |> Zoi.nullish(),
+                      video: @execution_operation_schema |> Zoi.nullish(),
                       transcription: @execution_operation_schema |> Zoi.nullish(),
                       speech: @execution_operation_schema |> Zoi.nullish(),
                       realtime: @execution_operation_schema |> Zoi.nullish()
@@ -393,6 +394,7 @@ defmodule LLMDB.Model do
           :rerank,
           :embed,
           :image,
+          :video,
           :transcription,
           :speech,
           :realtime

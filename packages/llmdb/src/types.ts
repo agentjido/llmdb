@@ -236,6 +236,7 @@ export interface ModelExecution {
   readonly rerank?: ExecutionOperation | null;
   readonly embed?: ExecutionOperation | null;
   readonly image?: ExecutionOperation | null;
+  readonly video?: ExecutionOperation | null;
   readonly transcription?: ExecutionOperation | null;
   readonly speech?: ExecutionOperation | null;
   readonly realtime?: ExecutionOperation | null;
