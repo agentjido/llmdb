@@ -22,6 +22,40 @@
 - **Dependencies**: `mix deps.get`
 - **Release**: `mix llm_db.version && mix git_ops.release && git push && git push --tags` (bumps to date-based version, generates release notes from Git history, tags, and pushes)
 
+## Agent checks
+
+Six commands in `.agents/` reuse the Mix tasks above and save a report per run.
+They need only this checkout, Python 3.10+ and Elixir; `--help`, `preflight`,
+`resume` and `summarize` never start Mix.
+
+| Command | What it does |
+|---------|--------------|
+| `.agents/setup [--no-plt]` | `mix deps.get --check-locked` (the only network step: hex.pm and GitHub), dev and test compile, Dialyzer PLT. Dev compile installs the git hooks below. A second run reuses Mix's manifests. |
+| `.agents/preflight` | Lists missing prerequisites with the exact recovery command. |
+| `.agents/resume` | After a restore, compares tools, `mix.lock` and catalog inputs with the last passing setup. |
+| `.agents/verify [--quick]` | Full: `mix plumbline.ci` (its Catalog check supplies the `mix catalog.verify` evidence), an exact lookup with its revision, `mix test test/plumbline test/contracts`, `mix test`, `mix quality`. Without Elixir 1.20, Plumbline is skipped, `mix catalog.verify` runs alone and the run is incomplete. `--quick`: `mix catalog.verify` and the lookup only. |
+| `.agents/benchmark` | `test/perf/catalog_test.exs` once with `--only bench` (reduction counts) and once with `--only load` (concurrent readers). |
+| `.agents/summarize <run-dir> [--json]` | Reads a saved run: verdict and first actionable problem. |
+
+Each run writes `tmp/agents/runs/<run>/summary.json` (schema v1: SHA, dirty
+state, lockfile and input digests, tool versions, scope, steps with command,
+status, exit code, duration, test counts and relative log path) and keeps logs
+in that ignored directory. A run is `passed`, `failed` (exit code of the first
+failed step) or `incomplete` (exit 3: a skipped prerequisite, an empty test
+selection or an interrupted run). `summarize` exits 3 when a passing run no
+longer matches the checkout. A final guard step fails the run if
+`priv/llm_db/snapshot.json`, history, pinned inputs, the index, branches or
+worktrees changed. The commands never pull upstream data, pass
+`--install-source`, or publish.
+
+```bash
+.agents/setup && .agents/verify --quick; .agents/summarize "$(ls -d tmp/agents/runs/*-verify-quick | tail -1)"
+```
+
+CI still owns the Plumbline base-lock comparison (`PLUMBLINE_BASE_LOCK`), the
+Elixir/OTP matrix, the NPM package check and snapshot integration. Test the
+commands offline with `python3 -m unittest discover -s .agents/tests`.
+
 ## Public API
 
 Keep the public declarations of `LLMDB`, `LLMDB.Model`, `LLMDB.Provider` and
@@ -41,6 +75,9 @@ Hooks auto-install via `git_hooks` on `mix compile` in dev:
 | **commit-msg** | Validates conventional commit format via `git_ops.check_message` |
 | **pre-commit** | `mix format --check-formatted` and `mix catalog.verify` |
 | **pre-push** | `mix quality` |
+
+Hooks run against the whole working tree, so `mix catalog.verify` in pre-commit
+also sees unstaged input edits.
 
 Conventional commit types: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`
 - Do not modify `CHANGELOG.md`; release notes are generated from Git history during release, so keep changes focused on proper Conventional Commits.

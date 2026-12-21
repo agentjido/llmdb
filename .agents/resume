@@ -1,0 +1,9 @@
+#!/usr/bin/env python3
+"""See .agents/lib/checks.py and AGENTS.md ("Agent checks")."""
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent / "lib"))
+from checks import main  # noqa: E402
+
+raise SystemExit(main("resume", sys.argv[1:]))
