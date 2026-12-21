@@ -1,0 +1,254 @@
+id = "gpt-6.2-sol-healthcare"
+provider_model_id = "gpt-6.2-sol-healthcare"
+name = "GPT-6.2 Sol Healthcare"
+family = "gpt-6"
+doc_url = "https://developers.openai.com/api/docs/pricing#healthcare-model-configurations"
+aliases = []
+catalog_only = true
+
+# OpenAI lists these prices separately from its API model cards.
+[execution.text]
+supported = false
+
+[execution.object]
+supported = false
+
+# Standard rates through 272K input tokens, in USD per million tokens.
+[cost]
+input = 2.0
+output = 10.0
+cache_read = 0.1
+cache_write = 2.5
+
+[pricing]
+currency = "USD"
+merge = "merge_by_id"
+
+[[pricing.components]]
+id = "token.input"
+kind = "token"
+unit = "token"
+per = 1000000
+meter = "input_tokens"
+rate = 2.0
+applies_when = { service_tier = "default", input_tokens = { lte = 272000 } }
+excludes_when = { api = "batch" }
+mode = "standard"
+charge_scope = "full_request"
+source = "provider_docs"
+
+[[pricing.components]]
+id = "token.input.long_context"
+kind = "token"
+unit = "token"
+per = 1000000
+meter = "input_tokens"
+rate = 4.0
+applies_when = { service_tier = "default", input_tokens = { gt = 272000 } }
+excludes_when = { api = "batch" }
+mode = "standard"
+charge_scope = "full_request"
+source = "provider_docs"
+
+[[pricing.components]]
+id = "token.output"
+kind = "token"
+unit = "token"
+per = 1000000
+meter = "output_tokens"
+rate = 10.0
+applies_when = { service_tier = "default", input_tokens = { lte = 272000 } }
+excludes_when = { api = "batch" }
+mode = "standard"
+charge_scope = "full_request"
+source = "provider_docs"
+
+[[pricing.components]]
+id = "token.output.long_context"
+kind = "token"
+unit = "token"
+per = 1000000
+meter = "output_tokens"
+rate = 15.0
+applies_when = { service_tier = "default", input_tokens = { gt = 272000 } }
+excludes_when = { api = "batch" }
+mode = "standard"
+charge_scope = "full_request"
+source = "provider_docs"
+
+[[pricing.components]]
+id = "token.cache_read"
+kind = "token"
+unit = "token"
+per = 1000000
+meter = "cache_read_tokens"
+rate = 0.1
+applies_when = { service_tier = "default", input_tokens = { lte = 272000 } }
+excludes_when = { api = "batch" }
+mode = "standard"
+charge_scope = "full_request"
+source = "provider_docs"
+
+[[pricing.components]]
+id = "token.cache_read.long_context"
+kind = "token"
+unit = "token"
+per = 1000000
+meter = "cache_read_tokens"
+rate = 0.2
+applies_when = { service_tier = "default", input_tokens = { gt = 272000 } }
+excludes_when = { api = "batch" }
+mode = "standard"
+charge_scope = "full_request"
+source = "provider_docs"
+
+[[pricing.components]]
+id = "token.cache_write"
+kind = "token"
+unit = "token"
+per = 1000000
+meter = "cache_write_tokens"
+rate = 2.5
+applies_when = { service_tier = "default", cache_ttl = "30m", input_tokens = { lte = 272000 } }
+excludes_when = { api = "batch" }
+mode = "standard"
+charge_scope = "full_request"
+source = "provider_docs"
+
+[[pricing.components]]
+id = "token.cache_write.long_context"
+kind = "token"
+unit = "token"
+per = 1000000
+meter = "cache_write_tokens"
+rate = 5.0
+applies_when = { service_tier = "default", cache_ttl = "30m", input_tokens = { gt = 272000 } }
+excludes_when = { api = "batch" }
+mode = "standard"
+charge_scope = "full_request"
+source = "provider_docs"
+
+[[pricing.components]]
+id = "token.cache_write.12h"
+kind = "token"
+unit = "token"
+per = 1000000
+meter = "cache_write_tokens"
+rate = 5.0
+applies_when = { service_tier = "default", cache_ttl = "12h", input_tokens = { lte = 272000 } }
+excludes_when = { api = "batch" }
+mode = "standard"
+charge_scope = "full_request"
+source = "provider_docs"
+
+[[pricing.components]]
+id = "token.cache_write.12h.long_context"
+kind = "token"
+unit = "token"
+per = 1000000
+meter = "cache_write_tokens"
+rate = 10.0
+applies_when = { service_tier = "default", cache_ttl = "12h", input_tokens = { gt = 272000 } }
+excludes_when = { api = "batch" }
+mode = "standard"
+charge_scope = "full_request"
+source = "provider_docs"
+
+[[pricing.components]]
+id = "token.input.fast"
+kind = "token"
+unit = "token"
+per = 1000000
+meter = "input_tokens"
+rate = 4.0
+applies_when = { service_tier = "fast", input_tokens = { lte = 272000 } }
+excludes_when = { api = "batch" }
+mode = "fast"
+charge_scope = "full_request"
+source = "provider_docs"
+
+[[pricing.components]]
+id = "token.input.fast.long_context"
+kind = "token"
+unit = "token"
+per = 1000000
+meter = "input_tokens"
+rate = 8.0
+applies_when = { service_tier = "fast", input_tokens = { gt = 272000 } }
+excludes_when = { api = "batch" }
+mode = "fast"
+charge_scope = "full_request"
+source = "provider_docs"
+
+[[pricing.components]]
+id = "token.output.fast"
+kind = "token"
+unit = "token"
+per = 1000000
+meter = "output_tokens"
+rate = 20.0
+applies_when = { service_tier = "fast", input_tokens = { lte = 272000 } }
+excludes_when = { api = "batch" }
+mode = "fast"
+charge_scope = "full_request"
+source = "provider_docs"
+
+[[pricing.components]]
+id = "token.output.fast.long_context"
+kind = "token"
+unit = "token"
+per = 1000000
+meter = "output_tokens"
+rate = 30.0
+applies_when = { service_tier = "fast", input_tokens = { gt = 272000 } }
+excludes_when = { api = "batch" }
+mode = "fast"
+charge_scope = "full_request"
+source = "provider_docs"
+
+[[pricing.components]]
+id = "token.cache_read.fast"
+kind = "token"
+unit = "token"
+per = 1000000
+meter = "cache_read_tokens"
+rate = 0.2
+applies_when = { service_tier = "fast", input_tokens = { lte = 272000 } }
+excludes_when = { api = "batch" }
+mode = "fast"
+charge_scope = "full_request"
+source = "provider_docs"
+
+[[pricing.components]]
+id = "token.cache_read.fast.long_context"
+kind = "token"
+unit = "token"
+per = 1000000
+meter = "cache_read_tokens"
+rate = 0.4
+applies_when = { service_tier = "fast", input_tokens = { gt = 272000 } }
+excludes_when = { api = "batch" }
+mode = "fast"
+charge_scope = "full_request"
+source = "provider_docs"
+
+[[pricing.components]]
+id = "pricing.data_residency"
+kind = "other"
+unit = "other"
+multiplier = 1.1
+applies_to = ["token.*"]
+applies_when = { regional_processing = true }
+source = "provider_docs"
+notes = "Regional processing endpoint uplift."
+
+[extra]
+availability_note = "Healthcare configuration. Check access with OpenAI."
+
+[extra.pricing]
+sources_checked_at = "2026-12-20"
+source_urls = [
+  "https://developers.openai.com/api/docs/pricing#healthcare-model-configurations",
+  "https://developers.openai.com/api/docs/pricing.md"
+]
+promotion = "OpenAI lists promotional pricing at least through December 31, 2026."
