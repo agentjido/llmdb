@@ -74,7 +74,7 @@ Hooks auto-install via `git_hooks` on `mix compile` in dev:
 |------|--------|
 | **commit-msg** | Validates conventional commit format via `git_ops.check_message` |
 | **pre-commit** | `mix format --check-formatted` and `mix catalog.verify` |
-| **pre-push** | `mix quality` |
+| **pre-push** | `mix test` and `mix quality` |
 
 Hooks run against the whole working tree, so `mix catalog.verify` in pre-commit
 also sees unstaged input edits.

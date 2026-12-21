@@ -1,4 +1,4 @@
 interface:
   display_name: "Verify LLM Metadata"
-  short_description: "Audit and PR provider metadata fixes"
-  default_prompt: "Use $verify-llm-metadata to verify Anthropic metadata, update the right source layer, and open a PR."
+  short_description: "Audit one provider's metadata; fix or PR only when asked"
+  default_prompt: "Use $verify-llm-metadata to audit Anthropic metadata and report mismatches by source layer without editing files."
