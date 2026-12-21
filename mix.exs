@@ -124,7 +124,7 @@ defmodule LLMDB.MixProject do
       # Use the scenario runner until it is available in a Hex release.
       {:plumbline,
        github: "agentjido/plumbline",
-       ref: "d3c355f7348da57ab891e0b2812f6052dfe319bb",
+       ref: "5ef1b46e3881bac8a7b28c1e62602f2ec1e6f1f2",
        only: if(Version.match?(System.version(), "~> 1.20"), do: [:dev, :test], else: []),
        runtime: false},
       {:dialyxir, "~> 1.4", only: [:dev, :test], runtime: false},

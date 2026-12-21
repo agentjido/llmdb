@@ -2,9 +2,12 @@ defmodule LLMDB.OpenAIMetadataTest do
   use ExUnit.Case, async: true
 
   alias LLMDB.Build.Normalize
+  alias LLMDB.Catalog
+  alias LLMDB.Loader
   alias LLMDB.Model
   alias LLMDB.Packaged
   alias LLMDB.Pricing
+  alias LLMDB.Snapshot.Builder
   alias LLMDB.Sources.Local
 
   @local_dir "priv/llm_db/local"
@@ -55,6 +58,127 @@ defmodule LLMDB.OpenAIMetadataTest do
       assert selection.unresolved == []
       assert Enum.map(selection.components, & &1.rate) == [input, output, read, write]
     end
+  end
+
+  @tag :tmp_dir
+  test "Healthcare pricing resolves by exact ID without advertising an execution route", %{
+    tmp_dir: dir
+  } do
+    assert {:ok, artifact} = Builder.build(output_dir: dir)
+    %{snapshot_path: path} = Builder.write!(artifact)
+    assert {:ok, catalog} = Loader.load(snapshot_source: {:file, path})
+
+    for id <- ~w(gpt-6.2-astra-healthcare gpt-6.2-sol-healthcare gpt-6-astra-healthcare) do
+      assert {:ok, {:openai, ^id, model}} = Catalog.resolve_model(catalog, :openai, id)
+      assert model.catalog_only
+      assert model.provider_model_id == id
+      assert model.aliases == []
+
+      for operation <- [:text, :object] do
+        entry = model.execution[operation]
+        assert entry.supported == false
+        assert is_nil(entry[:path])
+        assert is_nil(entry[:family])
+        assert is_nil(entry[:wire_protocol])
+      end
+    end
+
+    unknown = "gpt-6.2-astra-healthcare-example"
+
+    assert {:error, :not_found} =
+             Catalog.resolve_model(catalog, :openai, unknown)
+  end
+
+  test "Healthcare configurations use the published Standard and Fast rates for the full request" do
+    meters = ~w(input_tokens output_tokens cache_read_tokens)
+
+    for {id, short, long} <- [
+          {"gpt-6.2-astra-healthcare", [8.0, 40.0, 0.4], [16.0, 60.0, 0.8]},
+          {"gpt-6.2-sol-healthcare", [2.0, 10.0, 0.1], [4.0, 15.0, 0.2]},
+          {"gpt-6-astra-healthcare", [10.0, 50.0, 1.0], [20.0, 75.0, 2.0]}
+        ] do
+      model = openai_model(id)
+      assert model.extra.pricing.promotion =~ "at least through December 31, 2026"
+      assert [model.cost.input, model.cost.output, model.cost.cache_read] == short
+
+      for {tokens, prices} <- [{272_000, short}, {272_001, long}],
+          {tier, factor} <- [{"default", 1}, {"fast", 2}] do
+        context = [
+          input_tokens: tokens,
+          service_tier: tier,
+          api: "responses",
+          regional_processing: false
+        ]
+
+        assert {:ok, %{currency: "USD", rates: rates}} =
+                 Pricing.resolve(model, meters: meters, context: context)
+
+        for {meter, price} <- Enum.zip(meters, prices) do
+          assert %{per: 1_000_000, unit: "token", charge_scope: "full_request", rate: rate} =
+                   rates[meter]
+
+          assert rate == price * factor
+        end
+      end
+    end
+  end
+
+  test "Healthcare cache writes require a published rate for the model, tier and lifetime" do
+    for {id, short, long} <- [
+          {"gpt-6.2-astra-healthcare", [10.0, 20.0], [20.0, 40.0]},
+          {"gpt-6.2-sol-healthcare", [2.5, 5.0], [5.0, 10.0]}
+        ] do
+      model = openai_model(id)
+
+      for {tokens, prices} <- [{272_000, short}, {272_001, long}],
+          {ttl, price} <- Enum.zip(["30m", "12h"], prices) do
+        context = [
+          input_tokens: tokens,
+          cache_ttl: ttl,
+          service_tier: "default",
+          api: "responses",
+          regional_processing: false
+        ]
+
+        assert {:ok, %{rates: %{"cache_write_tokens" => %{rate: ^price}}}} =
+                 Pricing.resolve(model, meters: ["cache_write_tokens"], context: context)
+
+        assert {:error, {:missing_rate, "cache_write_tokens"}} =
+                 Pricing.resolve(model,
+                   meters: ["cache_write_tokens"],
+                   context: Keyword.put(context, :service_tier, "fast")
+                 )
+      end
+    end
+  end
+
+  test "Healthcare configurations leave unlisted meters and tiers unpriced" do
+    model = openai_model("gpt-6-astra-healthcare")
+
+    context = [
+      input_tokens: 1_000,
+      service_tier: "default",
+      cache_ttl: "30m",
+      api: "responses",
+      regional_processing: false
+    ]
+
+    assert {:error, {:missing_rate, "cache_write_tokens"}} =
+             Pricing.resolve(model, meters: ["cache_write_tokens"], context: context)
+
+    for change <- [[api: "batch"], [service_tier: "flex"]] do
+      assert {:error, {:missing_rate, "input_tokens"}} =
+               Pricing.resolve(model,
+                 meters: ["input_tokens"],
+                 context: Keyword.merge(context, change)
+               )
+    end
+
+    assert {:ok, %{rates: %{"input_tokens" => %{rate: 11.0}}}} =
+             Pricing.resolve(model,
+               meters: ["input_tokens"],
+               context: Keyword.put(context, :regional_processing, true)
+             )
   end
 
   test "Daybreak models expose their context windows and Responses tool support" do
