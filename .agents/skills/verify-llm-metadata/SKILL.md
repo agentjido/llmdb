@@ -1,137 +1,95 @@
 ---
 name: verify-llm-metadata
-description: Verify and update one LLM provider's llm_db metadata against that provider's public documentation, public model API data, and cached upstream source data, then prepare a PR. Use when asked to audit, check, confirm, validate, fix, or update provider model metadata such as model IDs, endpoints, limits, prices, modalities, capabilities, lifecycle/deprecation status, aliases, release dates, source mappings, or provider docs for this repository.
+description: >-
+  Audit one LLM provider's llm_db metadata (model IDs, limits, prices, modalities,
+  capabilities, lifecycle, aliases, endpoints) against public first-party evidence and
+  report mismatches by source layer. Use when asked to audit, check, verify, validate or
+  fix one provider's metadata. Not for adding one new model (use llmdb-add-model).
 ---
 
 # Verify LLM Metadata
 
-## Scope
+Do not use this skill for "add GPT-6.3 Luna to the catalog"; a single new offer goes
+to [llmdb-add-model](../llmdb-add-model/SKILL.md).
 
-Verify exactly one provider per run. If the request names zero providers or multiple providers, ask the user for one provider ID before continuing.
+## Mode
 
-Use public provider documentation and public model data only. Do not use private dashboards, paid accounts, leaked docs, or secrets. If an API requires authentication and no user-approved credential is already in scope, use the provider's public docs instead and mark API-backed evidence unavailable.
+Exactly one provider per run; ask for one provider ID otherwise. Pick the mode from
+the request and default to **audit**:
 
-The normal end state is a pull request containing source-layer changes plus regenerated artifacts. If the user explicitly asks for audit-only output, stop after the report.
+| Mode | Allowed |
+|------|---------|
+| audit (default) | Read files and public pages, write a report. No edits, branches, worktrees, pulls or PRs. |
+| local fix (explicit request) | Edit source inputs and focused tests on the current branch. |
+| PR (explicit request) | Local fix plus one commit and PR on a provider branch. |
 
-## Batch Orchestration
+In every mode: never commit `priv/llm_db/snapshot.json`, `priv/llm_db/providers/*.json`
+or history, and never run `mix llm_db.pull` or refresh remote inputs unless the user
+asked for a refresh ([snapshot ownership](../../../guides/snapshot-ownership.md)).
+Use public first-party sources only; no secrets, paid accounts or private dashboards.
 
-Do not ask one agent invocation to verify multiple providers. To audit a queue, run one isolated invocation of this skill per provider.
+## Audit
 
-Use `references/provider-sets.json` for curated provider queues. The default `popular_core` set covers the highest-priority popular providers already present in this repo; `popular_extended` broadens coverage to more widely used labs, routers, and inference platforms.
-
-Preview the batch commands:
-
-```bash
-python3 .agents/skills/verify-llm-metadata/scripts/provider_verification_loop.py --provider-set popular_core
-```
-
-Execute the batch with one Codex invocation per provider, each in its own worktree:
-
-```bash
-python3 .agents/skills/verify-llm-metadata/scripts/provider_verification_loop.py --provider-set popular_core --execute
-```
-
-Use `--mode audit-only` for reports without edits or PRs. Use `--provider-set popular_extended`, `--providers <id> ...`, `--start-at <id>`, or `--limit <n>` to control the queue.
-
-## Workflow
-
-1. Identify the provider ID used by this repo, such as `openai`, `anthropic`, `google`, `xai`, `azure`, or another folder/key under `priv/llm_db/local` or `priv/llm_db/snapshot.json`.
-2. Create or switch to a focused branch unless the user asked for audit-only work.
-3. Extract the provider metadata stack:
-
-   ```bash
-   python3 .agents/skills/verify-llm-metadata/scripts/extract_provider_metadata.py <provider_id> --repo-root .
-   ```
-
-   Save large output under `tmp/` if needed:
+1. Extract the provider stack:
 
    ```bash
    python3 .agents/skills/verify-llm-metadata/scripts/extract_provider_metadata.py <provider_id> --repo-root . --out tmp/<provider_id>-metadata.json
    ```
 
-   The helper extracts the built snapshot, generated provider registry, local TOML overlays, and raw remote cache when present. On Python versions without TOML support, source TOML entries may contain `_parse_error`; use the emitted file paths with `sed`/`rg` for source-level inspection.
+2. Read [the checklist](references/audit-checklist.md). For each disputed field
+   record: effective value, source URL, observation date, provider scope (region,
+   tier, API), normalized value and units, and a verdict: `verified`, `mismatch`,
+   `conflicting` or `unavailable`. A missing or inaccessible model card is
+   `unavailable`, never grounds for deletion.
+3. Trace each mismatch to its layer: pinned cache (`priv/llm_db/upstream`,
+   `priv/llm_db/remote`), importer in `lib/llm_db/sources/`, enrichment rule, or local
+   TOML override ([source layers](../../../guides/sources-and-engine.md)). For prices,
+   separate a fixed tier or discount from a changing rate ceiling, check both sides of
+   each boundary (for example `input_tokens` ≤ 272000 and > 272000) against
+   [the pricing contract](../../../test/contracts/features/pricing.feature), and leave
+   ambiguous rates unchanged.
+4. Report: `Provider: <id> | Result: verified / mismatches found / incomplete evidence`,
+   counts per verdict, proposed edits grouped by layer with links, open decisions, and
+   new offers handed to llmdb-add-model.
 
-4. Read `references/audit-checklist.md` before comparing fields or editing files.
-5. Inspect the source stack for this provider:
-   - configured source module, such as `lib/llm_db/sources/<provider>.ex`
-   - raw remote cache under `priv/llm_db/remote/`
-   - local overrides under `priv/llm_db/local/<provider>/`
-   - generated outputs under `priv/llm_db/providers/` and `priv/llm_db/snapshot.json`
-6. If credentials are already available and the user has not forbidden network/API calls, refresh the provider source:
+## Fix (only when authorized)
 
-   ```bash
-   mix llm_db.pull --source <provider_id>
-   ```
+Change the layer named in the report plus one focused test per confirmed mismatch.
+Leave `conflicting` and `unavailable` fields alone. Then report code verification
+separately from audit evidence:
 
-   If the pull is skipped because no key is available, continue with existing cache plus public docs.
-7. Search the web for the provider's official public model source. Start from the local provider `doc` URL when present, then search official domains for:
-   - model list or model catalog
-   - API reference for list-models/model endpoints
-   - pricing page
-   - deprecation, lifecycle, changelog, release notes, or model migration pages
-8. Prefer evidence in this order:
-   - Official public model endpoint or machine-readable model catalog from the provider
-   - Official provider API reference or docs page
-   - Official pricing, deprecation, changelog, or release note page
-   - Official SDK examples only when they identify model IDs or endpoints
-   - Third-party catalogs only as search leads, not as authority
-9. Compare public evidence to local metadata. Treat missing provider docs as `unverified`, not necessarily wrong. Normalize units before calling a mismatch:
-   - context/output limits: tokens unless docs state otherwise
-   - prices: convert to the repo's per-million-token or component pricing conventions
-   - dates: ISO dates when possible
-   - aliases: distinguish documented aliases from concrete versioned model IDs
-   - endpoints: distinguish provider base URL from operation paths and wire protocol
-10. For every finding, choose the recommended capture layer before editing. Do not default to local TOML just because it has highest precedence.
-11. Implement changes in source files only. Do not hand-edit generated `priv/llm_db/providers/*.json` or `priv/llm_db/snapshot.json`.
-12. Rebuild and verify:
+```bash
+.agents/verify && .agents/summarize "$(ls -d tmp/agents/runs/*-verify-full | tail -1)"
+git diff --exit-code -- priv/llm_db/snapshot.json priv/llm_db/history
+```
 
-    ```bash
-    mix catalog.verify
-    mix test
-    ```
+## Batch
 
-    Use a targeted test first if the change is narrow, then run broader checks when source transforms, merge behavior, or generated artifacts changed.
-13. Commit with a Conventional Commit message and open a pull request. Include evidence links and a short source-layer rationale in the PR body.
+The helper runs one isolated worker per provider. Without `--execute` it only prints
+the commands; it starts nothing, changes no Git state and contacts no provider.
+`--execute` defaults to `--mode audit-only`: workers run read-only in this checkout and
+no branch or worktree is created. Only `--mode pr --execute` creates provider worktrees.
 
-## Layer Placement
+```bash
+python3 .agents/skills/verify-llm-metadata/scripts/provider_verification_loop.py --provider-set popular_core
+```
 
-Each finding must include a `capture layer`:
+## Worked example
 
-- `remote-cache`: Re-run `mix llm_db.pull --source <provider_id>` when the raw provider API cache is stale or absent. Never hand-edit remote cache files.
-- `source-transform`: Edit `lib/llm_db/sources/<provider>.ex` when the official API returns a field but the repo drops, misnames, or mis-maps it.
-- `local-override`: Edit sparse TOML under `priv/llm_db/local/<provider>/` for curated facts absent from the API but present in official docs, such as lifecycle/deprecation, aliases, pricing pages, and documented provider exclusions.
-- `enrichment`: Edit enrichment/runtime code when the same derived rule applies across many models/providers.
-- `generated-artifact`: Verify with `mix catalog.verify`; commit the source inputs and tests.
-- `unverified`: Do not edit; document what evidence is missing.
+Prompt: "Audit OpenAI pricing for the Healthcare models. Don't change anything."
 
-For providers backed by a model endpoint, remember that the endpoint may not include docs-only fields. For example, Anthropic's Models API exposes IDs, display names, creation dates, capabilities, and token limits, but lifecycle/deprecation, pricing, aliases, and some docs context can require separate public documentation.
+Decision: audit mode, no edits. The result below uses synthetic evidence to show one
+case of each kind; local values are the current TOML.
 
-## Verify Fields
-
-Check these fields when the provider publishes them:
-
-- Provider metadata: `name`, `doc`, `base_url`, environment variable hints, runtime/endpoint notes.
-- Model inventory: local model IDs, documented model IDs, removed or missing models, aliases, `provider_model_id`.
-- Dates and lifecycle: `release_date`, `last_updated`, `knowledge`, `deprecated`, `retired`, `lifecycle`.
-- Limits: `limits.context`, `limits.output`, embedding dimensions, image/audio constraints when modeled.
-- Pricing: `cost`, `pricing.components`, currency, per-unit basis, cache/read/write/tool/storage meters.
-- Capabilities: chat/text, embeddings, rerank, image, audio, realtime, reasoning, tool calling, JSON/schema support, streaming, caching.
-- Modalities: text, image, audio, pdf, video input/output.
-- Execution metadata: base URL overrides, path, operation family, transport, and wire protocol.
-
-## Output
-
-Start with a concise status line:
-
-`Provider: <provider_id> | Result: verified / mismatches found / incomplete evidence`
-
-Then include:
-
-- Sources: official URLs used, with access date.
-- Summary counts: checked, verified, mismatched, unverified.
-- Findings: ordered by severity (`P1` wrong model IDs/endpoints/pricing/lifecycle, `P2` limits/capabilities/modalities, `P3` names/docs/dates/notes), each with `capture layer`, file path, and action.
-- Changes made: source files changed, generated artifacts rebuilt, tests run.
-- PR: branch, commit, PR URL, and any known residual uncertainty.
-- Evidence notes: quote only short excerpts and paraphrase the rest.
-
-Be explicit when evidence is ambiguous. Use phrases such as `not publicly documented`, `docs conflict`, `API requires authentication`, or `provider page does not expose this field`.
+```text
+Provider: openai | Result: incomplete evidence
+Checked 3 models / 9 price fields: 7 verified, 1 mismatch, 1 unavailable
+- [P1] gpt-6.2-sol-healthcare output: local 10.0 (≤ 272K input) and 15.0 (> 272K),
+  pricing page <date> lists both. verified on both sides of the boundary.
+- [P1] <model> cache_read: pinned remote record has it, built record drops it. mismatch.
+  Layer: source-transform (lib/llm_db/sources/openai.ex). Repair: map the field;
+  focused test asserts the rate from a fixture record.
+- [P3] gpt-6-astra-healthcare model card returns 403 anonymously. unavailable;
+  entry kept, nothing deleted.
+Edits proposed: 1 (source-transform). Open decisions: none. Files changed: none.
+```

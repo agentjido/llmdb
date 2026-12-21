@@ -47,8 +47,9 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--mode",
         choices=("pr", "audit-only"),
-        default="pr",
-        help="Whether each provider invocation should prepare a PR or only report findings.",
+        default="audit-only",
+        help="audit-only (default) reports findings without edits, branches or worktrees; "
+        "pr prepares one provider PR in its own worktree.",
     )
     parser.add_argument(
         "--execute",
@@ -58,7 +59,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--base",
         default="main",
-        help="Base branch/ref for per-provider worktrees when --execute is used.",
+        help="Base branch/ref for per-provider worktrees in --mode pr.",
     )
     parser.add_argument(
         "--branch-prefix",
@@ -104,8 +105,7 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument(
         "--sandbox",
-        default="danger-full-access",
-        help="Codex sandbox mode for provider invocations.",
+        help="Codex sandbox mode (default: read-only for audit-only, danger-full-access for pr).",
     )
     parser.add_argument(
         "--approval",
@@ -198,7 +198,8 @@ Requirements:
 - Do not edit, stage, commit, or copy the external skill directory into the provider PR.
 - Use public provider documentation, public model API data, and this repo's metadata stack.
 - Choose the recommended capture layer for every finding before editing.
-- Do not hand-edit generated provider JSON or snapshot artifacts.
+- Never edit, regenerate or commit `priv/llm_db/snapshot.json`, `priv/llm_db/providers/*.json` or history.
+- Do not run `mix llm_db.pull` or refresh remote inputs.
 - Stop after this provider; do not continue to another provider.
 """
 
@@ -207,9 +208,7 @@ Requirements:
             common
             + """
 Audit-only mode:
-- Do not edit files.
-- Do not commit.
-- Do not open a PR.
+- Do not edit files, create branches or worktrees, commit, push or open a PR.
 - Produce the provider report with sources, findings, capture layers, and unverified fields.
 """
         )
@@ -220,8 +219,7 @@ Audit-only mode:
 PR mode:
 - Create or use a provider-specific branch.
 - Implement source-layer fixes only where public evidence supports the change.
-- Rebuild generated metadata artifacts after source-layer edits.
-- Run appropriate tests.
+- Run `mix catalog.verify` and focused tests after source-layer edits.
 - Commit with a Conventional Commit message.
 - Open a provider-specific PR and include evidence links, capture layers, tests, and residual uncertainty.
 """
@@ -258,7 +256,7 @@ def codex_command(
             "--cd",
             str(worktree_path),
             "--sandbox",
-            args.sandbox,
+            args.sandbox or ("read-only" if args.mode == "audit-only" else "danger-full-access"),
             "--output-last-message",
             str(final_message_path),
             prompt_for(provider, args.mode),
@@ -332,7 +330,10 @@ def main() -> int:
     failed = []
 
     for provider in providers:
-        if args.execute:
+        if args.mode == "audit-only":
+            # Audits read this checkout in place; only PR mode creates branches and worktrees.
+            worktree_path = repo_root
+        elif args.execute:
             worktree_path = ensure_worktree(repo_root, worktree_root, provider, args)
         else:
             worktree_path = worktree_root / provider

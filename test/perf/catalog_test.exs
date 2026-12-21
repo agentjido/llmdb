@@ -28,9 +28,11 @@ defmodule LLMDB.CatalogPerformanceTest do
     # Compare process reductions in the same VM. Elapsed time depends on CI load.
     indexed = reductions(fn -> Enum.each(1..8, fn _ -> lookup.() end) end)
     scanned = reductions(scan)
+    # .agents/benchmark reads this line to report both counts.
+    report = "8 exact reads used #{indexed} reductions, one scan used #{scanned}"
+    IO.puts(report)
 
-    assert indexed < scanned,
-           "8 exact reads used #{indexed} reductions, one scan used #{scanned}"
+    assert indexed < scanned, report
   end
 
   defp reductions(work) do
