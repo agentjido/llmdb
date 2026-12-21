@@ -73,8 +73,14 @@ defmodule LLMDB.OpenAIMetadataTest do
       assert model.catalog_only
       assert model.provider_model_id == id
       assert model.aliases == []
-      assert model.execution.text.supported == false
-      assert model.execution.object.supported == false
+
+      for operation <- [:text, :object] do
+        entry = model.execution[operation]
+        assert entry.supported == false
+        assert is_nil(entry[:path])
+        assert is_nil(entry[:family])
+        assert is_nil(entry[:wire_protocol])
+      end
     end
 
     unknown = "gpt-6.2-astra-healthcare-example"
