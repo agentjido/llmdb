@@ -35,7 +35,7 @@ They need only this checkout, Python 3.10+ and Elixir; `--help`, `preflight`,
 | `.agents/resume` | After a restore, compares tools, `mix.lock` and catalog inputs with the last passing setup. |
 | `.agents/verify [--quick]` | Full: `mix plumbline.ci` (its Catalog check supplies the `mix catalog.verify` evidence), an exact lookup with its revision, `mix test test/plumbline test/contracts`, `mix test`, `mix quality`. Without Elixir 1.20, Plumbline is skipped, `mix catalog.verify` runs alone and the run is incomplete. `--quick`: `mix catalog.verify` and the lookup only. |
 | `.agents/benchmark` | `test/perf/catalog_test.exs` once with `--only bench` (reduction counts) and once with `--only load` (concurrent readers). Each must select exactly one test, so a test that loses its tag cannot pass unnoticed. |
-| `.agents/summarize <run-dir> [--json]` | Reads a saved run: verdict and first actionable problem. |
+| `.agents/summarize <run-dir> [--json]` | Reads a saved run: verdict and first actionable problem. It names only known diagnoses (failed Plumbline check with coverage against its minimum, invalid catalog field, failed test count) and the relative log path; raw log lines stay in the log. |
 
 Each run writes `tmp/agents/runs/<run>/summary.json` (schema v1: SHA, dirty
 state, lockfile and input digests, tool versions, scope, steps with command,

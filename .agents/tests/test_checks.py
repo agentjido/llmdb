@@ -128,7 +128,8 @@ class AgentCommandsTest(unittest.TestCase):
         self.assertEqual(data["steps"][0]["exit_code"], 7)
         text = self.agent("summarize", str(run_dir)).stdout
         self.assertIn("first problem: catalog.verify failed (exit 7)", text)
-        self.assertIn("** (Mix) forced failure", text)
+        self.assertNotIn("forced failure", text)  # raw errors stay in the log
+        self.assertIn("    log: logs/catalog-verify.log", text)
 
     def test_full_verify_counts_tests_and_flags_empty_selection_incomplete(self):
         passed = self.agent("verify")
@@ -177,6 +178,57 @@ class AgentCommandsTest(unittest.TestCase):
             suite = next(s for s in self.summary(result)["steps"] if s["name"] == "test suite")
             self.assertEqual((suite["status"], suite.get("reason")), (status, reason), output)
             self.assertEqual(suite["exit_code"], int(code))
+
+    def test_first_problem_reports_only_safe_known_diagnoses(self):
+        secret = "sk-live-SENTINEL-0123456789"
+        plumbline = "\n".join([
+            "Plumbline · coverage · minimum 90%",
+            "  * test error handling returns a failure tuple (0.1ms) [L#12]",  # passing decoy
+            f"  * test error with token {secret} passes (0.2ms) [L#20]",
+            "|    100.00% | LLMDB.LoadError                         |",  # passing table row
+            f"Authorization: Bearer {secret}",
+            "Coverage test failed, threshold not met:",
+            "",
+            "    Coverage:   88.22%",
+            "    Threshold:  90.00%",
+            "Plumbline · coverage failed (check exit 3)",
+            f"** (RuntimeError) raw error with {secret}",
+        ])
+        catalog = (
+            "** (Mix) LLMDB catalog build failed:\n\n"
+            "19:28:36.415 [warning] Dropped 1 invalid model(s) from LLMDB.Sources.Local: "
+            '[%{error: "[%Zoi.Error{code: :invalid_type, issue: {\\"invalid type: expected '
+            'boolean\\", [type: :boolean]}, message: \\"invalid type: expected boolean\\", '
+            'path: [:catalog_only]}]", id: "gpt-6.2-sol-healthcare", provider: "openai"}]\n'
+            f"** (MatchError) no match of right hand side value: {secret}\n")
+        expected = {
+            "plumbline.ci": ["plumbline check coverage failed (check exit 3): "
+                             "coverage 88.22% is below the 90.00% minimum"],
+            "catalog.verify": ["invalid openai:gpt-6.2-sol-healthcare field catalog_only "
+                               "(invalid_type) dropped by LLMDB.Sources.Local"],
+            "test suite": ["2 of 1300 tests failed"],
+            "quality": [],
+        }
+        logs = {"plumbline.ci": plumbline, "catalog.verify": catalog, "quality": plumbline[:120],
+                "test suite": f"  1) test error path leaks {secret}\nResult: 1298/1300 passed"}
+        for name, lines in expected.items():
+            run_dir = self.repo / "tmp/agents/runs" / name.replace(" ", "-")
+            (run_dir / "logs").mkdir(parents=True)
+            (run_dir / "logs/step.log").write_text(logs[name])
+            step = {"name": name, "status": "failed", "exit_code": 1, "log": "logs/step.log",
+                    "counts": {"tests": 1300, "failures": 2} if name == "test suite" else {}}
+            (run_dir / "summary.json").write_text(json.dumps(
+                {"schema_version": 1, "command": "verify", "scope": "full", "status": "failed",
+                 "steps": [step]}))
+            for args in ([], ["--json"]):
+                result = self.agent("summarize", str(run_dir), *args)
+                self.assertEqual(result.returncode, 1)
+                self.assertNotIn("SENTINEL", result.stdout + result.stderr)
+                self.assertNotIn("LoadError", result.stdout)
+            text = self.agent("summarize", str(run_dir)).stdout
+            problem = text[text.index("first problem:"):].splitlines()
+            self.assertEqual(problem, [f"first problem: {name} failed (exit 1)",
+                                       *[f"    {line}" for line in lines], "    log: logs/step.log"])
 
     def test_snapshot_rewrite_fails_the_guard(self):
         result = self.agent("verify", "--quick", catalog_verify="touch")

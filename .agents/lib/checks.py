@@ -288,18 +288,40 @@ def first_problem(summary: dict, run_dir: Path | None) -> str | None:
                 text += f"; recover with `{step['recovery']}`"
             log = run_dir / step["log"] if run_dir and step.get("log") else None
             if log and log.is_file():
-                lines = [line.strip() for line in log.read_text(errors="replace").splitlines()]
-                lines = [line for line in lines if line]
-                for index, line in enumerate(lines):
-                    if re.search(r"\*\* \(|error|failure|\d+\) test", line, re.IGNORECASE) \
-                            and not re.search(r"\b0 failures\b", line):
-                        text += f"\n    {line[:300]}"
-                        if line.endswith(":") and index + 1 < len(lines):
-                            text += f"\n    {lines[index + 1][:300]}"  # the detail under a header
-                        break
+                for line in diagnose(log.read_text(errors="replace"), step.get("counts")):
+                    text += f"\n    {line}"
                 text += f"\n    log: {step['log']}"
             return text
     return None
+
+
+# Only these narrow, known shapes leave a log. Every captured group is limited to
+# identifier characters, so test names, raw errors and secrets stay in the log file.
+PLUMBLINE_FAILED = re.compile(r"^Plumbline · ([A-Za-z0-9_.]{1,60}) failed \(check exit (\d{1,3})\)$", re.M)
+COVERAGE = re.compile(r"threshold not met:\s+Coverage:\s+(\d{1,3}(?:\.\d{1,2})?)%\s+"
+                      r"Threshold:\s+(\d{1,3}(?:\.\d{1,2})?)%")
+INVALID_MODEL = re.compile(
+    r'Dropped \d+ invalid model\(s\) from ([A-Za-z0-9_.]{1,60}): \[%\{error: "\[%Zoi\.Error\{'
+    r'code: :([a-z_]{1,40}),[^\n]*?path: \[((?::[a-z0-9_]{1,40}(?:, )?){1,8})\]\}\]", '
+    r'id: "([A-Za-z0-9._:/-]{1,120})", provider: "([a-z0-9_]{1,60})"')
+
+
+def diagnose(log: str, counts: dict | None) -> list[str]:
+    log = re.sub(r"\x1b\[[0-9;]*m", "", log)
+    found = []
+    failed = PLUMBLINE_FAILED.findall(log)
+    for check, code in failed[:3]:
+        found.append(f"plumbline check {check} failed (check exit {code})")
+        if check == "coverage" and (match := COVERAGE.search(log)):
+            found[-1] += f": coverage {match.group(1)}% is below the {match.group(2)}% minimum"
+    if len(failed) > 3:
+        found.append(f"{len(failed) - 3} more Plumbline checks failed")
+    for source, code, path, model, provider in INVALID_MODEL.findall(log)[:3]:
+        field = ".".join(part.strip(" :") for part in path.split(","))
+        found.append(f"invalid {provider}:{model} field {field} ({code}) dropped by {source}")
+    if counts and counts.get("failures"):
+        found.append(f"{counts['failures']} of {counts.get('tests', '?')} tests failed")
+    return found
 
 
 def verdict(summary: dict, run_dir: Path | None, repo: Path | None = None) -> str:
@@ -432,7 +454,7 @@ def cmd_verify(argv: list[str]) -> int:
     catalog["reproducible"] = "semantically reproducible" in text
     step = run.step("exact lookup (catalog: :base, with_revision)", mix("run", "-e", LOOKUP_EXPR))
     text = (run.dir / step["log"]).read_text(errors="replace")
-    if match := re.search(r"lookup: (\S+) revision=(\S+)", text):
+    if match := re.search(r"lookup: ([a-z0-9_]{1,60}:[A-Za-z0-9._/-]{1,120}) revision=([0-9a-f]{64})", text):
         catalog["lookup"] = match.group(1)
         catalog["lookup_revision"] = match.group(2)
         catalog["revision_matches_snapshot_id"] = match.group(2) == catalog.get("snapshot_id")
