@@ -159,8 +159,9 @@ def load(path: Path) -> dict | None:
 
 
 def counts(output: str) -> dict:
-    """Test counts from ExUnit's summary line: `Result: 2/3 passed, 1 excluded` on
-    Elixir 1.20, `1 doctest, 3 tests, 1 failure, 1 excluded` before it."""
+    """Test counts from ExUnit's last summary line: `Result: 2/3 passed, 1 excluded` or
+    `Result: 0 tests, 2 excluded` on Elixir 1.20, `1 doctest, 3 tests, 1 failure,
+    1 excluded` before it. Returns {} when no summary is found."""
     found = {}
     for line in re.sub(r"\x1b\[[0-9;]*m", "", output).splitlines():
         if match := re.match(r"Result: (?:(\d+)(?:/(\d+))? passed|0 tests)", line):
@@ -207,7 +208,7 @@ class Run:
         return step
 
     def step(self, name: str, argv: list[str], env: dict | None = None,
-             tests: bool = False) -> dict:
+             tests: bool = False, expect_tests: int | None = None) -> dict:
         log = Path("logs") / (re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-") + ".log")
         print(f"==> {name}: {' '.join(argv)}", flush=True)
         started = time.monotonic()
@@ -221,12 +222,20 @@ class Run:
                 code = 127
         text = (self.dir / log).read_text(errors="replace")
         found = counts(text) if tests else {}
-        status = PASSED if code == 0 else FAILED
-        if status == PASSED and tests and not found.get("tests"):
-            status = INCOMPLETE  # empty selection: a pass would prove nothing
+        # The exit code decides failure; counts can only turn a zero exit into incomplete.
+        status, reason = (PASSED if code == 0 else FAILED), None
+        if tests and "tests" not in found:
+            reason = "no ExUnit summary found"
+        elif tests and found["tests"] == 0:
+            reason = "no tests selected"
+        elif expect_tests is not None and found["tests"] != expect_tests:
+            reason = f"selected {found['tests']} tests, expected {expect_tests}"
+        if reason and status == PASSED:
+            status = INCOMPLETE
         step = self.record(name, status, command=" ".join(argv), exit_code=code,
                            duration_ms=int((time.monotonic() - started) * 1000),
-                           log=str(log), **({"counts": found} if tests else {}))
+                           log=str(log), **({"counts": found} if tests else {}),
+                           **({"reason": reason} if reason else {}))
         print(f"    {status} in {step['duration_ms'] / 1000:.1f}s ({log})", flush=True)
         return step
 
@@ -453,13 +462,18 @@ def cmd_benchmark(argv: list[str]) -> int:
             run.skip(problem["check"], "missing prerequisite", problem["recovery"])
         return run.finish()
     perf = "test/perf/catalog_test.exs"
+    # One test per tag, so a test that lost its tag cannot hide behind the other one.
     bench = run.step("bench: indexed lookup vs provider scan",
-                     mix("test", perf, "--only", "bench"), tests=True)
+                     mix("test", perf, "--only", "bench"), tests=True, expect_tests=1)
     text = (run.dir / bench["log"]).read_text(errors="replace")
     if match := re.search(r"(\d+) exact reads used (\d+) reductions, one scan used (\d+)", text):
         bench["reductions"] = {"lookups": int(match.group(1)), "indexed": int(match.group(2)),
                                "scan": int(match.group(3))}
-    run.step("load: concurrent reader consistency", mix("test", perf, "--only", "load"), tests=True)
+    elif bench["status"] == PASSED:
+        bench.update(status=INCOMPLETE, reason="no reduction counts in output")
+    run.save()
+    run.step("load: concurrent reader consistency", mix("test", perf, "--only", "load"),
+             tests=True, expect_tests=1)
     return run.finish()
 
 

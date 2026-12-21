@@ -34,15 +34,17 @@ They need only this checkout, Python 3.10+ and Elixir; `--help`, `preflight`,
 | `.agents/preflight` | Lists missing prerequisites with the exact recovery command. |
 | `.agents/resume` | After a restore, compares tools, `mix.lock` and catalog inputs with the last passing setup. |
 | `.agents/verify [--quick]` | Full: `mix plumbline.ci` (its Catalog check supplies the `mix catalog.verify` evidence), an exact lookup with its revision, `mix test test/plumbline test/contracts`, `mix test`, `mix quality`. Without Elixir 1.20, Plumbline is skipped, `mix catalog.verify` runs alone and the run is incomplete. `--quick`: `mix catalog.verify` and the lookup only. |
-| `.agents/benchmark` | `test/perf/catalog_test.exs` once with `--only bench` (reduction counts) and once with `--only load` (concurrent readers). |
+| `.agents/benchmark` | `test/perf/catalog_test.exs` once with `--only bench` (reduction counts) and once with `--only load` (concurrent readers). Each must select exactly one test, so a test that loses its tag cannot pass unnoticed. |
 | `.agents/summarize <run-dir> [--json]` | Reads a saved run: verdict and first actionable problem. |
 
 Each run writes `tmp/agents/runs/<run>/summary.json` (schema v1: SHA, dirty
 state, lockfile and input digests, tool versions, scope, steps with command,
 status, exit code, duration, test counts and relative log path) and keeps logs
 in that ignored directory. A run is `passed`, `failed` (exit code of the first
-failed step) or `incomplete` (exit 3: a skipped prerequisite, an empty test
-selection or an interrupted run). `summarize` exits 3 when a passing run no
+failed step) or `incomplete` (exit 3: a skipped prerequisite, an interrupted run,
+or a zero exit with no ExUnit summary or no selected tests). Test counts are
+read from both the Elixir 1.20 `Result:` line and the older `N tests, M failures`
+line; they never turn a nonzero exit into a pass. `summarize` exits 3 when a passing run no
 longer matches the checkout. A final guard step fails the run if
 `priv/llm_db/snapshot.json`, history, pinned inputs, the index, branches or
 worktrees changed. The commands never pull upstream data, pass

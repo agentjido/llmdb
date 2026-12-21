@@ -8,6 +8,7 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 import tempfile
 import textwrap
 import unittest
@@ -18,7 +19,8 @@ COMMANDS = ["setup", "resume", "preflight", "verify", "benchmark", "summarize"]
 SNAPSHOT_ID = "a" * 64
 
 # The stub records each call, then behaves as STUB_<TASK> says: an exit code, "empty"
-# for a zero-test selection, or "touch" to rewrite the tracked snapshot.
+# for a zero-test selection, or "touch" to rewrite the tracked snapshot. `mix test`
+# prints STUB_OUT_<LAST ARGUMENT> verbatim when it is set.
 STUB = textwrap.dedent(f"""\
     #!/bin/sh
     echo "$*" >> "$STUB_CALLS"
@@ -29,7 +31,10 @@ STUB = textwrap.dedent(f"""\
       plumbline.ci) echo "Plumbline · LLMDB.Checks.Catalog"; echo "Snapshot ID: {SNAPSHOT_ID}"; echo "✓ Catalog is strict and semantically reproducible." ;;
       run) echo "lookup: openai:gpt-6.2-sol revision={SNAPSHOT_ID}" ;;
       test) [ "$mode" = empty ] && {{ echo "0 tests, 0 failures"; exit 0; }}
-            echo "8 exact reads used 120 reductions, one scan used 9000"
+            for last in "$@"; do :; done
+            key=$(printf %s "$last" | tr 'a-z' 'A-Z' | tr -c 'A-Z0-9' '_')
+            eval out=\\${{STUB_OUT_$key:-}}
+            [ -n "$out" ] && {{ printf '%s\\n' "$out"; exit "$mode"; }}
             echo "3 tests, 0 failures, 1 excluded" ;;
     esac
     [ "$mode" = touch ] && {{ echo changed > priv/llm_db/snapshot.json; exit 0; }}
@@ -138,16 +143,40 @@ class AgentCommandsTest(unittest.TestCase):
         self.assertEqual(self.summary(empty)["status"], "incomplete")
 
     def test_counts_read_both_exunit_summary_formats(self):
-        import sys
         sys.path.insert(0, str(AGENTS / "lib"))
         from checks import counts
-        self.assertEqual(counts("Result: 2/3 passed (1 doctest, 2/2 tests), 1 skipped, 4 excluded\n"
-                                "Failed: 1 doctest"),
-                         {"tests": 3, "failures": 1, "skipped": 1, "excluded": 4})
-        self.assertEqual(counts("\x1b[32mResult: 0 tests, 2 excluded\x1b[0m"),
-                         {"tests": 0, "failures": 0, "excluded": 2})
-        self.assertEqual(counts("1 doctest, 3 tests, 1 failure, 2 excluded"),
-                         {"tests": 4, "failures": 1, "excluded": 2})
+        cases = {
+            # Elixir 1.20, from real runs.
+            "Result: 70 passed, 6437 excluded": {"tests": 70, "failures": 0, "excluded": 6437},
+            "All tests have been excluded.\nResult: 0 tests, 6437 excluded":
+                {"tests": 0, "failures": 0, "excluded": 6437},
+            "\x1b[32mResult: 2 passed\x1b[0m": {"tests": 2, "failures": 0},
+            "Result: 2/3 passed (1 doctest, 2/2 tests), 1 skipped, 4 excluded\nFailed: 1 doctest":
+                {"tests": 3, "failures": 1, "skipped": 1, "excluded": 4},
+            # Elixir 1.18 and 1.19.
+            "1 doctest, 3 tests, 1 failure, 2 excluded": {"tests": 4, "failures": 1, "excluded": 2},
+            "0 tests, 0 failures, 6437 excluded": {"tests": 0, "failures": 0, "excluded": 6437},
+            # No summary at all.
+            "Compiling 3 files (.ex)\nGenerated llm_db app": {},
+        }
+        for output, expected in cases.items():
+            self.assertEqual(counts(output), expected, output)
+
+    def test_exit_code_decides_failure_and_counts_only_downgrade_a_pass(self):
+        cases = [  # (exit code, `mix test` output, run exit, step status, reason)
+            ("0", "Result: 70 passed, 6437 excluded", 0, "passed", None),
+            ("1", "All tests have been excluded.\nResult: 0 tests, 6437 excluded", 1, "failed",
+             "no tests selected"),
+            ("0", "0 tests, 0 failures, 6437 excluded", 3, "incomplete", "no tests selected"),
+            ("0", "Generated llm_db app", 3, "incomplete", "no ExUnit summary found"),
+            ("2", "Result: 70 passed", 2, "failed", None),
+        ]
+        for code, output, run_exit, status, reason in cases:
+            result = self.agent("verify", test=code, out_test=output)
+            self.assertEqual(result.returncode, run_exit, output)
+            suite = next(s for s in self.summary(result)["steps"] if s["name"] == "test suite")
+            self.assertEqual((suite["status"], suite.get("reason")), (status, reason), output)
+            self.assertEqual(suite["exit_code"], int(code))
 
     def test_snapshot_rewrite_fails_the_guard(self):
         result = self.agent("verify", "--quick", catalog_verify="touch")
@@ -185,13 +214,35 @@ class AgentCommandsTest(unittest.TestCase):
         self.assertIn("mix on PATH failed", result.stdout)
         self.assertIn("install Elixir", result.stdout)
 
+    # Real output of test/perf/catalog_test.exs on Elixir 1.20.
+    BENCH = "8 exact reads used 780 reductions, one scan used 553998\nResult: 1 passed, 1 excluded"
+    ONE = "Result: 1 passed, 1 excluded"
+    NONE = "All tests have been excluded.\nResult: 0 tests, 2 excluded"
+
     def test_benchmark_reports_reductions_and_load_separately(self):
-        result = self.agent("benchmark")
+        result = self.agent("benchmark", out_bench=self.BENCH, out_load=self.ONE)
         self.assertEqual(result.returncode, 0, result.stdout)
         bench, load = self.summary(result)["steps"][:2]
-        self.assertEqual(bench["reductions"], {"lookups": 8, "indexed": 120, "scan": 9000})
+        self.assertEqual(bench["reductions"], {"lookups": 8, "indexed": 780, "scan": 553998})
+        self.assertEqual(load["counts"], {"tests": 1, "failures": 0, "excluded": 1})
         self.assertIn("--only load", load["command"])
 
+    def test_benchmark_rejects_a_lost_or_doubled_tag(self):
+        # Combined, `--only bench --only load` prints "Result: 1 passed, 1 excluded" and
+        # exits 0 when the load test loses its tag. Run per tag, the gap is visible.
+        lost = self.agent("benchmark", test="1", out_bench=self.BENCH, out_load=self.NONE)
+        self.assertEqual(lost.returncode, 1)
+        load = self.summary(lost)["steps"][1]
+        self.assertEqual((load["status"], load["reason"]), ("failed", "no tests selected"))
+        doubled = self.agent("benchmark", out_bench=self.BENCH.replace(self.ONE, "Result: 2 passed"),
+                             out_load=self.ONE)
+        self.assertEqual(doubled.returncode, 3)
+        bench = self.summary(doubled)["steps"][0]
+        self.assertEqual((bench["status"], bench["reason"]),
+                         ("incomplete", "selected 2 tests, expected 1"))
+        silent = self.agent("benchmark", out_bench=self.ONE, out_load=self.ONE)
+        self.assertEqual(silent.returncode, 3)
+        self.assertEqual(self.summary(silent)["steps"][0]["reason"], "no reduction counts in output")
 
 if __name__ == "__main__":
     unittest.main()
