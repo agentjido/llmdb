@@ -1,7 +1,6 @@
 defmodule LLMDB.AnthropicPricingCoverageTest do
-  use ExUnit.Case, async: true
+  use ExUnit.Case, async: false
 
-  alias LLMDB.Loader
   alias LLMDB.Maintenance.Pricing, as: PricingValidation
   alias LLMDB.Model
   alias LLMDB.Pricing
@@ -39,9 +38,7 @@ defmodule LLMDB.AnthropicPricingCoverageTest do
   @meters ~w(input_tokens output_tokens cache_read_tokens cache_write_tokens)
 
   setup_all do
-    {:ok, loaded} = Loader.load()
-    models = loaded.models |> Map.fetch!(:anthropic) |> Map.new(&{&1.id, &1})
-    %{models: models}
+    %{models: Map.new(LLMDB.models(:anthropic), &{&1.id, &1})}
   end
 
   test "every packaged Anthropic model has a reviewed pricing or retirement record", ctx do
