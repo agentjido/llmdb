@@ -13,7 +13,7 @@ export function compactKeys(values, minimumOccurrences = 2) {
     .map(([key]) => key);
 }
 
-export function compactStrings(values, maximumEntries = 256) {
+export function compactStrings(values, maximumEntries = 512) {
   const counts = new Map();
 
   for (const value of values) {
@@ -43,7 +43,7 @@ export function compactStructures(
   values,
   keyIndexes,
   stringIndexes,
-  maximumEntries = 64,
+  maximumEntries = 128,
 ) {
   const counts = new Map();
 

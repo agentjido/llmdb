@@ -86,8 +86,27 @@ test("shared structures restore JSON values without shared mutable objects", () 
   assert.deepEqual(expand(), source);
 });
 
+test("selects profitable strings with a stable, bounded dictionary", () => {
+  const values = Array.from({ length: 600 }, (_, i) =>
+    `model-${String(i).padStart(3, "0")}-repeated-metadata`,
+  );
+  const source = [...values, ...values, ...values];
+  const strings = compactStrings([source]);
+
+  assert.equal(strings.length, 512);
+  assert.deepEqual(strings, compactStrings([source.toReversed()]));
+  assert.deepEqual(compactStrings([source], 8), strings.slice(0, 8));
+  assert.deepEqual(compactStrings([values]), []);
+  assert.deepEqual(compactStrings([source], 0), []);
+
+  const indexes = new Map(strings.map((value, i) => [value, i]));
+  assert.deepEqual(compactValue(strings[511], new Map(), indexes), [2, 511]);
+  const encoded = compactValue(source, new Map(), indexes);
+  assert.deepEqual(expandCompactValue([], strings, encoded), source);
+});
+
 test("selects profitable structures with a stable, bounded dictionary", () => {
-  const values = Array.from({ length: 100 }, (_, index) => ({
+  const values = Array.from({ length: 200 }, (_, index) => ({
     description: `Repeated structure ${index}: ${"metadata ".repeat(10)}`,
   }));
   const repeated = [...values, ...values];
@@ -95,7 +114,7 @@ test("selects profitable structures with a stable, bounded dictionary", () => {
   const strings = new Map();
   const structures = compactStructures(repeated, keys, strings);
 
-  assert.equal(structures.length, 64);
+  assert.equal(structures.length, 128);
   assert.deepEqual(
     structures,
     compactStructures(repeated.toReversed(), keys, strings),
