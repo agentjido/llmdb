@@ -6,7 +6,7 @@ import { createCatalogFromSnapshot } from "@agentjido/llmdb";
 import snapshot from "@agentjido/llmdb/snapshot";
 import definition from "../../../test/fixtures/model-definition.json" with { type: "json" };
 
-const id = "openai/gpt-3.5-turbo-0613";
+const id = "openai/gpt-5.4";
 const provider = "openrouter";
 const spec = { modelId: id, providerId: provider };
 
@@ -84,8 +84,23 @@ test("rejects malformed known metadata fields", async () => {
   }
 });
 
-test("loads a full disk-format snapshot into the offline catalog", () => {
+test("loads every OpenRouter slash ID from the supplied full snapshot", () => {
   const catalog = createCatalogFromSnapshot(snapshot);
   assert.equal(catalog.manifest.snapshot_id, snapshot.snapshot_id);
-  assert.deepEqual(catalog.get(spec), snapshot.providers[provider].models[id]);
+
+  const models = snapshot.providers[provider].models;
+  const expected = new Map(Object.entries(models));
+  // An alias takes precedence over a deprecated model with the same ID.
+  for (const model of Object.values(models)) {
+    for (const alias of model.aliases ?? []) expected.set(alias, model);
+  }
+
+  const slashIds = [...expected.keys()].filter((modelId) => modelId.includes("/"));
+  assert.ok(slashIds.length > 0, "expected OpenRouter models with slash IDs");
+
+  for (const modelId of slashIds) {
+    const key = `${provider}:${modelId}`;
+    assert.deepEqual(catalog.get({ providerId: provider, modelId }), expected.get(modelId), key);
+    assert.deepEqual(catalog.get(key), expected.get(modelId), key);
+  }
 });

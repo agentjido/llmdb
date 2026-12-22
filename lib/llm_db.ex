@@ -282,7 +282,7 @@ defmodule LLMDB do
   for offline lookups. Execution settings and provider URLs are outside this
   API. Configure the request timeout in milliseconds with `:timeout`.
 
-      LLMDB.fetch_model({:openrouter, "openai/gpt-3.5-turbo-0613"}, timeout: 5_000)
+      LLMDB.fetch_model({:openrouter, "openai/gpt-5.4"}, timeout: 5_000)
   """
   @spec fetch_model(String.t() | {provider_input(), model_id()}, keyword()) ::
           {:ok, Model.t()} | {:error, term()}
