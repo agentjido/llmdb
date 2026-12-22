@@ -58,10 +58,12 @@ defmodule LLMDBConsumer.Check do
     true = function_exported?(LLMDB, :load, 1)
     nil = LLMDB.Store.snapshot()
     {:ok, %{extra: %{"wire_protocol" => "openai_responses"}}} = LLMDB.model("azure:gpt-5.4-mini")
-    [_ | _] = ids = for %{id: "deepseek-ai/" <> _ = id} <- LLMDB.models(:google_vertex), do: id
+    families = JSON.decode!(System.fetch_env!("EXPECTED_VERTEX_FAMILIES"))
+    true = map_size(families) > 0
 
-    for id <- ids do
-      {:ok, %{id: ^id, extra: %{"family" => "deepseek"}}} =
+    for {id, family} <- families do
+      true = is_binary(family) and family != ""
+      {:ok, %{id: ^id, extra: %{"family" => ^family}}} =
         LLMDB.model(:google_vertex, id, match: :exact)
     end
 
@@ -85,7 +87,12 @@ verify_consumer() {
 }
 
 EXPECTED_SNAPSHOT=$(jq -r '.snapshot_id' "$project_root/priv/llm_db/snapshot.json")
-export EXPECTED_SNAPSHOT
+EXPECTED_VERTEX_FAMILIES=$(jq -ce '
+  .providers.google_vertex.models
+  | with_entries(select(.key | startswith("deepseek-ai/")))
+  | map_values(.extra.family)
+' "$project_root/priv/llm_db/snapshot.json")
+export EXPECTED_SNAPSHOT EXPECTED_VERTEX_FAMILIES
 
 path_consumer="$qa_root/path-consumer"
 write_consumer "$path_consumer" "llmdb_path_consumer" "{:llm_db, path: \"$project_root\"}"

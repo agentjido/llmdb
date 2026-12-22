@@ -241,11 +241,16 @@ defmodule LLMDB.PackagedLookupTest do
                cache_key: "models-dev"
              )
 
-    ids = for {id, %{"family" => "deepseek"}} <- upstream["google-vertex"]["models"], do: id
-    assert ids != []
+    models =
+      for {"deepseek-ai/" <> _ = id, row} <- upstream["google-vertex"]["models"], do: {id, row}
 
-    for id <- ids do
-      assert {:ok, %{id: ^id, extra: %{"family" => "deepseek"}}} =
+    assert models != []
+
+    for {id, row} <- models do
+      assert %{"family" => family} = row
+      assert family == "deepseek" or String.starts_with?(family, "deepseek-")
+
+      assert {:ok, %{id: ^id, extra: %{"family" => ^family}}} =
                LLMDB.model(:google_vertex, id, match: :exact)
     end
   end
