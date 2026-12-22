@@ -5,8 +5,10 @@ defmodule LLMDB.Snapshot.ReleaseStoreTest do
   alias LLMDB.Snapshot.ReleaseStore
   alias Mix.Tasks.LlmDb.History.Sync
 
-  test "creates snapshot, catalog, and history releases atomically with unique tags" do
-    tmp_dir = tmp_dir("release_store_create")
+  @tag :tmp_dir
+  test "creates snapshot, catalog, and history releases atomically with unique tags", %{
+    tmp_dir: tmp_dir
+  } do
     bin_dir = Path.join(tmp_dir, "bin")
     assets_dir = Path.join(tmp_dir, "assets")
     log_path = Path.join(tmp_dir, "gh.log")
@@ -65,8 +67,8 @@ defmodule LLMDB.Snapshot.ReleaseStoreTest do
     refute log =~ "--clobber"
   end
 
-  test "reuses an indexed snapshot and publishes a new history generation" do
-    tmp_dir = tmp_dir("release_store_reuse")
+  @tag :tmp_dir
+  test "reuses an indexed snapshot and publishes a new history generation", %{tmp_dir: tmp_dir} do
     bin_dir = Path.join(tmp_dir, "bin")
     assets_dir = Path.join(tmp_dir, "assets")
     log_path = Path.join(tmp_dir, "gh.log")
@@ -125,8 +127,10 @@ defmodule LLMDB.Snapshot.ReleaseStoreTest do
     refute log =~ "release upload"
   end
 
-  test "creates a fresh unique snapshot release when only broken historical tags exist" do
-    tmp_dir = tmp_dir("release_store_repair")
+  @tag :tmp_dir
+  test "creates a fresh unique snapshot release when only broken historical tags exist", %{
+    tmp_dir: tmp_dir
+  } do
     bin_dir = Path.join(tmp_dir, "bin")
     assets_dir = Path.join(tmp_dir, "assets")
     log_path = Path.join(tmp_dir, "gh.log")
@@ -204,7 +208,8 @@ defmodule LLMDB.Snapshot.ReleaseStoreTest do
     refute_receive {:request, _path}
   end
 
-  test "fetches the compact index once and the latest snapshot once" do
+  @tag :tmp_dir
+  test "fetches the compact index once and the latest snapshot once", %{tmp_dir: cache_dir} do
     snapshot = valid_snapshot()
     snapshot_id = snapshot["snapshot_id"]
     test_pid = self()
@@ -238,8 +243,6 @@ defmodule LLMDB.Snapshot.ReleaseStoreTest do
           |> Plug.Conn.send_resp(200, Jason.encode!(snapshot))
       end
     end
-
-    cache_dir = tmp_dir("release_store_fetch")
 
     assert {:ok, %{snapshot_id: ^snapshot_id}} =
              ReleaseStore.fetch_snapshot(:latest, cache_dir: cache_dir, req_opts: [plug: plug])
@@ -391,8 +394,8 @@ defmodule LLMDB.Snapshot.ReleaseStoreTest do
     refute_receive {:request, _path}
   end
 
-  test "returns the GitHub error without changing an earlier generation" do
-    tmp_dir = tmp_dir("release_store_upload_failure")
+  @tag :tmp_dir
+  test "returns the GitHub error without changing an earlier generation", %{tmp_dir: tmp_dir} do
     bin_dir = Path.join(tmp_dir, "bin")
     assets_dir = Path.join(tmp_dir, "assets")
     log_path = Path.join(tmp_dir, "gh.log")
@@ -424,8 +427,10 @@ defmodule LLMDB.Snapshot.ReleaseStoreTest do
     refute log =~ "delete-asset"
   end
 
-  test "retries with a replacement generation after GitHub returns immutable release 422" do
-    tmp_dir = tmp_dir("release_store_retention")
+  @tag :tmp_dir
+  test "retries with a replacement generation after GitHub returns immutable release 422", %{
+    tmp_dir: tmp_dir
+  } do
     bin_dir = Path.join(tmp_dir, "bin")
     assets_dir = Path.join(tmp_dir, "assets")
     log_path = Path.join(tmp_dir, "gh.log")
@@ -459,8 +464,8 @@ defmodule LLMDB.Snapshot.ReleaseStoreTest do
     refute replacement_command =~ "delete-asset"
   end
 
-  test "retains two complete immutable generation releases" do
-    tmp_dir = tmp_dir("release_store_retention")
+  @tag :tmp_dir
+  test "retains two complete immutable generation releases", %{tmp_dir: tmp_dir} do
     bin_dir = Path.join(tmp_dir, "bin")
     assets_dir = Path.join(tmp_dir, "assets")
     log_path = Path.join(tmp_dir, "gh.log")
@@ -617,12 +622,5 @@ defmodule LLMDB.Snapshot.ReleaseStoreTest do
     }
 
     Map.put(snapshot, "snapshot_id", LLMDB.Snapshot.snapshot_id(snapshot))
-  end
-
-  defp tmp_dir(prefix) do
-    path = Path.join(System.tmp_dir!(), "#{prefix}_#{System.unique_integer([:positive])}")
-    File.rm_rf!(path)
-    File.mkdir_p!(path)
-    path
   end
 end
