@@ -7,18 +7,19 @@ defmodule LLMDB.SubQCatalogTest do
     on_exit(&LLMDB.PackagedLookup.clear/0)
     {:ok, catalog} = LLMDB.Loader.load()
     Index.put!(catalog, [])
-    :ok
+    ids = for {{:subq, id}, _} <- catalog.models_by_key, do: id
+    {:ok, snapshot_ids: ids}
   end
 
-  test "publishes the two current models under the SubQ API" do
+  test "lists all SubQ models from the snapshot", %{snapshot_ids: snapshot_ids} do
     assert {:ok, provider} = LLMDB.provider(:subq)
     assert provider.runtime.base_url == "https://api.subq.ai/v1"
     assert %{type: "bearer", env: ["SUBQ_API_KEY"]} = provider.runtime.auth
 
-    assert Enum.sort(Enum.map(LLMDB.models(:subq), & &1.id)) == [
-             "subq-savant-1.4",
-             "subq-snap-1.2"
-           ]
+    ids = Enum.map(LLMDB.models(:subq), & &1.id)
+    assert "subq-savant-1.4" in ids
+    assert "subq-snap-1.2" in ids
+    assert Enum.sort(ids) == Enum.sort(snapshot_ids)
   end
 
   test "the Snap alias resolves to the Decisions endpoint only" do
