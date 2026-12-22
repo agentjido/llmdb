@@ -27,6 +27,12 @@ defmodule LLMDB.HopscotchRuntimeTest do
     assert provider.runtime.doc_url == "https://docs.hopscotchlabs.ai/integrations/overview"
   end
 
+  test "GLM-5.3 supports tools without forcing a named function", %{source: source} do
+    model = Enum.find(source.models, &(&1.id == "z-ai/glm-5.3"))
+    assert %{enabled: true, forced_choice: false} = model.capabilities.tools
+    assert model.capabilities.streaming.tool_calls
+  end
+
   test "ships pinned starter model IDs without fixed rates", %{source: source} do
     models = Map.new(source.models, &{&1.id, &1})
 
