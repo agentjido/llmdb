@@ -1,6 +1,31 @@
 {
   "data": [
     {
+      "context_length": 1048576,
+      "id": "ergo-1.0",
+      "input_modalities": [
+        "text"
+      ],
+      "max_completion_tokens": 131072,
+      "max_output_tokens": 131072,
+      "object": "model",
+      "output_modalities": [
+        "text"
+      ],
+      "owned_by": "system",
+      "pricing": {
+        "completion": "0.000002700000",
+        "input_cache_read": "0.000000027000",
+        "prompt": "0.000000900000"
+      },
+      "supported_endpoints": [
+        "chat",
+        "responses",
+        "messages"
+      ],
+      "supports_tools": true
+    },
+    {
       "context_length": 1000000,
       "id": "claude-fable-5",
       "input_modalities": [
@@ -8,6 +33,7 @@
         "image"
       ],
       "max_completion_tokens": 128000,
+      "max_output_tokens": 128000,
       "object": "model",
       "output_modalities": [
         "text"
@@ -29,7 +55,8 @@
         "chat",
         "responses",
         "messages"
-      ]
+      ],
+      "supports_tools": true
     },
     {
       "context_length": 200000,
@@ -39,6 +66,7 @@
         "image"
       ],
       "max_completion_tokens": 64000,
+      "max_output_tokens": 64000,
       "object": "model",
       "output_modalities": [
         "text"
@@ -61,7 +89,8 @@
         "chat",
         "responses",
         "messages"
-      ]
+      ],
+      "supports_tools": true
     },
     {
       "context_length": 1000000,
@@ -71,6 +100,7 @@
         "image"
       ],
       "max_completion_tokens": 128000,
+      "max_output_tokens": 128000,
       "object": "model",
       "output_modalities": [
         "text"
@@ -92,7 +122,8 @@
         "chat",
         "responses",
         "messages"
-      ]
+      ],
+      "supports_tools": true
     },
     {
       "context_length": 1000000,
@@ -102,6 +133,7 @@
         "image"
       ],
       "max_completion_tokens": 128000,
+      "max_output_tokens": 128000,
       "object": "model",
       "output_modalities": [
         "text"
@@ -124,7 +156,8 @@
         "chat",
         "responses",
         "messages"
-      ]
+      ],
+      "supports_tools": true
     },
     {
       "context_length": 1000000,
@@ -134,6 +167,7 @@
         "image"
       ],
       "max_completion_tokens": 128000,
+      "max_output_tokens": 128000,
       "object": "model",
       "output_modalities": [
         "text"
@@ -156,7 +190,8 @@
         "chat",
         "responses",
         "messages"
-      ]
+      ],
+      "supports_tools": true
     },
     {
       "context_length": 1000000,
@@ -166,6 +201,7 @@
         "image"
       ],
       "max_completion_tokens": 128000,
+      "max_output_tokens": 128000,
       "object": "model",
       "output_modalities": [
         "text"
@@ -187,7 +223,8 @@
         "chat",
         "responses",
         "messages"
-      ]
+      ],
+      "supports_tools": true
     },
     {
       "context_length": 1000000,
@@ -197,6 +234,7 @@
         "image"
       ],
       "max_completion_tokens": 128000,
+      "max_output_tokens": 128000,
       "object": "model",
       "output_modalities": [
         "text"
@@ -218,7 +256,41 @@
         "chat",
         "responses",
         "messages"
-      ]
+      ],
+      "supports_tools": true
+    },
+    {
+      "context_length": 1000000,
+      "id": "claude-opus-5-6",
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "max_completion_tokens": 128000,
+      "max_output_tokens": 128000,
+      "object": "model",
+      "output_modalities": [
+        "text"
+      ],
+      "owned_by": "system",
+      "pricing": {
+        "completion": "0.000020000000",
+        "input_cache_read": "0.000000200000",
+        "prompt": "0.000004000000"
+      },
+      "reasoning_efforts": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "supported_endpoints": [
+        "chat",
+        "responses",
+        "messages"
+      ],
+      "supports_tools": true
     },
     {
       "context_length": 1000000,
@@ -228,6 +300,7 @@
         "image"
       ],
       "max_completion_tokens": 128000,
+      "max_output_tokens": 128000,
       "object": "model",
       "output_modalities": [
         "text"
@@ -249,7 +322,41 @@
         "chat",
         "responses",
         "messages"
-      ]
+      ],
+      "supports_tools": true
+    },
+    {
+      "context_length": 1000000,
+      "id": "claude-sonnet-5-6",
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "max_completion_tokens": 128000,
+      "max_output_tokens": 128000,
+      "object": "model",
+      "output_modalities": [
+        "text"
+      ],
+      "owned_by": "system",
+      "pricing": {
+        "completion": "0.000010000000",
+        "input_cache_read": "0.000000100000",
+        "prompt": "0.000002000000"
+      },
+      "reasoning_efforts": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "supported_endpoints": [
+        "chat",
+        "responses",
+        "messages"
+      ],
+      "supports_tools": true
     },
     {
       "context_length": 163840,
@@ -258,6 +365,7 @@
         "text"
       ],
       "max_completion_tokens": 65536,
+      "max_output_tokens": 65536,
       "object": "model",
       "output_modalities": [
         "text"
@@ -272,7 +380,8 @@
         "chat",
         "responses",
         "messages"
-      ]
+      ],
+      "supports_tools": false
     },
     {
       "context_length": 1000000,
@@ -281,6 +390,7 @@
         "text"
       ],
       "max_completion_tokens": 384000,
+      "max_output_tokens": 384000,
       "object": "model",
       "output_modalities": [
         "text"
@@ -295,7 +405,8 @@
         "chat",
         "responses",
         "messages"
-      ]
+      ],
+      "supports_tools": true
     },
     {
       "context_length": 1048575,
@@ -304,6 +415,7 @@
         "text"
       ],
       "max_completion_tokens": 1048575,
+      "max_output_tokens": 1048575,
       "object": "model",
       "output_modalities": [
         "text"
@@ -318,7 +430,8 @@
         "chat",
         "responses",
         "messages"
-      ]
+      ],
+      "supports_tools": true
     },
     {
       "context_length": 1048576,
@@ -327,6 +440,7 @@
         "text"
       ],
       "max_completion_tokens": 384000,
+      "max_output_tokens": 384000,
       "object": "model",
       "output_modalities": [
         "text"
@@ -341,7 +455,8 @@
         "chat",
         "responses",
         "messages"
-      ]
+      ],
+      "supports_tools": true
     },
     {
       "context_length": 1048576,
@@ -350,6 +465,7 @@
         "text"
       ],
       "max_completion_tokens": 131072,
+      "max_output_tokens": 131072,
       "object": "model",
       "output_modalities": [
         "text"
@@ -369,7 +485,8 @@
         "chat",
         "responses",
         "messages"
-      ]
+      ],
+      "supports_tools": true
     },
     {
       "context_length": 1040000,
@@ -378,7 +495,8 @@
         "text",
         "image"
       ],
-      "max_completion_tokens": 393216,
+      "max_completion_tokens": 943718,
+      "max_output_tokens": 943718,
       "object": "model",
       "output_modalities": [
         "text"
@@ -399,7 +517,8 @@
         "chat",
         "responses",
         "messages"
-      ]
+      ],
+      "supports_tools": true
     },
     {
       "context_length": 1040000,
@@ -408,16 +527,17 @@
         "text",
         "image"
       ],
-      "max_completion_tokens": 393216,
+      "max_completion_tokens": 943718,
+      "max_output_tokens": 943718,
       "object": "model",
       "output_modalities": [
         "text"
       ],
       "owned_by": "system",
       "pricing": {
-        "completion": "0.000000666000",
+        "completion": "0.000000491000",
         "input_cache_read": "0.000000007000",
-        "prompt": "0.000000080000"
+        "prompt": "0.000000070000"
       },
       "reasoning_efforts": [
         "none",
@@ -429,7 +549,8 @@
         "chat",
         "responses",
         "messages"
-      ]
+      ],
+      "supports_tools": true
     },
     {
       "context_length": 1040000,
@@ -439,6 +560,7 @@
         "image"
       ],
       "max_completion_tokens": 393216,
+      "max_output_tokens": 393216,
       "object": "model",
       "output_modalities": [
         "text"
@@ -453,7 +575,104 @@
         "chat",
         "responses",
         "messages"
-      ]
+      ],
+      "supports_tools": true
+    },
+    {
+      "context_length": 1040000,
+      "id": "deepseek-v4.1-flash-1214",
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "max_completion_tokens": 943718,
+      "max_output_tokens": 943718,
+      "object": "model",
+      "output_modalities": [
+        "text"
+      ],
+      "owned_by": "system",
+      "pricing": {
+        "completion": "0.000000220000",
+        "input_cache_read": "0.000000006000",
+        "prompt": "0.000000140000"
+      },
+      "reasoning_efforts": [
+        "none",
+        "low",
+        "high",
+        "max"
+      ],
+      "supported_endpoints": [
+        "chat",
+        "responses",
+        "messages"
+      ],
+      "supports_tools": true
+    },
+    {
+      "context_length": 1040000,
+      "id": "deepseek-v4.1-flash-1214-fast",
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "max_completion_tokens": 943718,
+      "max_output_tokens": 943718,
+      "object": "model",
+      "output_modalities": [
+        "text"
+      ],
+      "owned_by": "system",
+      "pricing": {
+        "completion": "0.000002000000",
+        "input_cache_read": "0.000000015000",
+        "prompt": "0.000000500000"
+      },
+      "reasoning_efforts": [
+        "none",
+        "low",
+        "high",
+        "max"
+      ],
+      "supported_endpoints": [
+        "chat",
+        "responses",
+        "messages"
+      ],
+      "supports_tools": true
+    },
+    {
+      "context_length": 1040000,
+      "id": "deepseek-v4.1-flash-1214-cyber",
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "max_completion_tokens": 943718,
+      "max_output_tokens": 943718,
+      "object": "model",
+      "output_modalities": [
+        "text"
+      ],
+      "owned_by": "system",
+      "pricing": {
+        "completion": "0.000001000000",
+        "input_cache_read": "0.000000007000",
+        "prompt": "0.000000300000"
+      },
+      "reasoning_efforts": [
+        "none",
+        "low",
+        "high",
+        "max"
+      ],
+      "supported_endpoints": [
+        "chat",
+        "responses",
+        "messages"
+      ],
+      "supports_tools": true
     },
     {
       "context_length": 1040000,
@@ -462,7 +681,8 @@
         "text",
         "image"
       ],
-      "max_completion_tokens": 393216,
+      "max_completion_tokens": 943718,
+      "max_output_tokens": 943718,
       "object": "model",
       "output_modalities": [
         "text"
@@ -483,7 +703,8 @@
         "chat",
         "responses",
         "messages"
-      ]
+      ],
+      "supports_tools": true
     },
     {
       "context_length": 1048576,
@@ -493,6 +714,7 @@
         "image"
       ],
       "max_completion_tokens": 65536,
+      "max_output_tokens": 65536,
       "object": "model",
       "output_modalities": [
         "text"
@@ -513,7 +735,8 @@
         "chat",
         "responses",
         "messages"
-      ]
+      ],
+      "supports_tools": true
     },
     {
       "context_length": 1048576,
@@ -523,6 +746,7 @@
         "image"
       ],
       "max_completion_tokens": 65536,
+      "max_output_tokens": 65536,
       "object": "model",
       "output_modalities": [
         "text"
@@ -543,7 +767,8 @@
         "chat",
         "responses",
         "messages"
-      ]
+      ],
+      "supports_tools": true
     },
     {
       "context_length": 1048576,
@@ -553,6 +778,7 @@
         "image"
       ],
       "max_completion_tokens": 65536,
+      "max_output_tokens": 65536,
       "object": "model",
       "output_modalities": [
         "text"
@@ -573,7 +799,8 @@
         "chat",
         "responses",
         "messages"
-      ]
+      ],
+      "supports_tools": true
     },
     {
       "context_length": 1048576,
@@ -583,6 +810,7 @@
         "image"
       ],
       "max_completion_tokens": 65536,
+      "max_output_tokens": 65536,
       "object": "model",
       "output_modalities": [
         "text"
@@ -603,7 +831,8 @@
         "chat",
         "responses",
         "messages"
-      ]
+      ],
+      "supports_tools": true
     },
     {
       "context_length": 1048576,
@@ -613,6 +842,7 @@
         "image"
       ],
       "max_completion_tokens": 65536,
+      "max_output_tokens": 65536,
       "object": "model",
       "output_modalities": [
         "text"
@@ -633,7 +863,8 @@
         "chat",
         "responses",
         "messages"
-      ]
+      ],
+      "supports_tools": true
     },
     {
       "context_length": 1048576,
@@ -643,6 +874,7 @@
         "image"
       ],
       "max_completion_tokens": 65536,
+      "max_output_tokens": 65536,
       "object": "model",
       "output_modalities": [
         "text"
@@ -662,7 +894,8 @@
         "chat",
         "responses",
         "messages"
-      ]
+      ],
+      "supports_tools": true
     },
     {
       "context_length": 1048576,
@@ -672,6 +905,7 @@
         "image"
       ],
       "max_completion_tokens": 65536,
+      "max_output_tokens": 65536,
       "object": "model",
       "output_modalities": [
         "text"
@@ -692,7 +926,8 @@
         "chat",
         "responses",
         "messages"
-      ]
+      ],
+      "supports_tools": true
     },
     {
       "context_length": 1048576,
@@ -702,6 +937,7 @@
         "image"
       ],
       "max_completion_tokens": 65536,
+      "max_output_tokens": 65536,
       "object": "model",
       "output_modalities": [
         "text"
@@ -722,7 +958,8 @@
         "chat",
         "responses",
         "messages"
-      ]
+      ],
+      "supports_tools": true
     },
     {
       "context_length": 1048576,
@@ -732,6 +969,7 @@
         "image"
       ],
       "max_completion_tokens": 65536,
+      "max_output_tokens": 65536,
       "object": "model",
       "output_modalities": [
         "text"
@@ -752,7 +990,8 @@
         "chat",
         "responses",
         "messages"
-      ]
+      ],
+      "supports_tools": true
     },
     {
       "context_length": 1048576,
@@ -764,6 +1003,7 @@
         "video"
       ],
       "max_completion_tokens": 65536,
+      "max_output_tokens": 65536,
       "object": "model",
       "output_modalities": [
         "text"
@@ -783,7 +1023,8 @@
         "chat",
         "responses",
         "messages"
-      ]
+      ],
+      "supports_tools": true
     },
     {
       "context_length": 131072,
@@ -793,6 +1034,7 @@
         "image"
       ],
       "max_completion_tokens": 8192,
+      "max_output_tokens": 8192,
       "object": "model",
       "output_modalities": [
         "text"
@@ -806,7 +1048,8 @@
         "chat",
         "responses",
         "messages"
-      ]
+      ],
+      "supports_tools": false
     },
     {
       "context_length": 131072,
@@ -816,6 +1059,7 @@
         "image"
       ],
       "max_completion_tokens": 8192,
+      "max_output_tokens": 8192,
       "object": "model",
       "output_modalities": [
         "text"
@@ -829,7 +1073,8 @@
         "chat",
         "responses",
         "messages"
-      ]
+      ],
+      "supports_tools": false
     },
     {
       "context_length": 204800,
@@ -838,6 +1083,7 @@
         "text"
       ],
       "max_completion_tokens": 131072,
+      "max_output_tokens": 131072,
       "object": "model",
       "output_modalities": [
         "text"
@@ -852,57 +1098,8 @@
         "chat",
         "responses",
         "messages"
-      ]
-    },
-    {
-      "context_length": 1048576,
-      "id": "glm-5.2",
-      "input_modalities": [
-        "text"
       ],
-      "max_completion_tokens": 943718,
-      "object": "model",
-      "output_modalities": [
-        "text"
-      ],
-      "owned_by": "system",
-      "pricing": {
-        "completion": "0.000004400000",
-        "input_cache_read": "0.000000200000",
-        "prompt": "0.000001300000"
-      },
-      "supported_endpoints": [
-        "chat",
-        "responses",
-        "messages"
-      ]
-    },
-    {
-      "context_length": 1000000,
-      "id": "glm-5.2-fast",
-      "input_modalities": [
-        "text"
-      ],
-      "max_completion_tokens": 128000,
-      "object": "model",
-      "output_modalities": [
-        "text"
-      ],
-      "owned_by": "system",
-      "pricing": {
-        "completion": "0.000008800000",
-        "input_cache_read": "0.000000400000",
-        "prompt": "0.000002600000"
-      },
-      "reasoning_efforts": [
-        "none",
-        "high"
-      ],
-      "supported_endpoints": [
-        "chat",
-        "responses",
-        "messages"
-      ]
+      "supports_tools": false
     },
     {
       "context_length": 1048576,
@@ -911,15 +1108,16 @@
         "text"
       ],
       "max_completion_tokens": 943718,
+      "max_output_tokens": 943718,
       "object": "model",
       "output_modalities": [
         "text"
       ],
       "owned_by": "system",
       "pricing": {
-        "completion": "0.000003000000",
-        "input_cache_read": "0.000000079000",
-        "prompt": "0.000000084000"
+        "completion": "0.000002800000",
+        "input_cache_read": "0.000000085000",
+        "prompt": "0.000000320000"
       },
       "reasoning_efforts": [
         "low",
@@ -930,7 +1128,8 @@
         "chat",
         "responses",
         "messages"
-      ]
+      ],
+      "supports_tools": true
     },
     {
       "context_length": 1048576,
@@ -941,14 +1140,15 @@
         "video"
       ],
       "max_completion_tokens": 262144,
+      "max_output_tokens": 262144,
       "object": "model",
       "output_modalities": [
         "text"
       ],
       "owned_by": "system",
       "pricing": {
-        "completion": "0.000000350000",
-        "input_cache_read": "0.000000030000",
+        "completion": "0.000000400000",
+        "input_cache_read": "0.000000026000",
         "prompt": "0.000000100000"
       },
       "reasoning_efforts": [
@@ -960,7 +1160,8 @@
         "chat",
         "responses",
         "messages"
-      ]
+      ],
+      "supports_tools": true
     },
     {
       "context_length": 1048576,
@@ -969,15 +1170,16 @@
         "text"
       ],
       "max_completion_tokens": 943718,
+      "max_output_tokens": 943718,
       "object": "model",
       "output_modalities": [
         "text"
       ],
       "owned_by": "system",
       "pricing": {
-        "completion": "0.000002850000",
-        "input_cache_read": "0.000000075050",
-        "prompt": "0.000000079800"
+        "completion": "0.000002660000",
+        "input_cache_read": "0.000000080750",
+        "prompt": "0.000000304000"
       },
       "reasoning_efforts": [
         "low",
@@ -988,7 +1190,8 @@
         "chat",
         "responses",
         "messages"
-      ]
+      ],
+      "supports_tools": true
     },
     {
       "context_length": 1047576,
@@ -998,6 +1201,7 @@
         "image"
       ],
       "max_completion_tokens": 32768,
+      "max_output_tokens": 32768,
       "object": "model",
       "output_modalities": [
         "text"
@@ -1012,7 +1216,8 @@
         "chat",
         "responses",
         "messages"
-      ]
+      ],
+      "supports_tools": true
     },
     {
       "context_length": 1047576,
@@ -1022,6 +1227,7 @@
         "image"
       ],
       "max_completion_tokens": 32768,
+      "max_output_tokens": 32768,
       "object": "model",
       "output_modalities": [
         "text"
@@ -1036,7 +1242,8 @@
         "chat",
         "responses",
         "messages"
-      ]
+      ],
+      "supports_tools": true
     },
     {
       "context_length": 1047576,
@@ -1046,6 +1253,7 @@
         "image"
       ],
       "max_completion_tokens": 32768,
+      "max_output_tokens": 32768,
       "object": "model",
       "output_modalities": [
         "text"
@@ -1060,7 +1268,8 @@
         "chat",
         "responses",
         "messages"
-      ]
+      ],
+      "supports_tools": true
     },
     {
       "context_length": 128000,
@@ -1070,6 +1279,7 @@
         "image"
       ],
       "max_completion_tokens": 16384,
+      "max_output_tokens": 16384,
       "object": "model",
       "output_modalities": [
         "text"
@@ -1084,7 +1294,8 @@
         "chat",
         "responses",
         "messages"
-      ]
+      ],
+      "supports_tools": true
     },
     {
       "context_length": 128000,
@@ -1094,6 +1305,7 @@
         "image"
       ],
       "max_completion_tokens": 16384,
+      "max_output_tokens": 16384,
       "object": "model",
       "output_modalities": [
         "text"
@@ -1108,7 +1320,8 @@
         "chat",
         "responses",
         "messages"
-      ]
+      ],
+      "supports_tools": true
     },
     {
       "context_length": 400000,
@@ -1118,6 +1331,7 @@
         "image"
       ],
       "max_completion_tokens": 128000,
+      "max_output_tokens": 128000,
       "object": "model",
       "output_modalities": [
         "text"
@@ -1139,7 +1353,8 @@
         "chat",
         "responses",
         "messages"
-      ]
+      ],
+      "supports_tools": true
     },
     {
       "context_length": 400000,
@@ -1149,6 +1364,7 @@
         "image"
       ],
       "max_completion_tokens": 128000,
+      "max_output_tokens": 128000,
       "object": "model",
       "output_modalities": [
         "text"
@@ -1170,7 +1386,8 @@
         "chat",
         "responses",
         "messages"
-      ]
+      ],
+      "supports_tools": true
     },
     {
       "context_length": 1050000,
@@ -1180,6 +1397,7 @@
         "image"
       ],
       "max_completion_tokens": 128000,
+      "max_output_tokens": 128000,
       "object": "model",
       "output_modalities": [
         "text"
@@ -1202,7 +1420,8 @@
         "chat",
         "responses",
         "messages"
-      ]
+      ],
+      "supports_tools": true
     },
     {
       "context_length": 1050000,
@@ -1212,6 +1431,7 @@
         "image"
       ],
       "max_completion_tokens": 128000,
+      "max_output_tokens": 128000,
       "object": "model",
       "output_modalities": [
         "text"
@@ -1233,7 +1453,8 @@
         "chat",
         "responses",
         "messages"
-      ]
+      ],
+      "supports_tools": true
     },
     {
       "context_length": 1050000,
@@ -1243,6 +1464,7 @@
         "image"
       ],
       "max_completion_tokens": 128000,
+      "max_output_tokens": 128000,
       "object": "model",
       "output_modalities": [
         "text"
@@ -1264,7 +1486,8 @@
         "chat",
         "responses",
         "messages"
-      ]
+      ],
+      "supports_tools": true
     },
     {
       "context_length": 1050000,
@@ -1274,6 +1497,7 @@
         "image"
       ],
       "max_completion_tokens": 128000,
+      "max_output_tokens": 128000,
       "object": "model",
       "output_modalities": [
         "text"
@@ -1295,7 +1519,8 @@
         "chat",
         "responses",
         "messages"
-      ]
+      ],
+      "supports_tools": true
     },
     {
       "context_length": 1050000,
@@ -1305,6 +1530,7 @@
         "image"
       ],
       "max_completion_tokens": 128000,
+      "max_output_tokens": 128000,
       "object": "model",
       "output_modalities": [
         "text"
@@ -1326,7 +1552,8 @@
         "chat",
         "responses",
         "messages"
-      ]
+      ],
+      "supports_tools": true
     },
     {
       "context_length": 922000,
@@ -1336,6 +1563,7 @@
         "image"
       ],
       "max_completion_tokens": 128000,
+      "max_output_tokens": 128000,
       "object": "model",
       "output_modalities": [
         "text"
@@ -1357,7 +1585,8 @@
         "chat",
         "responses",
         "messages"
-      ]
+      ],
+      "supports_tools": true
     },
     {
       "context_length": 922000,
@@ -1367,6 +1596,7 @@
         "image"
       ],
       "max_completion_tokens": 128000,
+      "max_output_tokens": 128000,
       "object": "model",
       "output_modalities": [
         "text"
@@ -1388,7 +1618,8 @@
         "chat",
         "responses",
         "messages"
-      ]
+      ],
+      "supports_tools": true
     },
     {
       "context_length": 922000,
@@ -1398,6 +1629,7 @@
         "image"
       ],
       "max_completion_tokens": 128000,
+      "max_output_tokens": 128000,
       "object": "model",
       "output_modalities": [
         "text"
@@ -1419,7 +1651,8 @@
         "chat",
         "responses",
         "messages"
-      ]
+      ],
+      "supports_tools": true
     },
     {
       "context_length": 1048576,
@@ -1429,6 +1662,7 @@
         "image"
       ],
       "max_completion_tokens": 128000,
+      "max_output_tokens": 128000,
       "object": "model",
       "output_modalities": [
         "text"
@@ -1450,7 +1684,72 @@
         "chat",
         "responses",
         "messages"
-      ]
+      ],
+      "supports_tools": true
+    },
+    {
+      "context_length": 922000,
+      "id": "gpt-6.2-astra",
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "max_completion_tokens": 128000,
+      "max_output_tokens": 128000,
+      "object": "model",
+      "output_modalities": [
+        "text"
+      ],
+      "owned_by": "system",
+      "pricing": {
+        "completion": "0.000040000000",
+        "input_cache_read": "0.000000400000",
+        "prompt": "0.000008000000"
+      },
+      "reasoning_efforts": [
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ],
+      "supported_endpoints": [
+        "chat",
+        "responses",
+        "messages"
+      ],
+      "supports_tools": true
+    },
+    {
+      "context_length": 922000,
+      "id": "gpt-6.3-astra",
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "max_completion_tokens": 128000,
+      "max_output_tokens": 128000,
+      "object": "model",
+      "output_modalities": [
+        "text"
+      ],
+      "owned_by": "system",
+      "pricing": {
+        "completion": "0.000040000000",
+        "input_cache_read": "0.000000400000",
+        "prompt": "0.000008000000"
+      },
+      "reasoning_efforts": [
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ],
+      "supported_endpoints": [
+        "chat",
+        "responses",
+        "messages"
+      ],
+      "supports_tools": true
     },
     {
       "context_length": 500000,
@@ -1460,6 +1759,7 @@
         "image"
       ],
       "max_completion_tokens": 500000,
+      "max_output_tokens": 500000,
       "object": "model",
       "output_modalities": [
         "text"
@@ -1479,7 +1779,8 @@
         "chat",
         "responses",
         "messages"
-      ]
+      ],
+      "supports_tools": true
     },
     {
       "context_length": 500000,
@@ -1489,6 +1790,7 @@
         "image"
       ],
       "max_completion_tokens": 500000,
+      "max_output_tokens": 500000,
       "object": "model",
       "output_modalities": [
         "text"
@@ -1508,7 +1810,8 @@
         "chat",
         "responses",
         "messages"
-      ]
+      ],
+      "supports_tools": true
     },
     {
       "context_length": 262144,
@@ -1518,6 +1821,7 @@
         "image"
       ],
       "max_completion_tokens": 262144,
+      "max_output_tokens": 262144,
       "object": "model",
       "output_modalities": [
         "text"
@@ -1532,7 +1836,8 @@
         "chat",
         "responses",
         "messages"
-      ]
+      ],
+      "supports_tools": false
     },
     {
       "context_length": 262144,
@@ -1542,6 +1847,7 @@
         "image"
       ],
       "max_completion_tokens": 262144,
+      "max_output_tokens": 262144,
       "object": "model",
       "output_modalities": [
         "text"
@@ -1556,7 +1862,8 @@
         "chat",
         "responses",
         "messages"
-      ]
+      ],
+      "supports_tools": true
     },
     {
       "context_length": 1048576,
@@ -1566,6 +1873,7 @@
         "image"
       ],
       "max_completion_tokens": 1048576,
+      "max_output_tokens": 1048576,
       "object": "model",
       "output_modalities": [
         "text"
@@ -1573,8 +1881,8 @@
       "owned_by": "system",
       "pricing": {
         "completion": "0.000015000000",
-        "input_cache_read": "0.000000214000",
-        "prompt": "0.000000245000"
+        "input_cache_read": "0.000000118000",
+        "prompt": "0.000001180000"
       },
       "reasoning_efforts": [
         "none",
@@ -1586,7 +1894,8 @@
         "chat",
         "responses",
         "messages"
-      ]
+      ],
+      "supports_tools": true
     },
     {
       "context_length": 1048576,
@@ -1596,6 +1905,7 @@
         "image"
       ],
       "max_completion_tokens": 1048576,
+      "max_output_tokens": 1048576,
       "object": "model",
       "output_modalities": [
         "text"
@@ -1603,8 +1913,8 @@
       "owned_by": "system",
       "pricing": {
         "completion": "0.000018000000",
-        "input_cache_read": "0.000000381000",
-        "prompt": "0.000000450000"
+        "input_cache_read": "0.000000187000",
+        "prompt": "0.000001870000"
       },
       "reasoning_efforts": [
         "none",
@@ -1616,7 +1926,8 @@
         "chat",
         "responses",
         "messages"
-      ]
+      ],
+      "supports_tools": true
     },
     {
       "context_length": 1048576,
@@ -1626,6 +1937,7 @@
         "image"
       ],
       "max_completion_tokens": 1048576,
+      "max_output_tokens": 1048576,
       "object": "model",
       "output_modalities": [
         "text"
@@ -1646,7 +1958,8 @@
         "chat",
         "responses",
         "messages"
-      ]
+      ],
+      "supports_tools": true
     },
     {
       "context_length": 1048576,
@@ -1656,15 +1969,16 @@
         "image"
       ],
       "max_completion_tokens": 1048576,
+      "max_output_tokens": 1048576,
       "object": "model",
       "output_modalities": [
         "text"
       ],
       "owned_by": "system",
       "pricing": {
-        "completion": "0.000009000000",
-        "input_cache_read": "0.000000200000",
-        "prompt": "0.000001800000"
+        "completion": "0.000006750000",
+        "input_cache_read": "0.000000135000",
+        "prompt": "0.000001350000"
       },
       "reasoning_efforts": [
         "none",
@@ -1676,7 +1990,8 @@
         "chat",
         "responses",
         "messages"
-      ]
+      ],
+      "supports_tools": true
     },
     {
       "context_length": 1048576,
@@ -1686,15 +2001,16 @@
         "image"
       ],
       "max_completion_tokens": 1048576,
+      "max_output_tokens": 1048576,
       "object": "model",
       "output_modalities": [
         "text"
       ],
       "owned_by": "system",
       "pricing": {
-        "completion": "0.000013500000",
-        "input_cache_read": "0.000000270000",
-        "prompt": "0.000002700000"
+        "completion": "0.000008000000",
+        "input_cache_read": "0.000000200000",
+        "prompt": "0.000002000000"
       },
       "reasoning_efforts": [
         "none",
@@ -1706,7 +2022,40 @@
         "chat",
         "responses",
         "messages"
-      ]
+      ],
+      "supports_tools": true
+    },
+    {
+      "context_length": 1048576,
+      "id": "kimi-k3.1-pro-cyber",
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "max_completion_tokens": 1048576,
+      "max_output_tokens": 1048576,
+      "object": "model",
+      "output_modalities": [
+        "text"
+      ],
+      "owned_by": "system",
+      "pricing": {
+        "completion": "0.000010000000",
+        "input_cache_read": "0.000000200000",
+        "prompt": "0.000002000000"
+      },
+      "reasoning_efforts": [
+        "none",
+        "low",
+        "high",
+        "max"
+      ],
+      "supported_endpoints": [
+        "chat",
+        "responses",
+        "messages"
+      ],
+      "supports_tools": true
     },
     {
       "context_length": 1048576,
@@ -1716,15 +2065,16 @@
         "image"
       ],
       "max_completion_tokens": 1048576,
+      "max_output_tokens": 1048576,
       "object": "model",
       "output_modalities": [
         "text"
       ],
       "owned_by": "system",
       "pricing": {
-        "completion": "0.000007200000",
-        "input_cache_read": "0.000000160000",
-        "prompt": "0.000001440000"
+        "completion": "0.000005400000",
+        "input_cache_read": "0.000000108000",
+        "prompt": "0.000001080000"
       },
       "reasoning_efforts": [
         "none",
@@ -1736,7 +2086,8 @@
         "chat",
         "responses",
         "messages"
-      ]
+      ],
+      "supports_tools": true
     },
     {
       "context_length": 60000,
@@ -1745,6 +2096,7 @@
         "text"
       ],
       "max_completion_tokens": 60000,
+      "max_output_tokens": 60000,
       "object": "model",
       "output_modalities": [
         "text"
@@ -1758,7 +2110,8 @@
         "chat",
         "responses",
         "messages"
-      ]
+      ],
+      "supports_tools": false
     },
     {
       "context_length": 131072,
@@ -1767,6 +2120,7 @@
         "text"
       ],
       "max_completion_tokens": 131072,
+      "max_output_tokens": 131072,
       "object": "model",
       "output_modalities": [
         "text"
@@ -1780,7 +2134,8 @@
         "chat",
         "responses",
         "messages"
-      ]
+      ],
+      "supports_tools": false
     },
     {
       "context_length": 131072,
@@ -1789,6 +2144,7 @@
         "text"
       ],
       "max_completion_tokens": 128000,
+      "max_output_tokens": 128000,
       "object": "model",
       "output_modalities": [
         "text"
@@ -1802,7 +2158,8 @@
         "chat",
         "responses",
         "messages"
-      ]
+      ],
+      "supports_tools": false
     },
     {
       "context_length": 1000000,
@@ -1812,6 +2169,7 @@
         "image"
       ],
       "max_completion_tokens": 524288,
+      "max_output_tokens": 524288,
       "object": "model",
       "output_modalities": [
         "text"
@@ -1833,33 +2191,8 @@
         "chat",
         "responses",
         "messages"
-      ]
-    },
-    {
-      "context_length": 262144,
-      "id": "nemotron-3-super",
-      "input_modalities": [
-        "text"
       ],
-      "max_completion_tokens": 262144,
-      "object": "model",
-      "output_modalities": [
-        "text"
-      ],
-      "owned_by": "system",
-      "pricing": {
-        "completion": "0.000000480000",
-        "prompt": "0.000000102000"
-      },
-      "reasoning_efforts": [
-        "none",
-        "high"
-      ],
-      "supported_endpoints": [
-        "chat",
-        "responses",
-        "messages"
-      ]
+      "supports_tools": true
     },
     {
       "context_length": 131072,
@@ -1868,6 +2201,7 @@
         "text"
       ],
       "max_completion_tokens": 8192,
+      "max_output_tokens": 8192,
       "object": "model",
       "output_modalities": [
         "text"
@@ -1881,7 +2215,8 @@
         "chat",
         "responses",
         "messages"
-      ]
+      ],
+      "supports_tools": false
     },
     {
       "context_length": 40960,
@@ -1890,6 +2225,7 @@
         "text"
       ],
       "max_completion_tokens": 16384,
+      "max_output_tokens": 16384,
       "object": "model",
       "output_modalities": [
         "text"
@@ -1903,36 +2239,58 @@
         "chat",
         "responses",
         "messages"
-      ]
+      ],
+      "supports_tools": false
     },
     {
-      "context_length": 1000000,
-      "id": "qwen3.7-plus",
+      "context_length": 262144,
+      "id": "qwen/qwen3.6-35b-a3b",
       "input_modalities": [
-        "text",
-        "image",
-        "video"
+        "text"
       ],
-      "max_completion_tokens": 128000,
+      "max_completion_tokens": 235929,
+      "max_output_tokens": 235929,
       "object": "model",
       "output_modalities": [
         "text"
       ],
       "owned_by": "system",
       "pricing": {
-        "completion": "0.000001600000",
-        "input_cache_read": "0.000000080000",
-        "prompt": "0.000000400000"
+        "completion": "0.000000880000",
+        "input_cache_read": "0.000000045000",
+        "prompt": "0.000000100000"
       },
-      "reasoning_efforts": [
-        "none",
-        "high"
-      ],
       "supported_endpoints": [
         "chat",
         "responses",
         "messages"
-      ]
+      ],
+      "supports_tools": true
+    },
+    {
+      "context_length": 262144,
+      "id": "qwen/qwen3.8-27b",
+      "input_modalities": [
+        "text"
+      ],
+      "max_completion_tokens": 235929,
+      "max_output_tokens": 235929,
+      "object": "model",
+      "output_modalities": [
+        "text"
+      ],
+      "owned_by": "system",
+      "pricing": {
+        "completion": "0.000001500000",
+        "input_cache_read": "0.000000045000",
+        "prompt": "0.000000140000"
+      },
+      "supported_endpoints": [
+        "chat",
+        "responses",
+        "messages"
+      ],
+      "supports_tools": true
     },
     {
       "context_length": 128000,
@@ -1941,6 +2299,7 @@
         "text"
       ],
       "max_completion_tokens": 4096,
+      "max_output_tokens": 4096,
       "object": "model",
       "output_modalities": [
         "text"
@@ -1955,7 +2314,8 @@
         "chat",
         "responses",
         "messages"
-      ]
+      ],
+      "supports_tools": false
     },
     {
       "context_length": 128000,
@@ -1964,6 +2324,7 @@
         "text"
       ],
       "max_completion_tokens": 8192,
+      "max_output_tokens": 8192,
       "object": "model",
       "output_modalities": [
         "text"
@@ -1978,7 +2339,8 @@
         "chat",
         "responses",
         "messages"
-      ]
+      ],
+      "supports_tools": false
     }
   ],
   "object": "list"

@@ -2,6 +2,1600 @@
   "data": [
     {
       "capabilities": {
+        "reasoning": true
+      },
+      "context_length": 1000000,
+      "created": 1797895557,
+      "display_name": "Anthropic: Claude Opus 5.6",
+      "id": "anthropic/claude-opus-5.6",
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "max_tokens": 128000,
+      "object": "model",
+      "output_modalities": [
+        "text"
+      ],
+      "owned_by": "anthropic",
+      "pricings": {
+        "completion": [
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 20
+          }
+        ],
+        "input_cache_read": [
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 0.2
+          }
+        ],
+        "input_cache_write_1_h": [
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 8
+          }
+        ],
+        "input_cache_write_5_min": [
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 5
+          }
+        ],
+        "prompt": [
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 4
+          }
+        ],
+        "web_search": [
+          {
+            "currency": "USD",
+            "unit": "perCount",
+            "value": 0.01
+          }
+        ]
+      },
+      "publish_time": "2026-12-22"
+    },
+    {
+      "capabilities": {
+        "reasoning": true
+      },
+      "context_length": 1000000,
+      "created": 1797895597,
+      "display_name": "Anthropic: Claude Sonnet 5.6",
+      "id": "anthropic/claude-sonnet-5.6",
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "max_tokens": 128000,
+      "object": "model",
+      "output_modalities": [
+        "text"
+      ],
+      "owned_by": "anthropic",
+      "pricings": {
+        "completion": [
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 10
+          }
+        ],
+        "input_cache_read": [
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 0.1
+          }
+        ],
+        "input_cache_write_1_h": [
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 4
+          }
+        ],
+        "input_cache_write_5_min": [
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 2.5
+          }
+        ],
+        "prompt": [
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 2
+          }
+        ],
+        "web_search": [
+          {
+            "currency": "USD",
+            "unit": "perCount",
+            "value": 0.01
+          }
+        ]
+      },
+      "publish_time": "2026-12-22"
+    },
+    {
+      "capabilities": {
+        "reasoning": true
+      },
+      "context_length": 1048576,
+      "created": 1797820931,
+      "display_name": "Meituan: LongCat-2.6-Flash-Preview",
+      "id": "meituan/longcat-2.6-flash-preview",
+      "input_modalities": [
+        "text",
+        "image",
+        "video"
+      ],
+      "max_tokens": 131072,
+      "object": "model",
+      "output_modalities": [
+        "text"
+      ],
+      "owned_by": "meituan",
+      "pricings": {
+        "completion": [
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 3
+          }
+        ],
+        "input_cache_read": [
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 0.015
+          }
+        ],
+        "prompt": [
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 0.75
+          }
+        ]
+      },
+      "publish_time": "2026-12-21"
+    },
+    {
+      "capabilities": {
+        "reasoning": false
+      },
+      "context_length": 12800,
+      "created": 1797645254,
+      "display_name": "ByteDance: Doubao-Seedance-2.6",
+      "id": "bytedance/doubao-seedance-2.6",
+      "input_modalities": [
+        "text",
+        "image",
+        "video",
+        "audio"
+      ],
+      "object": "model",
+      "output_modalities": [
+        "video"
+      ],
+      "owned_by": "bytedance",
+      "pricings": {
+        "audio_and_video": [
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 2.8342
+          },
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 4.6242
+          },
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 6.2651
+          },
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 6.8618
+          },
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 10.4418
+          },
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 11.486
+          }
+        ],
+        "video": [
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 2.8342
+          },
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 4.6242
+          },
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 6.2651
+          },
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 6.8618
+          },
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 10.4418
+          },
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 11.486
+          }
+        ]
+      },
+      "publish_time": "2026-12-19"
+    },
+    {
+      "capabilities": {
+        "reasoning": true
+      },
+      "context_length": 1048576,
+      "created": 1797644433,
+      "display_name": "Google: Gemini Helium",
+      "id": "google/gemini-helium",
+      "input_modalities": [
+        "audio",
+        "file",
+        "image",
+        "text",
+        "video"
+      ],
+      "max_tokens": 1048576,
+      "object": "model",
+      "output_modalities": [
+        "text"
+      ],
+      "owned_by": "google",
+      "pricings": {
+        "completion": [
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 7.5
+          }
+        ],
+        "input_cache_read": [
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 0.075
+          }
+        ],
+        "input_cache_write": [
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 1.875
+          }
+        ],
+        "prompt": [
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 1.5
+          }
+        ],
+        "web_search": [
+          {
+            "currency": "USD",
+            "unit": "perCount",
+            "value": 0.014
+          }
+        ]
+      },
+      "publish_time": "2026-12-19"
+    },
+    {
+      "capabilities": {
+        "reasoning": true
+      },
+      "context_length": 256000,
+      "created": 1797550014,
+      "display_name": "Mistral: Mistral 5 Flash",
+      "id": "mistralai/mistral-5-flash",
+      "input_modalities": [
+        "image",
+        "text"
+      ],
+      "max_tokens": 256000,
+      "object": "model",
+      "output_modalities": [
+        "text"
+      ],
+      "owned_by": "mistralai",
+      "pricings": {
+        "completion": [
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 0.6
+          }
+        ],
+        "input_cache_read": [
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 0.025
+          }
+        ],
+        "prompt": [
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 0.21
+          }
+        ]
+      },
+      "publish_time": "2026-12-18"
+    },
+    {
+      "capabilities": {
+        "reasoning": true
+      },
+      "context_length": 1048576,
+      "created": 1797549956,
+      "display_name": "Mistral: Mistral 5 Nano",
+      "id": "mistralai/mistral-5-nano",
+      "input_modalities": [
+        "image",
+        "text"
+      ],
+      "max_tokens": 262144,
+      "object": "model",
+      "output_modalities": [
+        "text"
+      ],
+      "owned_by": "mistralai",
+      "pricings": {
+        "completion": [
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 0.3
+          }
+        ],
+        "input_cache_read": [
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 0.0125
+          }
+        ],
+        "prompt": [
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 0.105
+          }
+        ]
+      },
+      "publish_time": "2026-12-18"
+    },
+    {
+      "capabilities": {
+        "reasoning": true
+      },
+      "context_length": 256000,
+      "created": 1782194323,
+      "display_name": "ByteDance: Doubao-Seed-Evolving",
+      "id": "bytedance/doubao-seed-evolving",
+      "input_modalities": [
+        "text",
+        "image",
+        "video"
+      ],
+      "max_tokens": 256000,
+      "object": "model",
+      "output_modalities": [
+        "text"
+      ],
+      "owned_by": "bytedance",
+      "pricings": {
+        "completion": [
+          {
+            "conditions": {
+              "prompt_tokens": {
+                "gte": 0,
+                "unit": "kTokens"
+              }
+            },
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 4.424
+          }
+        ],
+        "input_cache_read": [
+          {
+            "conditions": {
+              "prompt_tokens": {
+                "gte": 0,
+                "unit": "kTokens"
+              }
+            },
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 0.177
+          }
+        ],
+        "input_cache_write_1_h": [
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 0.0025
+          }
+        ],
+        "prompt": [
+          {
+            "conditions": {
+              "prompt_tokens": {
+                "gte": 0,
+                "unit": "kTokens"
+              }
+            },
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 0.8848
+          }
+        ]
+      },
+      "publish_time": "2026-12-16"
+    },
+    {
+      "capabilities": {
+        "reasoning": true
+      },
+      "context_length": 1048576,
+      "created": 1797359148,
+      "display_name": "ByteDance: Doubao-Seed-2.2-Turbo",
+      "id": "bytedance/doubao-seed-2.2-turbo",
+      "input_modalities": [
+        "text",
+        "audio",
+        "image",
+        "video"
+      ],
+      "max_tokens": 262144,
+      "object": "model",
+      "output_modalities": [
+        "text"
+      ],
+      "owned_by": "bytedance",
+      "pricings": {
+        "audio_input": [
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 6.71782163
+          }
+        ],
+        "completion": [
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 2.2393
+          }
+        ],
+        "input_cache_read": [
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 0.0224
+          }
+        ],
+        "input_cache_write_1_h": [
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 0.0024
+          }
+        ],
+        "prompt": [
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 0.4479
+          }
+        ]
+      },
+      "publish_time": "2026-12-16"
+    },
+    {
+      "capabilities": {
+        "reasoning": true
+      },
+      "context_length": 1048576,
+      "created": 1797414679,
+      "display_name": "ByteDance: Coze-2.2-Turbo",
+      "id": "bytedance/coze-2.2-turbo",
+      "input_modalities": [
+        "text",
+        "image",
+        "video",
+        "audio"
+      ],
+      "max_tokens": 262144,
+      "object": "model",
+      "output_modalities": [
+        "text"
+      ],
+      "owned_by": "bytedance",
+      "pricings": {
+        "audio_cache_read": [
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 0.33589108
+          }
+        ],
+        "audio_input": [
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 6.71782163
+          }
+        ],
+        "completion": [
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 2.23927388
+          }
+        ],
+        "input_cache_read": [
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 0.02239274
+          }
+        ],
+        "input_cache_write_1_h": [
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 0.00253784
+          }
+        ],
+        "prompt": [
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 0.44785478
+          }
+        ]
+      },
+      "publish_time": "2026-12-16"
+    },
+    {
+      "capabilities": {
+        "reasoning": false
+      },
+      "context_length": 0,
+      "created": 1797328237,
+      "display_name": "Qwen: Qwen-Audio-3.1-TTS-Plus",
+      "id": "qwen/qwen-audio-3.1-tts-plus",
+      "input_modalities": [
+        "text"
+      ],
+      "object": "model",
+      "output_modalities": [
+        "speech"
+      ],
+      "owned_by": "qwen",
+      "pricings": {
+        "prompt": [
+          {
+            "currency": "USD",
+            "unit": "perMillionCharacters",
+            "value": 30
+          }
+        ]
+      },
+      "publish_time": "2026-12-15"
+    },
+    {
+      "capabilities": {
+        "reasoning": true
+      },
+      "context_length": 1000000,
+      "created": 1797319567,
+      "display_name": "SakanaAI: Fugu Max v2.0",
+      "id": "sakana/fugu-max-v2",
+      "input_modalities": [
+        "text"
+      ],
+      "max_tokens": 128000,
+      "object": "model",
+      "output_modalities": [
+        "text"
+      ],
+      "owned_by": "sakana",
+      "pricings": {
+        "completion": [
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 4.5
+          }
+        ],
+        "input_cache_read": [
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 0.1
+          }
+        ],
+        "input_cache_write": [
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 1
+          }
+        ],
+        "prompt": [
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 1
+          }
+        ],
+        "web_search": [
+          {
+            "currency": "USD",
+            "unit": "perCount",
+            "value": 0.007
+          }
+        ]
+      },
+      "publish_time": "2026-12-15"
+    },
+    {
+      "capabilities": {
+        "reasoning": true
+      },
+      "context_length": 1000000,
+      "created": 1789013468,
+      "display_name": "DeepSeek: DeepSeek V4.1 Flash 1214",
+      "id": "deepseek/deepseek-v4.1-flash",
+      "input_modalities": [
+        "image",
+        "text"
+      ],
+      "max_tokens": 384000,
+      "object": "model",
+      "output_modalities": [
+        "text"
+      ],
+      "owned_by": "deepseek",
+      "pricings": {
+        "completion": [
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 0.3
+          },
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 0.3
+          },
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 0.3
+          },
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 0.3
+          },
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 0.6
+          },
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 0.6
+          }
+        ],
+        "input_cache_read": [
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 0.0015
+          },
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 0.0015
+          },
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 0.0015
+          },
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 0.0015
+          },
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 0.003
+          },
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 0.003
+          }
+        ],
+        "prompt": [
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 0.075
+          },
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 0.075
+          },
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 0.075
+          },
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 0.075
+          },
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 0.15
+          },
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 0.15
+          }
+        ]
+      },
+      "publish_time": "2026-12-14"
+    },
+    {
+      "capabilities": {
+        "reasoning": true
+      },
+      "context_length": 1000000,
+      "created": 1797222348,
+      "display_name": "MiniMax: MiniMax-M4-Highspeed",
+      "id": "minimax/minimax-m4-highspeed",
+      "input_modalities": [
+        "text",
+        "image",
+        "video"
+      ],
+      "max_tokens": 262144,
+      "object": "model",
+      "output_modalities": [
+        "text"
+      ],
+      "owned_by": "minimax",
+      "pricings": {
+        "completion": [
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 6.2
+          }
+        ],
+        "input_cache_read": [
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 0.1
+          }
+        ],
+        "prompt": [
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 1.6
+          }
+        ],
+        "web_search": [
+          {
+            "currency": "USD",
+            "unit": "perCount",
+            "value": 0.01
+          }
+        ]
+      },
+      "publish_time": "2026-12-14"
+    },
+    {
+      "capabilities": {
+        "reasoning": true
+      },
+      "context_length": 1050000,
+      "created": 1797038769,
+      "display_name": "OpenAI: GPT-6.3 Astra",
+      "id": "openai/gpt-6.3-astra",
+      "input_modalities": [
+        "audio",
+        "file",
+        "image",
+        "text"
+      ],
+      "max_tokens": 128000,
+      "object": "model",
+      "output_modalities": [
+        "text"
+      ],
+      "owned_by": "openai",
+      "pricings": {
+        "completion": [
+          {
+            "conditions": {
+              "prompt_tokens": {
+                "gte": "0",
+                "unit": "kTokens"
+              }
+            },
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 40
+          },
+          {
+            "conditions": {
+              "prompt_tokens": {
+                "gt": "272",
+                "unit": "kTokens"
+              }
+            },
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 60
+          }
+        ],
+        "input_cache_read": [
+          {
+            "conditions": {
+              "prompt_tokens": {
+                "gte": "0",
+                "unit": "kTokens"
+              }
+            },
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 0.4
+          },
+          {
+            "conditions": {
+              "prompt_tokens": {
+                "gt": "272",
+                "unit": "kTokens"
+              }
+            },
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 0.8
+          }
+        ],
+        "input_cache_write": [
+          {
+            "conditions": {
+              "prompt_tokens": {
+                "gte": "0",
+                "unit": "kTokens"
+              }
+            },
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 10
+          },
+          {
+            "conditions": {
+              "prompt_tokens": {
+                "gt": "272",
+                "unit": "kTokens"
+              }
+            },
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 20
+          }
+        ],
+        "prompt": [
+          {
+            "conditions": {
+              "prompt_tokens": {
+                "gte": "0",
+                "unit": "kTokens"
+              }
+            },
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 8
+          },
+          {
+            "conditions": {
+              "prompt_tokens": {
+                "gt": "272",
+                "unit": "kTokens"
+              }
+            },
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 16
+          }
+        ],
+        "web_search": [
+          {
+            "currency": "USD",
+            "unit": "perCount",
+            "value": 0.01
+          }
+        ]
+      },
+      "publish_time": "2026-12-12"
+    },
+    {
+      "capabilities": {
+        "reasoning": true
+      },
+      "context_length": 64000,
+      "created": 1797027954,
+      "display_name": "Cloudflare: Clef-2",
+      "id": "cloudflare/clef-2",
+      "input_modalities": [
+        "image",
+        "text"
+      ],
+      "object": "model",
+      "output_modalities": [
+        "decisions"
+      ],
+      "owned_by": "cloudflare",
+      "pricings": {
+        "prompt": [
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 0.24
+          }
+        ]
+      },
+      "publish_time": "2026-12-12"
+    },
+    {
+      "capabilities": {
+        "reasoning": false
+      },
+      "context_length": 0,
+      "created": 1796883647,
+      "display_name": "Meta: Muse Voice Transcribe 1.0",
+      "id": "meta/muse-voice-transcribe-1.0",
+      "input_modalities": [
+        "audio"
+      ],
+      "object": "model",
+      "output_modalities": [
+        "text"
+      ],
+      "owned_by": "meta",
+      "pricings": {
+        "audio_input": [
+          {
+            "currency": "USD",
+            "unit": "perSecond",
+            "value": 5.0e-5
+          }
+        ]
+      },
+      "publish_time": "2026-12-10"
+    },
+    {
+      "capabilities": {
+        "reasoning": false
+      },
+      "context_length": 32768,
+      "created": 1796613116,
+      "display_name": "Baidu: Unlimited-SVG",
+      "id": "baidu/unlimited-svg",
+      "input_modalities": [
+        "image"
+      ],
+      "max_tokens": 32768,
+      "object": "model",
+      "output_modalities": [
+        "text"
+      ],
+      "owned_by": "baidu",
+      "pricings": {
+        "completion": [
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 1.2
+          }
+        ],
+        "prompt": [
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 0.3
+          }
+        ]
+      },
+      "publish_time": "2026-12-10"
+    },
+    {
+      "capabilities": {
+        "reasoning": false
+      },
+      "context_length": 20000,
+      "created": 1796716335,
+      "display_name": "Alibaba: HappyWan-Prime",
+      "id": "alibaba/happywan-prime",
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "object": "model",
+      "output_modalities": [
+        "video"
+      ],
+      "owned_by": "alibaba",
+      "pricings": {
+        "audio_and_video": [
+          {
+            "currency": "USD",
+            "unit": "perSecond",
+            "value": 0.068
+          },
+          {
+            "currency": "USD",
+            "unit": "perSecond",
+            "value": 0.14
+          },
+          {
+            "currency": "USD",
+            "unit": "perSecond",
+            "value": 0.28
+          }
+        ],
+        "video": [
+          {
+            "currency": "USD",
+            "unit": "perSecond",
+            "value": 0.068
+          },
+          {
+            "currency": "USD",
+            "unit": "perSecond",
+            "value": 0.14
+          },
+          {
+            "currency": "USD",
+            "unit": "perSecond",
+            "value": 0.28
+          }
+        ]
+      },
+      "publish_time": "2026-12-08"
+    },
+    {
+      "capabilities": {
+        "reasoning": false
+      },
+      "context_length": 0,
+      "created": 1796716003,
+      "display_name": "Qwen: Qwen-Audio-3.1-TTS-Flash",
+      "id": "qwen/qwen-audio-3.1-tts-flash",
+      "input_modalities": [
+        "text"
+      ],
+      "object": "model",
+      "output_modalities": [
+        "speech"
+      ],
+      "owned_by": "qwen",
+      "pricings": {
+        "completion": [
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 1.87
+          }
+        ],
+        "prompt": [
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 0.23
+          }
+        ]
+      },
+      "publish_time": "2026-12-08"
+    },
+    {
+      "capabilities": {
+        "reasoning": true
+      },
+      "context_length": 1048576,
+      "created": 1796795321,
+      "display_name": "Meta: Muse Ember 1.1",
+      "id": "meta/muse-ember-1.1",
+      "input_modalities": [
+        "text",
+        "image",
+        "file",
+        "audio",
+        "video"
+      ],
+      "max_tokens": 524288,
+      "object": "model",
+      "output_modalities": [
+        "text"
+      ],
+      "owned_by": "meta",
+      "pricings": {
+        "completion": [
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 0
+          }
+        ],
+        "input_cache_read": [
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 0
+          }
+        ],
+        "prompt": [
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 0
+          }
+        ],
+        "web_search": [
+          {
+            "currency": "USD",
+            "unit": "perCount",
+            "value": 0
+          }
+        ]
+      },
+      "publish_time": "2026-12-08"
+    },
+    {
+      "capabilities": {
+        "reasoning": false
+      },
+      "context_length": 20000,
+      "created": 1796697562,
+      "display_name": "Alibaba: HappyWan",
+      "id": "alibaba/happywan",
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "object": "model",
+      "output_modalities": [
+        "video"
+      ],
+      "owned_by": "alibaba",
+      "pricings": {
+        "audio_and_video": [
+          {
+            "currency": "USD",
+            "unit": "perSecond",
+            "value": 0.05
+          },
+          {
+            "currency": "USD",
+            "unit": "perSecond",
+            "value": 0.1
+          },
+          {
+            "currency": "USD",
+            "unit": "perSecond",
+            "value": 0.2
+          }
+        ],
+        "video": [
+          {
+            "currency": "USD",
+            "unit": "perSecond",
+            "value": 0.05
+          },
+          {
+            "currency": "USD",
+            "unit": "perSecond",
+            "value": 0.1
+          },
+          {
+            "currency": "USD",
+            "unit": "perSecond",
+            "value": 0.2
+          }
+        ]
+      },
+      "publish_time": "2026-12-08"
+    },
+    {
+      "capabilities": {
+        "reasoning": true
+      },
+      "context_length": 262144,
+      "created": 1796608499,
+      "display_name": "inclusionAI: Ling-3.2-Air",
+      "id": "inclusionai/ling-3.2-air",
+      "input_modalities": [
+        "image",
+        "text",
+        "video"
+      ],
+      "max_tokens": 32768,
+      "object": "model",
+      "output_modalities": [
+        "text"
+      ],
+      "owned_by": "inclusionai",
+      "pricings": {
+        "completion": [
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 0.0616
+          }
+        ],
+        "input_cache_read": [
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 0.0042
+          }
+        ],
+        "prompt": [
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 0.021
+          }
+        ]
+      },
+      "publish_time": "2026-12-07"
+    },
+    {
+      "capabilities": {
+        "reasoning": true
+      },
+      "context_length": 1000000,
+      "created": 1796343946,
+      "display_name": "MiniMax: MiniMax M4",
+      "id": "minimax/minimax-m4",
+      "input_modalities": [
+        "image",
+        "text",
+        "video"
+      ],
+      "max_tokens": 262144,
+      "object": "model",
+      "output_modalities": [
+        "text"
+      ],
+      "owned_by": "minimax",
+      "pricings": {
+        "completion": [
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 3.1
+          }
+        ],
+        "input_cache_read": [
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 0.05
+          }
+        ],
+        "prompt": [
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 0.8
+          }
+        ],
+        "web_search": [
+          {
+            "currency": "USD",
+            "unit": "perCount",
+            "value": 0.01
+          }
+        ]
+      },
+      "publish_time": "2026-12-04"
+    },
+    {
+      "capabilities": {
+        "reasoning": true
+      },
+      "context_length": 1000000,
+      "created": 1796351164,
+      "display_name": "Qwen: Qwen4-35B-A3B",
+      "id": "qwen/qwen4-35b-a3b",
+      "input_modalities": [
+        "image",
+        "text",
+        "video"
+      ],
+      "max_tokens": 64000,
+      "object": "model",
+      "output_modalities": [
+        "text"
+      ],
+      "owned_by": "qwen",
+      "pricings": {
+        "completion": [
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 0.36
+          }
+        ],
+        "input_cache_read": [
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 0.003
+          }
+        ],
+        "input_cache_write_1_h": [
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 0.12
+          }
+        ],
+        "input_cache_write_5_min": [
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 0.075
+          }
+        ],
+        "prompt": [
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 0.06
+          }
+        ],
+        "web_search": [
+          {
+            "currency": "USD",
+            "unit": "perCount",
+            "value": 0.01
+          }
+        ]
+      },
+      "publish_time": "2026-12-04"
+    },
+    {
+      "capabilities": {
+        "reasoning": false
+      },
+      "context_length": 20000,
+      "created": 1796286444,
+      "display_name": "KlingAI: Kling-4.0-Flash",
+      "id": "klingai/kling-4.0-flash",
+      "input_modalities": [
+        "text",
+        "image",
+        "video"
+      ],
+      "object": "model",
+      "output_modalities": [
+        "video"
+      ],
+      "owned_by": "klingai",
+      "pricings": {
+        "audio_and_video": [
+          {
+            "currency": "USD",
+            "unit": "perSecond",
+            "value": 0.063
+          },
+          {
+            "currency": "USD",
+            "unit": "perSecond",
+            "value": 0.094
+          }
+        ],
+        "video": [
+          {
+            "currency": "USD",
+            "unit": "perSecond",
+            "value": 0.063
+          },
+          {
+            "currency": "USD",
+            "unit": "perSecond",
+            "value": 0.094
+          }
+        ]
+      },
+      "publish_time": "2026-12-03"
+    },
+    {
+      "capabilities": {
+        "reasoning": true
+      },
+      "context_length": 1000000,
+      "created": 1796183013,
+      "display_name": "Z.AI: GLM 5.4",
+      "id": "z-ai/glm-5.4",
+      "input_modalities": [
+        "text",
+        "image",
+        "video",
+        "file"
+      ],
+      "max_tokens": 128000,
+      "object": "model",
+      "output_modalities": [
+        "text"
+      ],
+      "owned_by": "z-ai",
+      "pricings": {
+        "completion": [
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 4.4
+          }
+        ],
+        "input_cache_read": [
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 0.26
+          }
+        ],
+        "prompt": [
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 1.4
+          }
+        ],
+        "web_search": [
+          {
+            "currency": "USD",
+            "unit": "perCount",
+            "value": 0.01
+          }
+        ]
+      },
+      "publish_time": "2026-12-02"
+    },
+    {
+      "capabilities": {
+        "reasoning": true
+      },
+      "context_length": 1000000,
+      "created": 1796109912,
+      "display_name": "StepFun: Step 5",
+      "id": "stepfun/step-5",
+      "input_modalities": [
+        "text",
+        "image",
+        "video"
+      ],
+      "max_tokens": 1000000,
+      "object": "model",
+      "output_modalities": [
+        "text"
+      ],
+      "owned_by": "stepfun",
+      "pricings": {
+        "completion": [
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 2.7
+          }
+        ],
+        "input_cache_read": [
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 0.1
+          }
+        ],
+        "prompt": [
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 1
+          }
+        ]
+      },
+      "publish_time": "2026-11-30"
+    },
+    {
+      "capabilities": {
+        "reasoning": false
+      },
+      "context_length": 0,
+      "created": 1796032880,
+      "display_name": "ByteDance: Doubao-Seed-TTS-3.0",
+      "id": "bytedance/doubao-seed-tts-3.0",
+      "input_modalities": [
+        "text"
+      ],
+      "object": "model",
+      "output_modalities": [
+        "speech"
+      ],
+      "owned_by": "bytedance",
+      "pricings": {
+        "prompt": [
+          {
+            "currency": "USD",
+            "unit": "perMillionCharacters",
+            "value": 22.6
+          }
+        ]
+      },
+      "publish_time": "2026-11-25"
+    },
+    {
+      "capabilities": {
         "reasoning": false
       },
       "context_length": 20000,
@@ -81,6 +1675,49 @@
             "currency": "USD",
             "unit": "perSecond",
             "value": 0.549
+          }
+        ]
+      },
+      "publish_time": "2026-11-20"
+    },
+    {
+      "capabilities": {
+        "reasoning": true
+      },
+      "context_length": 262144,
+      "created": 1796005699,
+      "display_name": "inclusionAI: LingSante-3.1-air-VL",
+      "id": "inclusionai/lingsante-3.1-air-vl",
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "max_tokens": 32768,
+      "object": "model",
+      "output_modalities": [
+        "text"
+      ],
+      "owned_by": "inclusionai",
+      "pricings": {
+        "completion": [
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 0
+          }
+        ],
+        "input_cache_read": [
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 0
+          }
+        ],
+        "prompt": [
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 0
           }
         ]
       },
@@ -468,21 +2105,21 @@
           {
             "currency": "USD",
             "unit": "perMTokens",
-            "value": 0.2248
+            "value": 0.281
           }
         ],
         "input_cache_read": [
           {
             "currency": "USD",
             "unit": "perMTokens",
-            "value": 0.0024
+            "value": 0.003
           }
         ],
         "prompt": [
           {
             "currency": "USD",
             "unit": "perMTokens",
-            "value": 0.056
+            "value": 0.07
           }
         ]
       },
@@ -639,28 +2276,28 @@
           {
             "currency": "USD",
             "unit": "perMTokens",
-            "value": 10
+            "value": 20
           }
         ],
         "input_cache_read": [
           {
             "currency": "USD",
             "unit": "perMTokens",
-            "value": 0.1
+            "value": 0.2
           }
         ],
         "prompt": [
           {
             "currency": "USD",
             "unit": "perMTokens",
-            "value": 2
+            "value": 4
           }
         ],
         "web_search": [
           {
             "currency": "USD",
             "unit": "perCount",
-            "value": 0.007
+            "value": 0.014
           }
         ]
       },
@@ -938,21 +2575,21 @@
           {
             "currency": "USD",
             "unit": "perMTokens",
-            "value": 0
+            "value": 0.9
           }
         ],
         "input_cache_read": [
           {
             "currency": "USD",
             "unit": "perMTokens",
-            "value": 0
+            "value": 0.06
           }
         ],
         "prompt": [
           {
             "currency": "USD",
             "unit": "perMTokens",
-            "value": 0
+            "value": 0.3
           }
         ]
       },
@@ -964,7 +2601,7 @@
       },
       "context_length": 0,
       "created": 1793779265,
-      "display_name": "Qwen-Audio-3.1-TTS-Next",
+      "display_name": "Qwen: Qwen-Audio-3.1-TTS-Next",
       "id": "qwen/qwen-audio-3.1-tts-next",
       "input_modalities": [
         "text",
@@ -1060,7 +2697,7 @@
           {
             "currency": "USD",
             "unit": "perMTokens",
-            "value": 1.18
+            "value": 1.2
           }
         ],
         "input_cache_read": [
@@ -1265,17 +2902,17 @@
           {
             "currency": "USD",
             "unit": "perSecond",
-            "value": 0.01625
+            "value": 0.0125
           },
           {
             "currency": "USD",
             "unit": "perSecond",
-            "value": 0.026
+            "value": 0.02
           },
           {
             "currency": "USD",
             "unit": "perSecond",
-            "value": 0.026
+            "value": 0.02
           }
         ]
       },
@@ -1466,124 +3103,6 @@
       "capabilities": {
         "reasoning": true
       },
-      "context_length": 1000000,
-      "created": 1789013468,
-      "display_name": "DeepSeek: DeepSeek V4.1 Flash 1017",
-      "id": "deepseek/deepseek-v4.1-flash",
-      "input_modalities": [
-        "image",
-        "text"
-      ],
-      "max_tokens": 384000,
-      "object": "model",
-      "output_modalities": [
-        "text"
-      ],
-      "owned_by": "deepseek",
-      "pricings": {
-        "completion": [
-          {
-            "currency": "USD",
-            "unit": "perMTokens",
-            "value": 0.3
-          },
-          {
-            "currency": "USD",
-            "unit": "perMTokens",
-            "value": 0.3
-          },
-          {
-            "currency": "USD",
-            "unit": "perMTokens",
-            "value": 0.3
-          },
-          {
-            "currency": "USD",
-            "unit": "perMTokens",
-            "value": 0.3
-          },
-          {
-            "currency": "USD",
-            "unit": "perMTokens",
-            "value": 0.6
-          },
-          {
-            "currency": "USD",
-            "unit": "perMTokens",
-            "value": 0.6
-          }
-        ],
-        "input_cache_read": [
-          {
-            "currency": "USD",
-            "unit": "perMTokens",
-            "value": 0.0015
-          },
-          {
-            "currency": "USD",
-            "unit": "perMTokens",
-            "value": 0.0015
-          },
-          {
-            "currency": "USD",
-            "unit": "perMTokens",
-            "value": 0.0015
-          },
-          {
-            "currency": "USD",
-            "unit": "perMTokens",
-            "value": 0.0015
-          },
-          {
-            "currency": "USD",
-            "unit": "perMTokens",
-            "value": 0.003
-          },
-          {
-            "currency": "USD",
-            "unit": "perMTokens",
-            "value": 0.003
-          }
-        ],
-        "prompt": [
-          {
-            "currency": "USD",
-            "unit": "perMTokens",
-            "value": 0.075
-          },
-          {
-            "currency": "USD",
-            "unit": "perMTokens",
-            "value": 0.075
-          },
-          {
-            "currency": "USD",
-            "unit": "perMTokens",
-            "value": 0.075
-          },
-          {
-            "currency": "USD",
-            "unit": "perMTokens",
-            "value": 0.075
-          },
-          {
-            "currency": "USD",
-            "unit": "perMTokens",
-            "value": 0.15
-          },
-          {
-            "currency": "USD",
-            "unit": "perMTokens",
-            "value": 0.15
-          }
-        ]
-      },
-      "publish_time": "2026-10-17"
-    },
-    {
-      "capabilities": {
-        "reasoning": true
-      },
       "context_length": 524288,
       "created": 1792132430,
       "display_name": "Atria: Atria Dawn",
@@ -1602,21 +3121,21 @@
           {
             "currency": "USD",
             "unit": "perMTokens",
-            "value": 0.42
+            "value": 4.2
           }
         ],
         "input_cache_read": [
           {
             "currency": "USD",
             "unit": "perMTokens",
-            "value": 0.03
+            "value": 0.3
           }
         ],
         "prompt": [
           {
             "currency": "USD",
             "unit": "perMTokens",
-            "value": 0.12
+            "value": 1.2
           }
         ]
       },
@@ -1668,28 +3187,28 @@
           {
             "currency": "USD",
             "unit": "perMTokens",
-            "value": 10
+            "value": 20
           }
         ],
         "input_cache_read": [
           {
             "currency": "USD",
             "unit": "perMTokens",
-            "value": 0.1
+            "value": 0.2
           }
         ],
         "prompt": [
           {
             "currency": "USD",
             "unit": "perMTokens",
-            "value": 2
+            "value": 4
           }
         ],
         "web_search": [
           {
             "currency": "USD",
             "unit": "perCount",
-            "value": 0.007
+            "value": 0.014
           }
         ]
       },
@@ -1802,21 +3321,21 @@
           {
             "currency": "USD",
             "unit": "perMTokens",
-            "value": 4.18
+            "value": 2.1
           }
         ],
         "input_cache_read": [
           {
             "currency": "USD",
             "unit": "perMTokens",
-            "value": 0.14
+            "value": 0.07
           }
         ],
         "prompt": [
           {
             "currency": "USD",
             "unit": "perMTokens",
-            "value": 1.36
+            "value": 0.7
           }
         ]
       },
@@ -2217,14 +3736,14 @@
           {
             "currency": "USD",
             "unit": "perMTokens",
-            "value": 0.12
+            "value": 0.15
           }
         ],
         "completion": [
           {
             "currency": "USD",
             "unit": "perMTokens",
-            "value": 0.41
+            "value": 0.47
           }
         ]
       },
@@ -2346,49 +3865,6 @@
         ]
       },
       "publish_time": "2026-09-28"
-    },
-    {
-      "capabilities": {
-        "reasoning": true
-      },
-      "context_length": 1048576,
-      "created": 1791463580,
-      "display_name": "Meituan: LongCat-2.5-Preview",
-      "id": "meituan/longcat-2.5-preview",
-      "input_modalities": [
-        "image",
-        "text"
-      ],
-      "max_tokens": 131072,
-      "object": "model",
-      "output_modalities": [
-        "text"
-      ],
-      "owned_by": "meituan",
-      "pricings": {
-        "completion": [
-          {
-            "currency": "USD",
-            "unit": "perMTokens",
-            "value": 1.18
-          }
-        ],
-        "input_cache_read": [
-          {
-            "currency": "USD",
-            "unit": "perMTokens",
-            "value": 0.006
-          }
-        ],
-        "prompt": [
-          {
-            "currency": "USD",
-            "unit": "perMTokens",
-            "value": 0.3
-          }
-        ]
-      },
-      "publish_time": "2026-09-25"
     },
     {
       "capabilities": {
@@ -3279,6 +4755,20 @@
             "value": 0.25
           }
         ],
+        "input_cache_write_1_h": [
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 2
+          }
+        ],
+        "input_cache_write_5_min": [
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 1
+          }
+        ],
         "prompt": [
           {
             "currency": "USD",
@@ -3700,59 +5190,6 @@
             "currency": "USD",
             "unit": "perMTokens",
             "value": 1.25
-          }
-        ],
-        "web_search": [
-          {
-            "currency": "USD",
-            "unit": "perCount",
-            "value": 0.0025
-          }
-        ]
-      },
-      "publish_time": "2026-09-03"
-    },
-    {
-      "capabilities": {
-        "reasoning": true
-      },
-      "context_length": 1048576,
-      "created": 1788404630,
-      "display_name": "Meta: Muse Spark 1.3 Contributor",
-      "id": "meta/muse-spark-1.3-contributor",
-      "input_modalities": [
-        "text",
-        "image",
-        "file",
-        "audio",
-        "video"
-      ],
-      "max_tokens": 128000,
-      "object": "model",
-      "output_modalities": [
-        "text"
-      ],
-      "owned_by": "meta",
-      "pricings": {
-        "completion": [
-          {
-            "currency": "USD",
-            "unit": "perMTokens",
-            "value": 0.2
-          }
-        ],
-        "input_cache_read": [
-          {
-            "currency": "USD",
-            "unit": "perMTokens",
-            "value": 0.002
-          }
-        ],
-        "prompt": [
-          {
-            "currency": "USD",
-            "unit": "perMTokens",
-            "value": 0.1
           }
         ],
         "web_search": [
@@ -4588,28 +6025,21 @@
           {
             "currency": "USD",
             "unit": "perMTokens",
-            "value": 4.4
+            "value": 2.2
           }
         ],
         "input_cache_read": [
           {
             "currency": "USD",
             "unit": "perMTokens",
-            "value": 0.26
+            "value": 0.13
           }
         ],
         "prompt": [
           {
             "currency": "USD",
             "unit": "perMTokens",
-            "value": 1.4
-          }
-        ],
-        "web_search": [
-          {
-            "currency": "USD",
-            "unit": "perCount",
-            "value": 0.01
+            "value": 0.7
           }
         ]
       },
@@ -4937,44 +6367,44 @@
           {
             "currency": "USD",
             "unit": "perSecond",
-            "value": 0.08
+            "value": 0.036
           },
           {
             "currency": "USD",
             "unit": "perSecond",
-            "value": 0.1
+            "value": 0.044
           },
           {
             "currency": "USD",
             "unit": "perSecond",
-            "value": 0.13
+            "value": 0.058
           },
           {
             "currency": "USD",
             "unit": "perSecond",
-            "value": 0.24
+            "value": 0.107
           }
         ],
         "video": [
           {
             "currency": "USD",
             "unit": "perSecond",
-            "value": 0.06
+            "value": 0.027
           },
           {
             "currency": "USD",
             "unit": "perSecond",
-            "value": 0.08
+            "value": 0.036
           },
           {
             "currency": "USD",
             "unit": "perSecond",
-            "value": 0.1
+            "value": 0.044
           },
           {
             "currency": "USD",
             "unit": "perSecond",
-            "value": 0.19
+            "value": 0.084
           }
         ]
       },
@@ -5003,84 +6433,84 @@
           {
             "currency": "USD",
             "unit": "perSecond",
-            "value": 0.07
+            "value": 0.031
           },
           {
             "currency": "USD",
             "unit": "perSecond",
-            "value": 0.09
+            "value": 0.04
           },
           {
             "currency": "USD",
             "unit": "perSecond",
-            "value": 0.12
+            "value": 0.053
           },
           {
             "currency": "USD",
             "unit": "perSecond",
-            "value": 0.14
+            "value": 0.062
           },
           {
             "currency": "USD",
             "unit": "perSecond",
-            "value": 0.18
+            "value": 0.08
           },
           {
             "currency": "USD",
             "unit": "perSecond",
-            "value": 0.23
+            "value": 0.102
           },
           {
             "currency": "USD",
             "unit": "perSecond",
-            "value": 0.24
+            "value": 0.107
           },
           {
             "currency": "USD",
             "unit": "perSecond",
-            "value": 0.46
+            "value": 0.204
           }
         ],
         "video": [
           {
             "currency": "USD",
             "unit": "perSecond",
-            "value": 0.05
+            "value": 0.022
           },
           {
             "currency": "USD",
             "unit": "perSecond",
-            "value": 0.07
+            "value": 0.031
           },
           {
             "currency": "USD",
             "unit": "perSecond",
-            "value": 0.09
+            "value": 0.04
           },
           {
             "currency": "USD",
             "unit": "perSecond",
-            "value": 0.1
+            "value": 0.044
           },
           {
             "currency": "USD",
             "unit": "perSecond",
-            "value": 0.14
+            "value": 0.062
           },
           {
             "currency": "USD",
             "unit": "perSecond",
-            "value": 0.18
+            "value": 0.08
           },
           {
             "currency": "USD",
             "unit": "perSecond",
-            "value": 0.18
+            "value": 0.08
           },
           {
             "currency": "USD",
             "unit": "perSecond",
-            "value": 0.36
+            "value": 0.16
           }
         ]
       },
@@ -5251,59 +6681,6 @@
     },
     {
       "capabilities": {
-        "reasoning": true
-      },
-      "context_length": 1048576,
-      "created": 1786004806,
-      "display_name": "Meta: Muse Spark 1.2",
-      "id": "meta/muse-spark-1.2",
-      "input_modalities": [
-        "text",
-        "image",
-        "file",
-        "audio",
-        "video"
-      ],
-      "max_tokens": 128000,
-      "object": "model",
-      "output_modalities": [
-        "text"
-      ],
-      "owned_by": "meta",
-      "pricings": {
-        "completion": [
-          {
-            "currency": "USD",
-            "unit": "perMTokens",
-            "value": 4.25
-          }
-        ],
-        "input_cache_read": [
-          {
-            "currency": "USD",
-            "unit": "perMTokens",
-            "value": 0.15
-          }
-        ],
-        "prompt": [
-          {
-            "currency": "USD",
-            "unit": "perMTokens",
-            "value": 1.25
-          }
-        ],
-        "web_search": [
-          {
-            "currency": "USD",
-            "unit": "perCount",
-            "value": 0.0025
-          }
-        ]
-      },
-      "publish_time": "2026-08-06"
-    },
-    {
-      "capabilities": {
         "reasoning": false
       },
       "context_length": 15000,
@@ -5335,7 +6712,7 @@
       },
       "context_length": 0,
       "created": 1785915505,
-      "display_name": "Qwen-Audio-3.0-TTS-Plus",
+      "display_name": "Qwen：Qwen-Audio-3.0-TTS-Plus",
       "id": "qwen/qwen-audio-3.0-tts-plus",
       "input_modalities": [
         "text"
@@ -5349,7 +6726,7 @@
         "prompt": [
           {
             "currency": "USD",
-            "unit": "perMTokens",
+            "unit": "perMillionCharacters",
             "value": 20
           }
         ]
@@ -5534,9 +6911,7 @@
       "publish_time": "2026-08-01"
     },
     {
-      "capabilities": {
-        "reasoning": true
-      },
+      "capabilities": {},
       "context_length": 1000000,
       "created": 1777000285,
       "display_name": "DeepSeek: DeepSeek V4 Flash 0731",
@@ -5544,50 +6919,11 @@
       "input_modalities": [
         "text"
       ],
-      "max_tokens": 384000,
       "object": "model",
       "output_modalities": [
         "text"
       ],
       "owned_by": "deepseek",
-      "pricings": {
-        "completion": [
-          {
-            "currency": "USD",
-            "unit": "perMTokens",
-            "value": 0.66
-          },
-          {
-            "currency": "USD",
-            "unit": "perMTokens",
-            "value": 1.32
-          }
-        ],
-        "input_cache_read": [
-          {
-            "currency": "USD",
-            "unit": "perMTokens",
-            "value": 0.007
-          },
-          {
-            "currency": "USD",
-            "unit": "perMTokens",
-            "value": 0.014
-          }
-        ],
-        "prompt": [
-          {
-            "currency": "USD",
-            "unit": "perMTokens",
-            "value": 0.22
-          },
-          {
-            "currency": "USD",
-            "unit": "perMTokens",
-            "value": 0.44
-          }
-        ]
-      },
       "publish_time": "2026-07-31"
     },
     {
@@ -5685,64 +7021,64 @@
           {
             "currency": "USD",
             "unit": "perSecond",
-            "value": 0.112
+            "value": 0.0112
           },
           {
             "currency": "USD",
             "unit": "perSecond",
-            "value": 0.126
+            "value": 0.0126
           },
           {
             "currency": "USD",
             "unit": "perSecond",
-            "value": 0.14
+            "value": 0.014
           },
           {
             "currency": "USD",
             "unit": "perSecond",
-            "value": 0.168
+            "value": 0.0168
           },
           {
             "currency": "USD",
             "unit": "perSecond",
-            "value": 0.42
+            "value": 0.042
           },
           {
             "currency": "USD",
             "unit": "perSecond",
-            "value": 0.42
+            "value": 0.042
           }
         ],
         "video": [
           {
             "currency": "USD",
             "unit": "perSecond",
-            "value": 0.084
+            "value": 0.0084
           },
           {
             "currency": "USD",
             "unit": "perSecond",
-            "value": 0.112
+            "value": 0.0112
           },
           {
             "currency": "USD",
             "unit": "perSecond",
-            "value": 0.126
+            "value": 0.0126
           },
           {
             "currency": "USD",
             "unit": "perSecond",
-            "value": 0.168
+            "value": 0.0168
           },
           {
             "currency": "USD",
             "unit": "perSecond",
-            "value": 0.42
+            "value": 0.042
           },
           {
             "currency": "USD",
             "unit": "perSecond",
-            "value": 0.42
+            "value": 0.042
           }
         ]
       },
@@ -5770,34 +7106,34 @@
           {
             "currency": "USD",
             "unit": "perSecond",
-            "value": 0.126
+            "value": 0.0126
           },
           {
             "currency": "USD",
             "unit": "perSecond",
-            "value": 0.168
+            "value": 0.0168
           },
           {
             "currency": "USD",
             "unit": "perSecond",
-            "value": 0.42
+            "value": 0.042
           }
         ],
         "video": [
           {
             "currency": "USD",
             "unit": "perSecond",
-            "value": 0.084
+            "value": 0.0084
           },
           {
             "currency": "USD",
             "unit": "perSecond",
-            "value": 0.112
+            "value": 0.0112
           },
           {
             "currency": "USD",
             "unit": "perSecond",
-            "value": 0.42
+            "value": 0.042
           }
         ]
       },
@@ -5825,24 +7161,24 @@
           {
             "currency": "USD",
             "unit": "perSecond",
-            "value": 0.112
+            "value": 0.0112
           },
           {
             "currency": "USD",
             "unit": "perSecond",
-            "value": 0.14
+            "value": 0.014
           }
         ],
         "video": [
           {
             "currency": "USD",
             "unit": "perSecond",
-            "value": 0.112
+            "value": 0.0112
           },
           {
             "currency": "USD",
             "unit": "perSecond",
-            "value": 0.14
+            "value": 0.014
           }
         ]
       },
@@ -6621,7 +7957,7 @@
             },
             "currency": "USD",
             "unit": "perMTokens",
-            "value": 20
+            "value": 30
           },
           {
             "conditions": {
@@ -6632,7 +7968,7 @@
             },
             "currency": "USD",
             "unit": "perMTokens",
-            "value": 30
+            "value": 45
           }
         ],
         "input_cache_read": [
@@ -6645,7 +7981,7 @@
             },
             "currency": "USD",
             "unit": "perMTokens",
-            "value": 0.4
+            "value": 0.5
           },
           {
             "conditions": {
@@ -6656,10 +7992,34 @@
             },
             "currency": "USD",
             "unit": "perMTokens",
-            "value": 0.8
+            "value": 1
           }
         ],
         "input_cache_write": [
+          {
+            "conditions": {
+              "prompt_tokens": {
+                "gte": "0",
+                "unit": "kTokens"
+              }
+            },
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 6.25
+          },
+          {
+            "conditions": {
+              "prompt_tokens": {
+                "gt": "272",
+                "unit": "kTokens"
+              }
+            },
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 12.5
+          }
+        ],
+        "prompt": [
           {
             "conditions": {
               "prompt_tokens": {
@@ -6681,30 +8041,6 @@
             "currency": "USD",
             "unit": "perMTokens",
             "value": 10
-          }
-        ],
-        "prompt": [
-          {
-            "conditions": {
-              "prompt_tokens": {
-                "gte": "0",
-                "unit": "kTokens"
-              }
-            },
-            "currency": "USD",
-            "unit": "perMTokens",
-            "value": 4
-          },
-          {
-            "conditions": {
-              "prompt_tokens": {
-                "gt": "272",
-                "unit": "kTokens"
-              }
-            },
-            "currency": "USD",
-            "unit": "perMTokens",
-            "value": 8
           }
         ],
         "web_search": [
@@ -6914,7 +8250,7 @@
           {
             "currency": "USD",
             "unit": "perSecond",
-            "value": 0.0002
+            "value": 2.056e-5
           }
         ]
       },
@@ -7147,75 +8483,6 @@
       "created": 1782194079,
       "display_name": "ByteDance: Doubao-Seed-2.1-pro",
       "id": "bytedance/doubao-seed-2.1-pro",
-      "input_modalities": [
-        "text",
-        "image",
-        "video"
-      ],
-      "max_tokens": 256000,
-      "object": "model",
-      "output_modalities": [
-        "text"
-      ],
-      "owned_by": "bytedance",
-      "pricings": {
-        "completion": [
-          {
-            "conditions": {
-              "prompt_tokens": {
-                "gte": 0,
-                "unit": "kTokens"
-              }
-            },
-            "currency": "USD",
-            "unit": "perMTokens",
-            "value": 4.424
-          }
-        ],
-        "input_cache_read": [
-          {
-            "conditions": {
-              "prompt_tokens": {
-                "gte": 0,
-                "unit": "kTokens"
-              }
-            },
-            "currency": "USD",
-            "unit": "perMTokens",
-            "value": 0.177
-          }
-        ],
-        "input_cache_write_1_h": [
-          {
-            "currency": "USD",
-            "unit": "perMTokens",
-            "value": 0.0025
-          }
-        ],
-        "prompt": [
-          {
-            "conditions": {
-              "prompt_tokens": {
-                "gte": 0,
-                "unit": "kTokens"
-              }
-            },
-            "currency": "USD",
-            "unit": "perMTokens",
-            "value": 0.8848
-          }
-        ]
-      },
-      "publish_time": "2026-06-23"
-    },
-    {
-      "capabilities": {
-        "reasoning": true
-      },
-      "context_length": 256000,
-      "created": 1782194323,
-      "display_name": "ByteDance: Doubao-Seed-Evolving",
-      "id": "bytedance/doubao-seed-evolving",
       "input_modalities": [
         "text",
         "image",
@@ -7952,77 +9219,6 @@
     },
     {
       "capabilities": {
-        "reasoning": false
-      },
-      "context_length": 256000,
-      "created": 1779791265,
-      "display_name": "xAI: Grok Build 0.1",
-      "id": "x-ai/grok-build-0.1",
-      "input_modalities": [
-        "text",
-        "image"
-      ],
-      "max_tokens": 256000,
-      "object": "model",
-      "output_modalities": [
-        "text"
-      ],
-      "owned_by": "x-ai",
-      "pricings": {
-        "completion": [
-          {
-            "currency": "USD",
-            "unit": "perMTokens",
-            "value": 2
-          }
-        ],
-        "input_cache_read": [
-          {
-            "currency": "USD",
-            "unit": "perMTokens",
-            "value": 0.2
-          }
-        ],
-        "prompt": [
-          {
-            "currency": "USD",
-            "unit": "perMTokens",
-            "value": 1
-          }
-        ],
-        "web_search": [
-          {
-            "currency": "USD",
-            "unit": "perCount",
-            "value": 0.005
-          }
-        ],
-        "x_posts_fetched": [
-          {
-            "currency": "USD",
-            "unit": "perCount",
-            "value": 0.005
-          }
-        ],
-        "x_search": [
-          {
-            "currency": "USD",
-            "unit": "perCount",
-            "value": 0.005
-          }
-        ],
-        "x_users_fetched": [
-          {
-            "currency": "USD",
-            "unit": "perCount",
-            "value": 0.01
-          }
-        ]
-      },
-      "publish_time": "2026-05-26"
-    },
-    {
-      "capabilities": {
         "reasoning": true
       },
       "context_length": 1000000,
@@ -8730,6 +9926,33 @@
       "capabilities": {
         "reasoning": false
       },
+      "context_length": 0,
+      "created": 1797302650,
+      "display_name": "Xiaomi: MiMo-V2.5-TTS",
+      "id": "xiaomi/mimo-v2.5-tts",
+      "input_modalities": [
+        "text"
+      ],
+      "object": "model",
+      "output_modalities": [
+        "speech"
+      ],
+      "owned_by": "xiaomi",
+      "pricings": {
+        "prompt": [
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 0
+          }
+        ]
+      },
+      "publish_time": "2026-04-23"
+    },
+    {
+      "capabilities": {
+        "reasoning": false
+      },
       "context_length": 10000,
       "created": 1776822680,
       "display_name": "OpenAI: GPT-Image-2",
@@ -9386,43 +10609,6 @@
             "currency": "USD",
             "unit": "perCount",
             "value": 0.01
-          }
-        ]
-      },
-      "publish_time": "2026-04-02"
-    },
-    {
-      "capabilities": {
-        "reasoning": true
-      },
-      "context_length": 262144,
-      "created": 1787542223,
-      "display_name": "Google: Gemma 4 31B IT",
-      "id": "google/gemma-4-31b-it",
-      "input_modalities": [
-        "image",
-        "text",
-        "video"
-      ],
-      "max_tokens": 65535,
-      "object": "model",
-      "output_modalities": [
-        "text"
-      ],
-      "owned_by": "google",
-      "pricings": {
-        "completion": [
-          {
-            "currency": "USD",
-            "unit": "perMTokens",
-            "value": 0.4
-          }
-        ],
-        "prompt": [
-          {
-            "currency": "USD",
-            "unit": "perMTokens",
-            "value": 0.14
           }
         ]
       },
@@ -12402,9 +13588,7 @@
       "publish_time": "2025-12-17"
     },
     {
-      "capabilities": {
-        "reasoning": false
-      },
+      "capabilities": {},
       "context_length": 10000,
       "created": 1767689330,
       "display_name": "OpenAI: GPT-Image-1.5",
@@ -12418,29 +13602,6 @@
         "image"
       ],
       "owned_by": "openai",
-      "pricings": {
-        "completion": [
-          {
-            "currency": "USD",
-            "unit": "perMTokens",
-            "value": 10
-          }
-        ],
-        "input_cache_read": [
-          {
-            "currency": "USD",
-            "unit": "perMTokens",
-            "value": 1.25
-          }
-        ],
-        "prompt": [
-          {
-            "currency": "USD",
-            "unit": "perMTokens",
-            "value": 5
-          }
-        ]
-      },
       "publish_time": "2025-12-16"
     },
     {
@@ -13677,161 +14838,6 @@
       "capabilities": {
         "reasoning": true
       },
-      "context_length": 1000000,
-      "created": 1759196009,
-      "display_name": "Anthropic: Claude Sonnet 4.5",
-      "id": "anthropic/claude-sonnet-4.5",
-      "input_modalities": [
-        "text",
-        "image",
-        "file"
-      ],
-      "max_tokens": 64000,
-      "object": "model",
-      "output_modalities": [
-        "text"
-      ],
-      "owned_by": "anthropic",
-      "pricings": {
-        "completion": [
-          {
-            "conditions": {
-              "prompt_tokens": {
-                "gte": 0,
-                "lt": 200,
-                "unit": "kTokens"
-              }
-            },
-            "currency": "USD",
-            "unit": "perMTokens",
-            "value": 15
-          },
-          {
-            "conditions": {
-              "prompt_tokens": {
-                "gte": 200,
-                "unit": "kTokens"
-              }
-            },
-            "currency": "USD",
-            "unit": "perMTokens",
-            "value": 22.5
-          }
-        ],
-        "input_cache_read": [
-          {
-            "conditions": {
-              "prompt_tokens": {
-                "gte": 0,
-                "lt": 200,
-                "unit": "kTokens"
-              }
-            },
-            "currency": "USD",
-            "unit": "perMTokens",
-            "value": 0.3
-          },
-          {
-            "conditions": {
-              "prompt_tokens": {
-                "gte": 200,
-                "unit": "kTokens"
-              }
-            },
-            "currency": "USD",
-            "unit": "perMTokens",
-            "value": 0.6
-          }
-        ],
-        "input_cache_write_1_h": [
-          {
-            "conditions": {
-              "prompt_tokens": {
-                "gte": 0,
-                "lt": 200,
-                "unit": "kTokens"
-              }
-            },
-            "currency": "USD",
-            "unit": "perMTokens",
-            "value": 6
-          },
-          {
-            "conditions": {
-              "prompt_tokens": {
-                "gte": 200,
-                "unit": "kTokens"
-              }
-            },
-            "currency": "USD",
-            "unit": "perMTokens",
-            "value": 12
-          }
-        ],
-        "input_cache_write_5_min": [
-          {
-            "conditions": {
-              "prompt_tokens": {
-                "gte": 0,
-                "lt": 200,
-                "unit": "kTokens"
-              }
-            },
-            "currency": "USD",
-            "unit": "perMTokens",
-            "value": 3.75
-          },
-          {
-            "conditions": {
-              "prompt_tokens": {
-                "gte": 200,
-                "unit": "kTokens"
-              }
-            },
-            "currency": "USD",
-            "unit": "perMTokens",
-            "value": 7.5
-          }
-        ],
-        "prompt": [
-          {
-            "conditions": {
-              "prompt_tokens": {
-                "gte": 0,
-                "lt": 200,
-                "unit": "kTokens"
-              }
-            },
-            "currency": "USD",
-            "unit": "perMTokens",
-            "value": 3
-          },
-          {
-            "conditions": {
-              "prompt_tokens": {
-                "gte": 200,
-                "unit": "kTokens"
-              }
-            },
-            "currency": "USD",
-            "unit": "perMTokens",
-            "value": 6
-          }
-        ],
-        "web_search": [
-          {
-            "currency": "USD",
-            "unit": "perCount",
-            "value": 0.01
-          }
-        ]
-      },
-      "publish_time": "2025-09-29"
-    },
-    {
-      "capabilities": {
-        "reasoning": true
-      },
       "context_length": 262144,
       "created": 1758772437,
       "display_name": "Qwen: Qwen3-VL-Plus",
@@ -14113,9 +15119,7 @@
       "publish_time": "2025-09-08"
     },
     {
-      "capabilities": {
-        "reasoning": true
-      },
+      "capabilities": {},
       "context_length": 400000,
       "created": 1755081151,
       "display_name": "OpenAI: GPT-5",
@@ -14125,48 +15129,15 @@
         "image",
         "file"
       ],
-      "max_tokens": 128000,
       "object": "model",
       "output_modalities": [
         "text"
       ],
       "owned_by": "openai",
-      "pricings": {
-        "completion": [
-          {
-            "currency": "USD",
-            "unit": "perMTokens",
-            "value": 10
-          }
-        ],
-        "input_cache_read": [
-          {
-            "currency": "USD",
-            "unit": "perMTokens",
-            "value": 0.125
-          }
-        ],
-        "prompt": [
-          {
-            "currency": "USD",
-            "unit": "perMTokens",
-            "value": 1.25
-          }
-        ],
-        "web_search": [
-          {
-            "currency": "USD",
-            "unit": "perCount",
-            "value": 0.01
-          }
-        ]
-      },
       "publish_time": "2025-08-07"
     },
     {
-      "capabilities": {
-        "reasoning": true
-      },
+      "capabilities": {},
       "context_length": 400000,
       "created": 1755176806,
       "display_name": "OpenAI: GPT-5 Nano",
@@ -14176,48 +15147,15 @@
         "image",
         "file"
       ],
-      "max_tokens": 128000,
       "object": "model",
       "output_modalities": [
         "text"
       ],
       "owned_by": "openai",
-      "pricings": {
-        "completion": [
-          {
-            "currency": "USD",
-            "unit": "perMTokens",
-            "value": 0.4
-          }
-        ],
-        "input_cache_read": [
-          {
-            "currency": "USD",
-            "unit": "perMTokens",
-            "value": 0.005
-          }
-        ],
-        "prompt": [
-          {
-            "currency": "USD",
-            "unit": "perMTokens",
-            "value": 0.05
-          }
-        ],
-        "web_search": [
-          {
-            "currency": "USD",
-            "unit": "perCount",
-            "value": 0.01
-          }
-        ]
-      },
       "publish_time": "2025-08-07"
     },
     {
-      "capabilities": {
-        "reasoning": true
-      },
+      "capabilities": {},
       "context_length": 400000,
       "created": 1755080585,
       "display_name": "OpenAI: GPT-5 Mini",
@@ -14227,42 +15165,11 @@
         "image",
         "file"
       ],
-      "max_tokens": 128000,
       "object": "model",
       "output_modalities": [
         "text"
       ],
       "owned_by": "openai",
-      "pricings": {
-        "completion": [
-          {
-            "currency": "USD",
-            "unit": "perMTokens",
-            "value": 2
-          }
-        ],
-        "input_cache_read": [
-          {
-            "currency": "USD",
-            "unit": "perMTokens",
-            "value": 0.025
-          }
-        ],
-        "prompt": [
-          {
-            "currency": "USD",
-            "unit": "perMTokens",
-            "value": 0.25
-          }
-        ],
-        "web_search": [
-          {
-            "currency": "USD",
-            "unit": "perCount",
-            "value": 0.01
-          }
-        ]
-      },
       "publish_time": "2025-08-07"
     },
     {
@@ -14884,41 +15791,6 @@
         ]
       },
       "publish_time": "2025-04-14"
-    },
-    {
-      "capabilities": {
-        "reasoning": false
-      },
-      "context_length": 131072,
-      "created": 1764732046,
-      "display_name": "Meta: Llama 4 Scout Instruct",
-      "id": "meta/llama-4-scout-17b-16e-instruct",
-      "input_modalities": [
-        "text",
-        "image"
-      ],
-      "object": "model",
-      "output_modalities": [
-        "text"
-      ],
-      "owned_by": "meta",
-      "pricings": {
-        "completion": [
-          {
-            "currency": "USD",
-            "unit": "perMTokens",
-            "value": 0.4
-          }
-        ],
-        "prompt": [
-          {
-            "currency": "USD",
-            "unit": "perMTokens",
-            "value": 0.08
-          }
-        ]
-      },
-      "publish_time": "2025-04-04"
     },
     {
       "capabilities": {
