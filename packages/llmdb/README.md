@@ -149,7 +149,7 @@ query LLMCatalog for display, pricing, and lifecycle metadata for one exact offe
 ```ts
 import { fetchModel } from "@agentjido/llmdb/online";
 
-const model = await fetchModel("openrouter:openai/gpt-3.5-turbo-0613", {
+const model = await fetchModel("openrouter:openai/gpt-5.4", {
   timeoutMs: 5_000,
 });
 ```
@@ -184,5 +184,5 @@ import { createCatalogFromSnapshot, type Snapshot } from "@agentjido/llmdb";
 
 const snapshot: Snapshot = JSON.parse(await readFile("catalog-full.json", "utf8"));
 const catalog = createCatalogFromSnapshot(snapshot);
-const model = catalog.get("openrouter:openai/gpt-3.5-turbo-0613");
+const model = catalog.get("openrouter:openai/gpt-5.4");
 ```

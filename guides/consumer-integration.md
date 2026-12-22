@@ -355,8 +355,8 @@ explicit request for one exact offer. The result contains display, pricing,
 and lifecycle metadata. Use your local configuration for execution.
 
 ```elixir
-LLMDB.model({:openrouter, "openai/gpt-3.5-turbo-0613"})
-LLMDB.fetch_model({:openrouter, "openai/gpt-3.5-turbo-0613"}, timeout: 5_000)
+LLMDB.model({:openrouter, "openai/gpt-5.4"})
+LLMDB.fetch_model({:openrouter, "openai/gpt-5.4"}, timeout: 5_000)
 ```
 
 ### Install one offer
