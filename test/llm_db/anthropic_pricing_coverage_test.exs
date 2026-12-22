@@ -20,15 +20,21 @@ defmodule LLMDB.AnthropicPricingCoverageTest do
     "claude-opus-4-8" => [5.0, 25.0, 0.5, 6.25],
     "claude-opus-5" => [5.0, 25.0, 0.5, 6.25],
     "claude-opus-5-5" => [4.0, 20.0, 0.2, 5.0],
+    "claude-opus-5-6" => [4.0, 20.0, 0.2, 5.0],
     "claude-sonnet-4-20250514" => [3.0, 15.0, 0.3, 3.75],
     "claude-sonnet-4-5-20250929" => [3.0, 15.0, 0.3, 3.75],
     "claude-sonnet-4-6" => [3.0, 15.0, 0.3, 3.75],
     "claude-sonnet-5" => [2.0, 10.0, 0.2, 2.5],
-    "claude-sonnet-5-5" => [2.0, 10.0, 0.1, 2.5]
+    "claude-sonnet-5-5" => [2.0, 10.0, 0.1, 2.5],
+    "claude-sonnet-5-6" => [2.0, 10.0, 0.1, 2.5]
   }
-  @residency ~w(claude-fable-5 claude-fable-5-1 claude-fable-5-2 claude-haiku-5-5 claude-opus-4-6 claude-opus-4-7 claude-opus-4-8 claude-opus-5 claude-opus-5-5 claude-sonnet-4-6 claude-sonnet-5 claude-sonnet-5-5)
+  @residency ~w(claude-fable-5 claude-fable-5-1 claude-fable-5-2 claude-haiku-5-5 claude-opus-4-6 claude-opus-4-7 claude-opus-4-8 claude-opus-5 claude-opus-5-5 claude-opus-5-6 claude-sonnet-4-6 claude-sonnet-5 claude-sonnet-5-5 claude-sonnet-5-6)
   @fast ~w(claude-fable-5-2 claude-opus-4-8 claude-opus-5 claude-opus-5-5)
-  @sources_checked_at %{"claude-fable-5-2" => "2026-11-10"}
+  @sources_checked_at %{
+    "claude-fable-5-2" => "2026-11-10",
+    "claude-opus-5-6" => "2026-12-22",
+    "claude-sonnet-5-6" => "2026-12-22"
+  }
   @unpriced ~w(claude-3-haiku-20240307 claude-3-5-haiku-20241022 claude-3-7-sonnet-20250219)
   @meters ~w(input_tokens output_tokens cache_read_tokens cache_write_tokens)
 
@@ -60,6 +66,17 @@ defmodule LLMDB.AnthropicPricingCoverageTest do
                Enum.sort_by(model.pricing.components, & &1.id)
 
       assert Pricing.apply_offer_pricing(reapplied, nil) == reapplied
+    end
+  end
+
+  test "Claude 5.6 supports adaptive thinking with medium effort by default", ctx do
+    for id <- ~w(claude-opus-5-6 claude-sonnet-5-6) do
+      model = Map.fetch!(ctx.models, id)
+      assert %{context: 1_000_000, output: 128_000} = model.limits
+      assert model.capabilities.reasoning.effort.default == "medium"
+
+      assert %{types: ["adaptive"], disable_supported: false} =
+               model.capabilities.reasoning.thinking
     end
   end
 

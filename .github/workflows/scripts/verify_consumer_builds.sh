@@ -58,7 +58,13 @@ defmodule LLMDBConsumer.Check do
     true = function_exported?(LLMDB, :load, 1)
     nil = LLMDB.Store.snapshot()
     {:ok, %{extra: %{"wire_protocol" => "openai_responses"}}} = LLMDB.model("azure:gpt-5.4-mini")
-    {:ok, %{extra: %{"family" => "deepseek"}}} = LLMDB.model("google_vertex:deepseek-ai/deepseek-v3.2-maas")
+    [_ | _] = ids = for %{id: "deepseek-ai/" <> _ = id} <- LLMDB.models(:google_vertex), do: id
+
+    for id <- ids do
+      {:ok, %{id: ^id, extra: %{"family" => "deepseek"}}} =
+        LLMDB.model(:google_vertex, id, match: :exact)
+    end
+
     {:ok, ^model} = LLMDB.model("openai:gpt-6.2-sol")
     {:ok, %{id: "gpt-3.5-turbo"}} = LLMDB.model("openai:gpt-3.5-turbo")
     {:ok, %{id: "gpt-oss-120b"}} = LLMDB.model("albert:gpt-oss-120b")

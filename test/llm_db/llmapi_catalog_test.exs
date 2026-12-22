@@ -30,7 +30,7 @@ defmodule LLMDB.LLMAPICatalogTest do
     on_exit(&Index.clear!/0)
     {:ok, catalog} = Loader.load(snapshot_source: {:file, path})
     Index.put!(catalog, [])
-    :ok
+    %{generated_at: artifact.snapshot["generated_at"]}
   end
 
   defp load_catalog(_context) do
@@ -182,9 +182,10 @@ defmodule LLMDB.LLMAPICatalogTest do
     assert model.extra["reported_modalities"]["input_modalities"] == ["text", "image"]
   end
 
-  test "GPT-5 chat contracts follow retirement at snapshot build time" do
-    assert {:ok, generated_at, _offset} =
-             DateTime.from_iso8601(Packaged.snapshot()["generated_at"])
+  @tag :tmp_dir
+  @tag :contract_fixture
+  test "GPT-5 chat contracts follow retirement at snapshot build time", %{generated_at: timestamp} do
+    assert {:ok, generated_at, _offset} = DateTime.from_iso8601(timestamp)
 
     retirement = ~U[2026-12-10 00:00:00Z]
     retired? = DateTime.compare(generated_at, retirement) != :lt
