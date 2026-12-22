@@ -114,11 +114,11 @@ The export task reconstructs the canonical snapshot from its shards and runs
 the existing Elixir integrity check.
 
 The built provider entrypoints use shared dictionaries for object keys, strings,
-and repeated objects and arrays. The structure dictionary has at most 64
-entries. Each reference expands to a separate object or array. Direct provider,
-lazy, full-catalog, and raw snapshot imports keep the same API and all catalog
-data. The package check verifies that the provider modules reconstruct the
-source snapshot exactly.
+and repeated objects and arrays. The build shares up to 512 strings and 128
+structures. Each structure reference expands to a separate object or array.
+Direct provider, lazy, full-catalog, and raw snapshot imports keep the same API
+and all catalog data. The package check verifies that the provider modules
+reconstruct the source snapshot exactly.
 
 The size limits are 2,000,000 bytes packed, 7,100,000 bytes unpacked, and
 700,000 bytes for each provider JavaScript entrypoint. Run `npm run npm:check`
