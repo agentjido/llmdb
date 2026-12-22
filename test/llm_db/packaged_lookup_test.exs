@@ -3,6 +3,7 @@ defmodule LLMDB.PackagedLookupTest do
 
   alias LLMDB.{Archive, CDB, Model, PackagedLookup, Provider}
   alias LLMDB.Generated.ProviderRegistry, as: Registry
+  alias LLMDB.Sources.Remote
 
   @index_path Application.app_dir(:llm_db, "priv/llm_db/catalog.cdb")
 
@@ -234,8 +235,19 @@ defmodule LLMDB.PackagedLookupTest do
     assert {:ok, %{extra: %{"wire_protocol" => "openai_responses"}}} =
              LLMDB.model("azure:gpt-5.4-mini")
 
-    assert {:ok, %{extra: %{"family" => "deepseek"}}} =
-             LLMDB.model("google_vertex:deepseek-ai/deepseek-v3.2-maas")
+    assert {:ok, upstream} =
+             Remote.load("https://models.dev/api.json",
+               cache_dir: "priv/llm_db/upstream",
+               cache_key: "models-dev"
+             )
+
+    ids = for {id, %{"family" => "deepseek"}} <- upstream["google-vertex"]["models"], do: id
+    assert ids != []
+
+    for id <- ids do
+      assert {:ok, %{id: ^id, extra: %{"family" => "deepseek"}}} =
+               LLMDB.model(:google_vertex, id, match: :exact)
+    end
   end
 
   test "catalog-only entries stay available under their own provider" do

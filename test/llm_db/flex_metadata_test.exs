@@ -4,7 +4,7 @@ defmodule LLMDB.FlexMetadataTest do
   alias LLMDB.{Catalog, Engine, Loader, Pricing}
   alias LLMDB.Enrich.Flex
   alias LLMDB.Snapshot.Builder
-  alias LLMDB.Sources.Config
+  alias LLMDB.Sources.{Config, Remote}
 
   test "cached Flex prices retain provider eligibility and model overrides" do
     route = %{"body" => %{"service_tier" => "flex"}}
@@ -68,6 +68,24 @@ defmodule LLMDB.FlexMetadataTest do
     assert snapshot.providers.openai.models["gpt-6.2-astra"].extra.experimental == %{
              "modes" => %{"fast" => fast, "flex" => %{"supported" => false}}
            }
+  end
+
+  @tag :tmp_dir
+  test "a Vercel Flex route survives snapshot serialization", %{tmp_dir: tmp_dir} do
+    route = %{"provider" => %{"body" => %{"service_tier" => "flex"}}}
+
+    model = %{
+      id: "openai/gpt-5",
+      provider: :vercel,
+      extra: %{experimental: %{"modes" => %{"flex" => route}}}
+    }
+
+    overrides = %{providers: [%{id: :vercel, name: "Vercel"}], models: [model]}
+    sources = [{Config, %{overrides: overrides}}]
+    assert {:ok, artifact} = Builder.build(sources: sources, output_dir: tmp_dir)
+    %{snapshot_path: path} = Builder.write!(artifact)
+    assert {:ok, catalog} = Loader.load(snapshot_source: {:file, path})
+    assert flex(catalog, :vercel, model.id) == route
   end
 
   @tag :tmp_dir
@@ -170,8 +188,18 @@ defmodule LLMDB.FlexMetadataTest do
   end
 
   defp assert_gateway_flex(catalog) do
-    assert %{"provider" => %{"body" => %{"service_tier" => "flex"}}} =
-             flex(catalog, :vercel, "openai/gpt-5")
+    assert {:ok, upstream} =
+             Remote.load("https://models.dev/api.json",
+               cache_dir: "priv/llm_db/upstream",
+               cache_key: "models-dev"
+             )
+
+    models = upstream["vercel"]["models"]
+    assert map_size(models) > 0
+
+    for {id, source} <- models do
+      assert flex(catalog, :vercel, id) == get_in(source, ~w(experimental modes flex))
+    end
 
     assert %{"supported" => true, "provider" => %{"body" => %{"service_tier" => "flex"}}} =
              flex(catalog, :deepinfra, "deepseek-ai/DeepSeek-V4.1-Flash-1017")

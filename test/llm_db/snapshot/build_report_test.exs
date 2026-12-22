@@ -12,11 +12,9 @@ defmodule LLMDB.Snapshot.BuildReportTest do
     def load(%{error: error}), do: {:error, error}
   end
 
-  setup do
-    dir = Path.join(System.tmp_dir!(), "llmdb-build-report-#{System.unique_integer([:positive])}")
-    File.mkdir_p!(dir)
-    on_exit(fn -> File.rm_rf!(dir) end)
+  @moduletag :tmp_dir
 
+  setup %{tmp_dir: dir} do
     rows = [
       model("absent", %{aliases: ["old"]}),
       model("retired", %{retired: true}),

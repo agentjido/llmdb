@@ -2,11 +2,9 @@ defmodule LLMDB.InferenceCatalogTest do
   use ExUnit.Case, async: false
 
   alias LLMDB.Packaged
-  alias LLMDB.Sources.InferenceNet
+  alias LLMDB.Sources.{InferenceNet, Remote}
 
-  setup do
-    :ok
-  end
+  @models_url "https://api.inference.net/v1/models"
 
   test "packages the current Inference.net endpoint and bearer authentication" do
     assert {:ok, provider} = LLMDB.provider(:inference)
@@ -30,7 +28,15 @@ defmodule LLMDB.InferenceCatalogTest do
   test "loads current models as executable OpenAI-compatible chat models" do
     assert {:ok, model} = LLMDB.model("inference:deepseek-v4.1-flash-1017")
     refute model.catalog_only
-    assert model.limits == %{context: 1_040_000, output: 393_216}
+    cache_dir = Application.get_env(:llm_db, :inference_net_cache_dir, "priv/llm_db/remote")
+    assert {:ok, raw} = Remote.load(@models_url, cache_dir: cache_dir, cache_key: "inference-net")
+
+    assert %{"context_length" => context, "max_completion_tokens" => output} =
+             Enum.find(raw["data"], &(&1["id"] == model.id))
+
+    assert is_integer(context) and context > 0
+    assert is_integer(output) and output > 0 and output <= context
+    assert model.limits == %{context: context, output: output}
     assert model.capabilities.reasoning.effort.values == ~w(none low high max)
     assert model.capabilities.tools.enabled
     assert model.capabilities.json.strict

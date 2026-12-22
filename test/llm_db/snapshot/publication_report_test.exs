@@ -13,10 +13,9 @@ defmodule LLMDB.Snapshot.PublicationReportTest do
     end
   end
 
-  setup do
-    dir = Path.join(System.tmp_dir!(), "llmdb-publication-#{System.unique_integer([:positive])}")
-    File.mkdir_p!(dir)
+  @moduletag :tmp_dir
 
+  setup %{tmp_dir: dir} do
     previous_req_options = Req.default_options()
     previous_sources = Application.fetch_env(:llm_db, :sources)
     previous_path = System.fetch_env!("PATH")
@@ -28,7 +27,6 @@ defmodule LLMDB.Snapshot.PublicationReportTest do
     Application.put_env(:llm_db, :sources, [{FixtureSource, %{id: "candidate-offer"}}])
 
     on_exit(fn ->
-      File.rm_rf!(dir)
       Req.default_options(previous_req_options)
       System.put_env("PATH", previous_path)
 
