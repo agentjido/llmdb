@@ -627,7 +627,7 @@
       "pricing": {
         "completion": "0.000002000000",
         "input_cache_read": "0.000000015000",
-        "prompt": "0.000000500000"
+        "prompt": "0.000000522000"
       },
       "reasoning_efforts": [
         "none",
@@ -1075,6 +1075,31 @@
         "messages"
       ],
       "supports_tools": false
+    },
+    {
+      "context_length": 262144,
+      "id": "google/gemma-4-26b-a4b-it",
+      "input_modalities": [
+        "text"
+      ],
+      "max_completion_tokens": 235929,
+      "max_output_tokens": 235929,
+      "object": "model",
+      "output_modalities": [
+        "text"
+      ],
+      "owned_by": "system",
+      "pricing": {
+        "completion": "0.000000240000",
+        "input_cache_read": "0.000000040000",
+        "prompt": "0.000000080000"
+      },
+      "supported_endpoints": [
+        "chat",
+        "responses",
+        "messages"
+      ],
+      "supports_tools": true
     },
     {
       "context_length": 204800,
@@ -1815,6 +1840,32 @@
     },
     {
       "context_length": 262144,
+      "id": "thinkingmachines/inkling-2-mini",
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "max_completion_tokens": 65536,
+      "max_output_tokens": 65536,
+      "object": "model",
+      "output_modalities": [
+        "text"
+      ],
+      "owned_by": "system",
+      "pricing": {
+        "completion": "0.000000240000",
+        "input_cache_read": "0.000000010000",
+        "prompt": "0.000000060000"
+      },
+      "supported_endpoints": [
+        "chat",
+        "responses",
+        "messages"
+      ],
+      "supports_tools": true
+    },
+    {
+      "context_length": 262144,
       "id": "kimi-k2.5",
       "input_modalities": [
         "text",
@@ -1976,9 +2027,9 @@
       ],
       "owned_by": "system",
       "pricing": {
-        "completion": "0.000006750000",
-        "input_cache_read": "0.000000135000",
-        "prompt": "0.000001350000"
+        "completion": "0.000007087000",
+        "input_cache_read": "0.000000141000",
+        "prompt": "0.000001410000"
       },
       "reasoning_efforts": [
         "none",
@@ -2072,9 +2123,9 @@
       ],
       "owned_by": "system",
       "pricing": {
-        "completion": "0.000005400000",
-        "input_cache_read": "0.000000108000",
-        "prompt": "0.000001080000"
+        "completion": "0.000005669600",
+        "input_cache_read": "0.000000112800",
+        "prompt": "0.000001128000"
       },
       "reasoning_efforts": [
         "none",
@@ -2246,7 +2297,8 @@
       "context_length": 262144,
       "id": "qwen/qwen3.6-35b-a3b",
       "input_modalities": [
-        "text"
+        "text",
+        "image"
       ],
       "max_completion_tokens": 235929,
       "max_output_tokens": 235929,
@@ -2259,31 +2311,6 @@
         "completion": "0.000000880000",
         "input_cache_read": "0.000000045000",
         "prompt": "0.000000100000"
-      },
-      "supported_endpoints": [
-        "chat",
-        "responses",
-        "messages"
-      ],
-      "supports_tools": true
-    },
-    {
-      "context_length": 262144,
-      "id": "qwen/qwen3.8-27b",
-      "input_modalities": [
-        "text"
-      ],
-      "max_completion_tokens": 235929,
-      "max_output_tokens": 235929,
-      "object": "model",
-      "output_modalities": [
-        "text"
-      ],
-      "owned_by": "system",
-      "pricing": {
-        "completion": "0.000001500000",
-        "input_cache_read": "0.000000045000",
-        "prompt": "0.000000140000"
       },
       "supported_endpoints": [
         "chat",
