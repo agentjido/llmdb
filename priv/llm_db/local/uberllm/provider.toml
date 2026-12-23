@@ -1,15 +1,18 @@
-# UberLLM is not in models.dev. This adds the provider with its OpenAI chat
+# MartLLM (called UberLLM until November 2026; same service, accounts and API
+# keys) is not in models.dev. This adds the provider with its OpenAI chat
 # runtime contract and three starter models. Seller rates are dynamic.
-# https://uberllm.dev/docs/quickstart
+# The id stays "uberllm" and the key stays UBERLLM_API_KEY, so existing model
+# specs and configuration keep working. The old host api.uberllm.dev still answers.
+# https://martllm.com/docs/quickstart
 id = "uberllm"
-name = "UberLLM"
-base_url = "https://api.uberllm.dev/v1"
-doc = "https://uberllm.dev/docs/quickstart"
+name = "MartLLM"
+base_url = "https://api.martllm.com/v1"
+doc = "https://martllm.com/docs/quickstart"
 env = ["UBERLLM_API_KEY"]
 
 [runtime]
-base_url = "https://api.uberllm.dev/v1"
-doc_url = "https://uberllm.dev/docs/quickstart"
+base_url = "https://api.martllm.com/v1"
+doc_url = "https://martllm.com/docs/quickstart"
 
 [runtime.auth]
 type = "bearer"
