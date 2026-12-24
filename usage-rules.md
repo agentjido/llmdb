@@ -21,6 +21,9 @@ iex> LLMDB.model(:openai, "missing-example-model")
 
 Handle `{:error, reason}` in application code. Use `LLMDB.provider/1`
 for one provider and `LLMDB.models/1` to enumerate its model structs.
+Both take a provider atom. Convert an external provider name with
+`LLMDB.Normalize.normalize_provider_id/1`, which returns
+`{:error, :unknown_provider}` instead of creating an atom.
 For a single row, call `LLMDB.model/1` directly.
 
 ## Keep a stable reference
@@ -38,8 +41,9 @@ iex> {row.id, revision == LLMDB.loaded_catalog_revision()}
 ```
 
 An installed offer can have a different revision from the bundled index.
-For request routing, use `LLMDB.model(spec, request: true)`. Keep the
-returned `provider_model_id` separate from the canonical ID.
+For request routing, use `LLMDB.model(spec, request: true)`. Send the
+returned row's `provider_model_id` when it is set and its `id` otherwise.
+Keep the canonical ID from an ordinary lookup for storage.
 
 ## Select an eligible offer
 

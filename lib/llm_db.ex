@@ -32,7 +32,7 @@ defmodule LLMDB do
 
   - `select/1` - Select first model matching capability requirements
   - `candidates/1` - Get all models matching capability requirements
-  - `allowed?/1` - Check if a model is in the offline catalog
+  - `allowed?/1` - Check if the current filters allow a model
   - `capabilities/1` - Get capabilities map for a model
 
   ## Utilities
@@ -59,9 +59,9 @@ defmodule LLMDB do
       # Parse spec and get model
       {:ok, model} = LLMDB.model("openai:gpt-4o-mini")
 
-      # Select a model matching requirements
-      {:ok, {:openai, "gpt-4o-mini"}} = LLMDB.select(
-        require: [chat: true, tools: true, json_native: true],
+      # Select the first model that meets the requirements
+      {:ok, {provider, model_id}} = LLMDB.select(
+        require: [chat: true, tools: true],
         prefer: [:openai, :anthropic]
       )
 
@@ -96,6 +96,8 @@ defmodule LLMDB do
   @doc """
   Returns all providers as a list of Provider structs.
 
+  Raises `LLMDB.LoadError` if the packaged catalog cannot be read.
+
   ## Examples
 
       providers = LLMDB.providers()
@@ -103,10 +105,7 @@ defmodule LLMDB do
   """
   @spec providers() :: [Provider.t()]
   def providers do
-    case PackagedLookup.providers() do
-      {:ok, providers} -> providers
-      {:error, reason} -> raise LLMDB.LoadError, reason: reason
-    end
+    unwrap!(PackagedLookup.providers())
   end
 
   @doc """
@@ -133,7 +132,9 @@ defmodule LLMDB do
   # Models
 
   @doc """
-  Returns all models across all providers .
+  Returns all models across all providers.
+
+  Raises `LLMDB.LoadError` if the packaged catalog cannot be read.
 
   ## Examples
 
@@ -142,14 +143,15 @@ defmodule LLMDB do
   """
   @spec models() :: [Model.t()]
   def models do
-    case PackagedLookup.with_models(fn providers, models -> Enum.flat_map(providers, models) end) do
-      {:ok, models} -> models
-      {:error, reason} -> raise LLMDB.LoadError, reason: reason
-    end
+    unwrap!(
+      PackagedLookup.with_models(fn providers, models -> Enum.flat_map(providers, models) end)
+    )
   end
 
   @doc """
-  Returns all models for a specific provider .
+  Returns all models for a specific provider.
+
+  Raises `LLMDB.LoadError` if the packaged catalog cannot be read.
 
   ## Parameters
 
@@ -166,10 +168,7 @@ defmodule LLMDB do
   """
   @spec models(provider()) :: [Model.t()]
   def models(provider) when is_atom(provider) do
-    case PackagedLookup.with_models(fn _providers, models -> models.(provider) end) do
-      {:ok, models} -> models
-      {:error, reason} -> raise LLMDB.LoadError, reason: reason
-    end
+    unwrap!(PackagedLookup.with_models(fn _providers, models -> models.(provider) end))
   end
 
   @doc """
@@ -304,7 +303,7 @@ defmodule LLMDB do
   - `:sort_by` - `:total_parameters`, `:active_parameters`, `:minimum_ram_gb`, or
     `:minimum_vram_gb` from optional `extra.llmfit` metadata
   - `:sort_order` - `:asc` (default) or `:desc`; models without a numeric value are last
-  - `:architecture` - One of `:dense`, `:moe`, or `:unknown` (default: `:all`).
+  - `:architecture` - `:all` (default), `:dense`, `:moe`, or `:unknown`.
     Models without usable llmfit architecture metadata are `:unknown`.
 
   ## Returns
@@ -321,8 +320,7 @@ defmodule LLMDB do
   """
   @spec select() :: {:ok, {provider(), model_id()}} | {:error, :no_match}
   @spec select(keyword()) :: {:ok, {provider(), model_id()}} | {:error, :no_match}
-  def select, do: Query.select([])
-  defdelegate select(opts), to: Query
+  defdelegate select(opts \\ []), to: Query
 
   @doc """
   Returns all models matching capability and sort requirements.
@@ -338,7 +336,7 @@ defmodule LLMDB do
   - `:sort_by` - `:total_parameters`, `:active_parameters`, `:minimum_ram_gb`, or
     `:minimum_vram_gb` from optional `extra.llmfit` metadata
   - `:sort_order` - `:asc` (default) or `:desc`; models without a numeric value are last
-  - `:architecture` - One of `:dense`, `:moe`, or `:unknown` (default: `:all`).
+  - `:architecture` - `:all` (default), `:dense`, `:moe`, or `:unknown`.
     Models without usable llmfit architecture metadata are `:unknown`.
 
   ## Returns
@@ -354,8 +352,7 @@ defmodule LLMDB do
   """
   @spec candidates() :: [{provider(), model_id()}]
   @spec candidates(keyword()) :: [{provider(), model_id()}]
-  def candidates, do: Query.candidates([])
-  defdelegate candidates(opts), to: Query
+  defdelegate candidates(opts \\ []), to: Query
 
   @doc """
   Gets capabilities for a model spec.
@@ -379,7 +376,8 @@ defmodule LLMDB do
   @doc """
   Returns true if the model is allowed by current filters.
 
-  Checks if the model is present in the filtered snapshot in the catalog.
+  Resolves the spec like `model/1`, including aliases, and checks that the
+  resolved row is visible in the filtered catalog.
 
   ## Parameters
 
@@ -387,7 +385,7 @@ defmodule LLMDB do
 
   ## Returns
 
-  `true` if model is in offline catalog, `false` otherwise
+  `true` if the current filters allow the resolved model, `false` otherwise
 
   ## Examples
 

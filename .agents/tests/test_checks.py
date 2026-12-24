@@ -28,7 +28,7 @@ STUB = textwrap.dedent(f"""\
     eval mode=\\${{STUB_$task:-0}}
     case "$1" in
       catalog.verify) echo "Snapshot ID: {SNAPSHOT_ID}"; echo "✓ Catalog is strict and semantically reproducible." ;;
-      plumbline.ci) echo "Plumbline · LLMDB.Checks.Catalog"; echo "Snapshot ID: {SNAPSHOT_ID}"; echo "✓ Catalog is strict and semantically reproducible." ;;
+      plumbline) echo "Plumbline · llm_db"; echo "PASS · 2/2 checks" ;;
       run) echo "lookup: openai:gpt-6.2-sol revision={SNAPSHOT_ID}" ;;
       test) [ "$mode" = empty ] && {{ echo "0 tests, 0 failures"; exit 0; }}
             for last in "$@"; do :; done
@@ -136,9 +136,8 @@ class AgentCommandsTest(unittest.TestCase):
         self.assertEqual(passed.returncode, 0, passed.stdout)
         steps = {s["name"]: s for s in self.summary(passed)["steps"]}
         self.assertEqual(steps["test suite"]["counts"], {"tests": 3, "failures": 0, "excluded": 1})
-        self.assertFalse(steps["plumbline.ci"]["base_lock_comparison"])
-        self.assertEqual(steps["catalog.verify"]["reused_from"], "plumbline.ci")
-        self.assertEqual(self.calls.read_text().count("catalog.verify"), 0)
+        self.assertEqual(steps["plumbline"]["status"], "passed")
+        self.assertEqual(self.calls.read_text().count("catalog.verify"), 1)
         empty = self.agent("verify", test="empty")
         self.assertEqual(empty.returncode, 3)
         self.assertEqual(self.summary(empty)["status"], "incomplete")
@@ -182,17 +181,19 @@ class AgentCommandsTest(unittest.TestCase):
     def test_first_problem_reports_only_safe_known_diagnoses(self):
         secret = "sk-live-SENTINEL-0123456789"
         plumbline = "\n".join([
-            "Plumbline · coverage · minimum 90%",
+            "Plumbline · llm_db",
+            "  ✓ mix compile",
             "  * test error handling returns a failure tuple (0.1ms) [L#12]",  # passing decoy
             f"  * test error with token {secret} passes (0.2ms) [L#20]",
             "|    100.00% | LLMDB.LoadError                         |",  # passing table row
             f"Authorization: Bearer {secret}",
-            "Coverage test failed, threshold not met:",
-            "",
-            "    Coverage:   88.22%",
-            "    Threshold:  90.00%",
-            "Plumbline · coverage failed (check exit 3)",
+            "  ✗ mix test --cover 88.22% (minimum 90%)",
+            "  ✗ goal · mix test --cover 88.22% (minimum 95%)",  # goals never fail a run
+            "  ✗ public_api.missing (50)",
+            "LLMDB",
+            f"  ✗ secret check with {secret}",  # unknown shapes stay in the log
             f"** (RuntimeError) raw error with {secret}",
+            "FAIL · 30/34 checks",
         ])
         catalog = (
             "** (Mix) LLMDB catalog build failed:\n\n"
@@ -202,14 +203,14 @@ class AgentCommandsTest(unittest.TestCase):
             'path: [:catalog_only]}]", id: "gpt-6.2-sol-healthcare", provider: "openai"}]\n'
             f"** (MatchError) no match of right hand side value: {secret}\n")
         expected = {
-            "plumbline.ci": ["plumbline check coverage failed (check exit 3): "
-                             "coverage 88.22% is below the 90.00% minimum"],
+            "plumbline": ["plumbline check mix test --cover failed: 88.22% is below the 90% minimum",
+                          "plumbline check public_api.missing failed with 50 findings"],
             "catalog.verify": ["invalid openai:gpt-6.2-sol-healthcare field catalog_only "
                                "(invalid_type) dropped by LLMDB.Sources.Local"],
             "test suite": ["2 of 1300 tests failed"],
             "quality": [],
         }
-        logs = {"plumbline.ci": plumbline, "catalog.verify": catalog, "quality": plumbline[:120],
+        logs = {"plumbline": plumbline, "catalog.verify": catalog, "quality": plumbline[:120],
                 "test suite": f"  1) test error path leaks {secret}\nResult: 1298/1300 passed"}
         for name, lines in expected.items():
             run_dir = self.repo / "tmp/agents/runs" / name.replace(" ", "-")
