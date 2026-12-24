@@ -535,7 +535,7 @@
       ],
       "owned_by": "system",
       "pricing": {
-        "completion": "0.000000491000",
+        "completion": "0.000000515000",
         "input_cache_read": "0.000000007000",
         "prompt": "0.000000070000"
       },
@@ -627,7 +627,7 @@
       "pricing": {
         "completion": "0.000002000000",
         "input_cache_read": "0.000000015000",
-        "prompt": "0.000000522000"
+        "prompt": "0.000000544000"
       },
       "reasoning_efforts": [
         "none",
@@ -1077,31 +1077,6 @@
       "supports_tools": false
     },
     {
-      "context_length": 262144,
-      "id": "google/gemma-4-26b-a4b-it",
-      "input_modalities": [
-        "text"
-      ],
-      "max_completion_tokens": 235929,
-      "max_output_tokens": 235929,
-      "object": "model",
-      "output_modalities": [
-        "text"
-      ],
-      "owned_by": "system",
-      "pricing": {
-        "completion": "0.000000240000",
-        "input_cache_read": "0.000000040000",
-        "prompt": "0.000000080000"
-      },
-      "supported_endpoints": [
-        "chat",
-        "responses",
-        "messages"
-      ],
-      "supports_tools": true
-    },
-    {
       "context_length": 204800,
       "id": "glm-5",
       "input_modalities": [
@@ -1205,6 +1180,36 @@
         "completion": "0.000002660000",
         "input_cache_read": "0.000000080750",
         "prompt": "0.000000304000"
+      },
+      "reasoning_efforts": [
+        "low",
+        "high",
+        "max"
+      ],
+      "supported_endpoints": [
+        "chat",
+        "responses",
+        "messages"
+      ],
+      "supports_tools": true
+    },
+    {
+      "context_length": 1048576,
+      "id": "glm-5.4",
+      "input_modalities": [
+        "text"
+      ],
+      "max_completion_tokens": 943718,
+      "max_output_tokens": 943718,
+      "object": "model",
+      "output_modalities": [
+        "text"
+      ],
+      "owned_by": "system",
+      "pricing": {
+        "completion": "0.000004200000",
+        "input_cache_read": "0.000000210000",
+        "prompt": "0.000001350000"
       },
       "reasoning_efforts": [
         "low",
@@ -1840,32 +1845,6 @@
     },
     {
       "context_length": 262144,
-      "id": "thinkingmachines/inkling-2-mini",
-      "input_modalities": [
-        "text",
-        "image"
-      ],
-      "max_completion_tokens": 65536,
-      "max_output_tokens": 65536,
-      "object": "model",
-      "output_modalities": [
-        "text"
-      ],
-      "owned_by": "system",
-      "pricing": {
-        "completion": "0.000000240000",
-        "input_cache_read": "0.000000010000",
-        "prompt": "0.000000060000"
-      },
-      "supported_endpoints": [
-        "chat",
-        "responses",
-        "messages"
-      ],
-      "supports_tools": true
-    },
-    {
-      "context_length": 262144,
       "id": "kimi-k2.5",
       "input_modalities": [
         "text",
@@ -2060,8 +2039,8 @@
       "owned_by": "system",
       "pricing": {
         "completion": "0.000008000000",
-        "input_cache_read": "0.000000200000",
-        "prompt": "0.000002000000"
+        "input_cache_read": "0.000000210000",
+        "prompt": "0.000002100000"
       },
       "reasoning_efforts": [
         "none",
@@ -2294,39 +2273,13 @@
       "supports_tools": false
     },
     {
-      "context_length": 262144,
-      "id": "qwen/qwen3.6-35b-a3b",
-      "input_modalities": [
-        "text",
-        "image"
-      ],
-      "max_completion_tokens": 235929,
-      "max_output_tokens": 235929,
-      "object": "model",
-      "output_modalities": [
-        "text"
-      ],
-      "owned_by": "system",
-      "pricing": {
-        "completion": "0.000000880000",
-        "input_cache_read": "0.000000045000",
-        "prompt": "0.000000100000"
-      },
-      "supported_endpoints": [
-        "chat",
-        "responses",
-        "messages"
-      ],
-      "supports_tools": true
-    },
-    {
       "context_length": 128000,
       "id": "inference-net/schematron-v2-small",
       "input_modalities": [
         "text"
       ],
-      "max_completion_tokens": 4096,
-      "max_output_tokens": 4096,
+      "max_completion_tokens": 8192,
+      "max_output_tokens": 8192,
       "object": "model",
       "output_modalities": [
         "text"

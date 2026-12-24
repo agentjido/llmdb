@@ -2759,7 +2759,7 @@
             "unit": "search"
           }
         ],
-        "provider_count": 1,
+        "provider_count": 2,
         "status": "priced"
       },
       "pricing": {
@@ -2786,6 +2786,36 @@
             "web_search": "0.01"
           },
           "providerId": "anthropic",
+          "reasoning": true,
+          "reasoningLevels": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ],
+          "stability": "stable",
+          "streaming": true,
+          "structured_outputs": true,
+          "tools": true,
+          "vision": true,
+          "web_search": true
+        },
+        {
+          "cancellation": false,
+          "contextSize": 1000000,
+          "json_output": true,
+          "modelName": "anthropic/claude-opus-5-6",
+          "parallelToolCalls": false,
+          "pricing": {
+            "completion": "0.02",
+            "input_cache_read": "0.0002",
+            "input_cache_write": "0.005",
+            "input_cache_write_1h": "0.008",
+            "prompt": "0.004",
+            "web_search": "0.01"
+          },
+          "providerId": "computebase",
           "reasoning": true,
           "reasoningLevels": [
             "low",
@@ -3584,7 +3614,7 @@
             "unit": "1m_tokens"
           }
         ],
-        "provider_count": 1,
+        "provider_count": 2,
         "status": "priced"
       },
       "pricing": {
@@ -3610,6 +3640,36 @@
             "prompt": "0.002"
           },
           "providerId": "anthropic",
+          "reasoning": true,
+          "reasoningLevels": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ],
+          "stability": "stable",
+          "streaming": true,
+          "structured_outputs": true,
+          "tools": true,
+          "vision": true,
+          "web_search": true
+        },
+        {
+          "cancellation": false,
+          "contextSize": 1000000,
+          "defaultReasoningLevel": "medium",
+          "json_output": true,
+          "modelName": "anthropic/claude-sonnet-5-6",
+          "parallelToolCalls": false,
+          "pricing": {
+            "completion": "0.01",
+            "input_cache_read": "0.0001",
+            "input_cache_write": "0.0025",
+            "input_cache_write_1h": "0.004",
+            "prompt": "0.002"
+          },
+          "providerId": "computebase",
           "reasoning": true,
           "reasoningLevels": [
             "low",
@@ -4717,7 +4777,8 @@
     {
       "architecture": {
         "input_modalities": [
-          "text"
+          "text",
+          "image"
         ],
         "output_modalities": [
           "text"
@@ -4789,7 +4850,7 @@
           "streaming": true,
           "structured_outputs": true,
           "tools": true,
-          "vision": false,
+          "vision": true,
           "web_search": true
         }
       ],
@@ -31967,7 +32028,8 @@
     {
       "architecture": {
         "input_modalities": [
-          "text"
+          "text",
+          "image"
         ],
         "output_modalities": [
           "image"
@@ -32036,7 +32098,8 @@
         "output_format",
         "response_format",
         "background",
-        "moderation"
+        "moderation",
+        "image"
       ],
       "top_provider": {
         "is_moderated": false
@@ -39712,6 +39775,86 @@
         "document_annotation_format",
         "bbox_annotation_format",
         "document_annotation_prompt"
+      ],
+      "top_provider": {
+        "is_moderated": false
+      },
+      "web_search": false
+    },
+    {
+      "architecture": {
+        "input_modalities": [
+          "text",
+          "audio"
+        ],
+        "output_modalities": [
+          "text",
+          "audio"
+        ],
+        "tokenizer": ""
+      },
+      "created": 0,
+      "description": "Full-duplex live voice model by Elevenlabs",
+      "family": "live",
+      "free": false,
+      "id": "eleven_realtime_v1_max",
+      "kind": "live",
+      "name": "Eleven Realtime v1 Max",
+      "price_summary": {
+        "basis": "single_provider",
+        "prices": [
+          {
+            "component": "input",
+            "price": "0.08",
+            "unit": "minute"
+          },
+          {
+            "component": "input",
+            "price": "1.8",
+            "unit": "1m_tokens"
+          },
+          {
+            "component": "output",
+            "price": "9",
+            "unit": "1m_tokens"
+          }
+        ],
+        "provider_count": 1,
+        "status": "priced"
+      },
+      "pricing": {
+        "completion": "0.000009",
+        "price_per_1min": "0.08",
+        "prompt": "0.0000018"
+      },
+      "providers": [
+        {
+          "audio_input": true,
+          "cancellation": false,
+          "json_output": false,
+          "modelName": "eleven_realtime_v1_max",
+          "parallelToolCalls": false,
+          "pricing": {
+            "completion": "0.009",
+            "price_per_1min": "0.08",
+            "prompt": "0.0018"
+          },
+          "providerId": "elevenlabs",
+          "reasoning": false,
+          "stability": "stable",
+          "streaming": false,
+          "structured_outputs": false,
+          "tools": true,
+          "vision": false,
+          "web_search": false
+        }
+      ],
+      "reasoning_levels": [],
+      "released_at": "2026-10-20",
+      "supported_parameters": [
+        "instructions",
+        "voice",
+        "delegation"
       ],
       "top_provider": {
         "is_moderated": false
