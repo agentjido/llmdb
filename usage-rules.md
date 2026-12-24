@@ -25,8 +25,18 @@ For a single row, call `LLMDB.model/1` directly.
 
 ## Keep a stable reference
 
-An alias can change its target. Store the provider and canonical row ID.
-For a reproducible lookup, get the row and its source revision in one call.
+An alias can change its target. Resolve a name with `model/2` in the loaded
+catalog. Then use the canonical ID with `match: :exact` to get that row's
+source revision. Store the provider, canonical ID, and revision together.
+This also works for installed offers.
+
+```elixir
+iex> {:ok, model} = LLMDB.model(:anthropic, "claude-haiku-4.5")
+iex> {:ok, row, revision} = LLMDB.model(model.provider, model.id, match: :exact, with_revision: true)
+iex> {row.id, is_binary(revision.snapshot_id)}
+{"claude-haiku-4-5-20251001", true}
+```
+
 Use `catalog: :base` to read only the bundled index. The default
 `catalog: :loaded` includes installed offers and the active view.
 

@@ -1,0 +1,10 @@
+Implement the consumer module ModelSelector for an Elixir app that already depends on llm_db. You have only the package documentation below. Use its public API. Do not use tools, inspect files or make network calls.
+
+The application has already loaded a catalog. Never change it. A model is eligible if it is visible under the current restrictions and has chat capability. Some offers come from separately installed catalogs. Implement exactly these two public functions:
+
+* select(prefer) takes a list of provider atoms in preference order. Pick a chat model from the first eligible provider, falling back to any eligible provider if needed.
+* resolve(provider, name) takes a provider atom and a binary model ID or alias. Resolve within that provider. A canonical ID takes precedence over a conflicting alias. Do not substitute another model if this one is unavailable.
+
+Both functions return {:ok, provider_atom, canonical_id_string, revision} for success. The revision must be the source revision map for the returned row. Return {:error, :no_match} for an unknown, denied or ineligible model or no eligible selection. No external services or additional dependencies.
+
+Return one fenced elixir block with the complete module. Follow the block with a summary of up to two sentences, including any missing information. Even when uncertain, give your best implementation. Do not include tests.
