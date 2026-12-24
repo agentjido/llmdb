@@ -268,6 +268,7 @@ defmodule LLMDB.Spec do
   - `:provider_colon_model` - "provider:model" (default)
   - `:model_at_provider` - "model@provider" (filename-safe)
   - `:filename_safe` - alias for `:model_at_provider`
+  - `:colon` and `:at` - the `parse_spec/2` names for the same two formats
 
   ## Examples
 
@@ -287,13 +288,10 @@ defmodule LLMDB.Spec do
       format || Application.get_env(:llm_db, :model_spec_format, :provider_colon_model)
 
     case actual_format do
-      :provider_colon_model ->
+      format when format in [:provider_colon_model, :colon] ->
         "#{provider}:#{model_id}"
 
-      :model_at_provider ->
-        "#{model_id}@#{provider}"
-
-      :filename_safe ->
+      format when format in [:model_at_provider, :filename_safe, :at] ->
         "#{model_id}@#{provider}"
 
       other ->

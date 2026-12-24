@@ -21,9 +21,9 @@ iex> LLMDB.model(:openai, "missing-example-model")
 
 Handle `{:error, reason}` in application code. Use `LLMDB.provider/1`
 for one provider and `LLMDB.models/1` to enumerate its model structs.
-Both take a provider atom. Convert an external provider name with
-`LLMDB.Normalize.normalize_provider_id/1`, which returns
-`{:error, :unknown_provider}` instead of creating an atom.
+Both accept a provider atom or an external provider name string, such as
+`LLMDB.provider("openai")`. A string never creates an atom: an unknown name
+returns `{:error, :not_found}` from `provider/1` and `[]` from `models/1`.
 For a single row, call `LLMDB.model/1` directly.
 
 ## Keep a stable reference

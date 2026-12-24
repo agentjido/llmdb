@@ -151,11 +151,11 @@ usable architecture metadata have the `:unknown` classification.
 
 - **`model/1`** — `"provider:model"`, `"model@provider"`, `{:provider, id}`, or `{"provider", id}` → `{:ok, %Model{}}` | `{:error, _}`
 - **`model/2`** — `provider` atom + `id`, or a spec + options such as `request: true` → `{:ok, %Model{}}` | `{:error, _}`
-- **`model/3`** — `provider` atom + canonical `id` + `match: :exact`, optionally `catalog: :base` and `with_revision: true` → `{:ok, %Model{}}` | `{:ok, %Model{}, revision}` | `{:error, _}`
+- **`model/3`** — `provider` atom + `id` + `request: true`, or + `match: :exact` with optional `catalog: :base` and `with_revision: true` → `{:ok, %Model{}}` | `{:ok, %Model{}, revision}` | `{:error, _}`
 - **`models/0`** — list all models → `[%Model{}]`
 - **`models/1`** — list provider's models → `[%Model{}]`
 - **`providers/0`** — list all providers → `[%Provider{}]`
-- **`provider/1`** — get provider by atom ID → `{:ok, %Provider{}}` | `{:error, :not_found}`
+- **`provider/1`** — get provider by atom or name string → `{:ok, %Provider{}}` | `{:error, :not_found}`
 - **`select/1`** — pick first match by capabilities → `{:ok, {provider, id}}` | `{:error, :no_match}`
 - **`candidates/1`** — get all matches by capabilities → `[{provider, id}]`
 - **`capabilities/1`** — get capabilities map → `map()` | `nil`
