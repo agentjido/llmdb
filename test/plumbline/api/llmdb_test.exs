@@ -33,14 +33,14 @@ defmodule Plumbline.Api.LLMDBTest do
             | {:ok, LLMDB.Model.t(), catalog_revision()}
             | {:error, term()}
     @spec models() :: [LLMDB.Model.t()]
-    @spec models(provider()) :: [LLMDB.Model.t()]
+    @spec models(provider_input()) :: [LLMDB.Model.t()]
     @function parse: 1
     @spec parse(String.t() | {provider_input(), model_id()}, keyword()) ::
             {:ok, {provider(), model_id()}} | {:error, term()}
     @function parse!: 1
     @spec parse!(String.t() | {provider_input(), model_id()}, keyword()) ::
             {provider(), model_id()}
-    @spec provider(provider()) :: {:ok, LLMDB.Provider.t()} | {:error, term()}
+    @spec provider(provider_input()) :: {:ok, LLMDB.Provider.t()} | {:error, term()}
     @spec providers() :: [LLMDB.Provider.t()]
     @spec select() :: {:ok, {provider(), model_id()}} | {:error, :no_match}
     @spec select(keyword()) :: {:ok, {provider(), model_id()}} | {:error, :no_match}

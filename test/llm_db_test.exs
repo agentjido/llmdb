@@ -18,7 +18,7 @@ defmodule LLMDBTest do
     Application.delete_env(:llm_db, :filter)
   end
 
-  # Helper to load test data directly via Engine (bypassing packaged snapshot)
+  # Load test data through the production filters and catalog writer
   defp load_with_test_data(config) when is_map(config) do
     # Extract test data
     providers = get_in(config, [:overrides, :providers]) || []
@@ -46,20 +46,10 @@ defmodule LLMDBTest do
     # Apply filters
     filtered_models = LLMDB.Engine.apply_filters(models, filters)
 
-    # Build snapshot with inline indexes
+    # LLMDB.Test.Index builds the CDB with the production catalog writer.
     snapshot = %{
-      providers_by_id: Map.new(providers, &{&1.id, &1}),
-      models_by_key: Map.new(filtered_models, &{{&1.provider, &1.id}, &1}),
-      aliases_by_key: build_aliases_index(filtered_models),
       providers: providers,
-      models: Enum.group_by(filtered_models, & &1.provider),
-      base_models: models,
-      filters: filters,
-      prefer: app_config.prefer,
-      meta: %{
-        epoch: nil,
-        generated_at: DateTime.utc_now() |> DateTime.to_iso8601()
-      }
+      models_by_key: Map.new(filtered_models, &{{&1.provider, &1.id}, &1})
     }
 
     # Store snapshot
@@ -123,6 +113,12 @@ defmodule LLMDBTest do
     test "provider/1 returns {:error, :not_found} for unknown provider" do
       assert {:error, :not_found} = LLMDB.provider(:nonexistent)
     end
+
+    test "provider/1 accepts a provider name string without creating an atom" do
+      assert {:ok, %LLMDB.Provider{id: :zeta_provider}} = LLMDB.provider("zeta_provider")
+      assert {:error, :not_found} = LLMDB.provider("no_such_provider_486")
+      assert_raise ArgumentError, fn -> String.to_existing_atom("no_such_provider_486") end
+    end
   end
 
   describe "model listing and capability filters" do
@@ -141,6 +137,12 @@ defmodule LLMDBTest do
                {:test_provider, "embed-model"},
                {:test_provider, "test-model"}
              ]
+    end
+
+    test "models/1 accepts a provider name string without creating an atom" do
+      assert Enum.map(LLMDB.models("zeta_provider"), & &1.id) == ["zeta-model"]
+      assert LLMDB.models("no_such_provider_486b") == []
+      assert_raise ArgumentError, fn -> String.to_existing_atom("no_such_provider_486b") end
     end
 
     test "candidates/1 keeps models with required capabilities" do
@@ -189,6 +191,21 @@ defmodule LLMDBTest do
                LLMDB.model("test_provider:missing", request: true)
     end
 
+    test "model/3 accepts request: true like model/2" do
+      assert {:ok, %LLMDB.Model{id: "test-model"} = row} =
+               LLMDB.model(:test_provider, "tm-alias", request: true)
+
+      assert {:ok, ^row} = LLMDB.model({:test_provider, "tm-alias"}, request: true)
+
+      assert {:error, {:not_found, :test_provider, "missing"}} =
+               LLMDB.model(:test_provider, "missing", request: true)
+
+      assert {:ok, %LLMDB.Model{id: "test-model"}} =
+               LLMDB.model(:test_provider, "test-model", match: :exact)
+
+      assert_raise ArgumentError, fn -> LLMDB.model(:test_provider, "test-model", []) end
+    end
+
     test "model/2 returns :not_found for an unknown provider" do
       assert {:error, :not_found} = LLMDB.model(:openai, "nonexistent-model")
     end
@@ -216,6 +233,15 @@ defmodule LLMDBTest do
   end
 
   describe "allowed?/1" do
+    test "allowed?/1 returns false for a malformed spec instead of raising" do
+      {:ok, _} = load_with_test_data(%{overrides: minimal_test_data()})
+
+      assert LLMDB.allowed?({:test_provider, "test-model"})
+      refute LLMDB.allowed?({:test_provider, :test_model})
+      refute LLMDB.allowed?({:test_provider, "test-model", "extra"})
+      refute LLMDB.allowed?(:test_provider)
+    end
+
     test "allowed?/1 returns true for allowed model with :all filter" do
       config = %{
         overrides: %{
@@ -416,6 +442,16 @@ defmodule LLMDBTest do
       {:ok, _} = load_with_test_data(config)
 
       assert {:error, :no_match} = LLMDB.select(require: [tools: true])
+    end
+  end
+
+  describe "spec formatting" do
+    test "build/2 and format/2 accept the parse/2 format names" do
+      assert LLMDB.build({:openai, "gpt-4o"}, format: :colon) == "openai:gpt-4o"
+      assert LLMDB.build("openai:gpt-4o", format: :at) == "gpt-4o@openai"
+      assert LLMDB.format({:openai, "gpt-4o"}, :at) == "gpt-4o@openai"
+      assert LLMDB.build({:openai, "gpt-4o"}, format: :provider_colon_model) == "openai:gpt-4o"
+      assert_raise ArgumentError, fn -> LLMDB.build({:openai, "gpt-4o"}, format: :dash) end
     end
   end
 
@@ -767,20 +803,6 @@ defmodule LLMDBTest do
 
       assert {:error, :invalid_format} = LLMDB.model("invalid")
     end
-  end
-
-  defp build_aliases_index(models) do
-    models
-    |> Enum.flat_map(fn model ->
-      provider = model.provider
-      canonical_id = model.id
-      aliases = Map.get(model, :aliases, [])
-
-      Enum.map(aliases, fn alias_name ->
-        {{provider, alias_name}, canonical_id}
-      end)
-    end)
-    |> Map.new()
   end
 
   describe "packaged catalog regressions" do

@@ -113,7 +113,9 @@ defmodule LLMDB do
 
   ## Parameters
 
-  - `provider` - Provider atom (e.g., `:openai`, `:anthropic`)
+  - `provider` - Provider atom (e.g., `:openai`) or provider name string
+    (e.g., `"openai"`, `"google-vertex"`). Strings resolve through the packaged
+    provider registry and never create atoms.
 
   ## Returns
 
@@ -124,8 +126,8 @@ defmodule LLMDB do
 
       {:ok, provider} = LLMDB.provider(:openai)
   """
-  @spec provider(provider()) :: {:ok, Provider.t()} | {:error, term()}
-  def provider(provider) when is_atom(provider) do
+  @spec provider(provider_input()) :: {:ok, Provider.t()} | {:error, term()}
+  def provider(provider) when is_atom(provider) or is_binary(provider) do
     PackagedLookup.resolve_provider(provider)
   end
 
@@ -155,7 +157,8 @@ defmodule LLMDB do
 
   ## Parameters
 
-  - `provider` - Provider atom (e.g., `:openai`, `:anthropic`)
+  - `provider` - Provider atom (e.g., `:openai`) or provider name string
+    (e.g., `"openai"`). Strings never create atoms.
 
   ## Returns
 
@@ -166,7 +169,14 @@ defmodule LLMDB do
       models = LLMDB.models(:openai)
       #=> [%LLMDB.Model{id: "gpt-4o", ...}, ...]
   """
-  @spec models(provider()) :: [Model.t()]
+  @spec models(provider_input()) :: [Model.t()]
+  def models(provider) when is_binary(provider) do
+    case LLMDB.Normalize.normalize_provider_id(provider) do
+      {:ok, provider} -> models(provider)
+      {:error, _} -> []
+    end
+  end
+
   def models(provider) when is_atom(provider) do
     unwrap!(PackagedLookup.with_models(fn _providers, models -> models.(provider) end))
   end
@@ -259,12 +269,30 @@ defmodule LLMDB do
   def loaded_catalog_revision, do: unwrap!(PackagedLookup.revision())
 
   @doc """
-  Looks up the exact canonical ID. Pass `:with_revision` to include its source revision.
-  Pass `catalog: :base` to search the bundled CDB only.
+  Looks up a model by provider atom and ID with options.
+
+  With `match: :exact`, looks up the exact canonical ID. Pass `:with_revision`
+  to include its source revision and `catalog: :base` to search the bundled
+  CDB only.
+
+  Without `:match`, accepts the `model/2` lookup option `request: true` and
+  behaves like `model({provider, id}, opts)`, resolving aliases and returning
+  the request row.
+
+      {:ok, row, revision} = LLMDB.model(:openai, "gpt-4o-mini", match: :exact, with_revision: true)
+      {:ok, request_row} = LLMDB.model(:openai, "gpt-4o-mini", request: true)
   """
   @spec model(provider(), model_id(), keyword()) ::
           {:ok, Model.t()} | {:ok, Model.t(), catalog_revision()} | {:error, term()}
   def model(provider, id, opts) when is_atom(provider) and is_binary(id) do
+    if opts != [] and Keyword.keys(opts) -- [:request] == [] do
+      read_model({provider, id}, Keyword.validate!(opts, request: false))
+    else
+      exact_model(provider, id, opts)
+    end
+  end
+
+  defp exact_model(provider, id, opts) do
     opts = Keyword.validate!(opts, [:match, catalog: :loaded, with_revision: false])
 
     unless opts[:match] == :exact and opts[:catalog] in [:loaded, :base] do
@@ -385,7 +413,10 @@ defmodule LLMDB do
 
   ## Returns
 
-  `true` if the current filters allow the resolved model, `false` otherwise
+  `true` if the current filters allow the resolved model, `false` otherwise.
+  A spec that is not a model, a 2-tuple or a string returns `false`. So does
+  any lookup error, including an unreadable catalog; call `model/1` to see
+  the reason.
 
   ## Examples
 
@@ -398,12 +429,12 @@ defmodule LLMDB do
   @spec allowed?(model_spec()) :: boolean()
   def allowed?(%Model{provider: p, id: id}), do: allowed?({p, id})
 
-  def allowed?(spec) when is_binary(spec) or is_tuple(spec) do
-    case model(spec) do
-      {:ok, _} -> true
-      _ -> false
-    end
-  end
+  def allowed?({provider, id} = spec)
+      when (is_atom(provider) or is_binary(provider)) and is_binary(id),
+      do: match?({:ok, _}, model(spec))
+
+  def allowed?(spec) when is_binary(spec), do: match?({:ok, _}, model(spec))
+  def allowed?(_spec), do: false
 
   # Utilities
 
@@ -469,6 +500,7 @@ defmodule LLMDB do
   - `:provider_colon_model` - "provider:model" (default)
   - `:model_at_provider` - "model@provider" (filename-safe)
   - `:filename_safe` - alias for `:model_at_provider`
+  - `:colon` and `:at` - the `parse/2` names for the same two formats
 
   ## Examples
 
