@@ -85,33 +85,31 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Read the approved lock from the pull request base
-        if: github.event_name == 'pull_request'
+      - name: Check the reviewed API contracts against the pull request base
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
           set -euo pipefail
+          lock=test/plumbline/api.lock
+          digest=$(.github/workflows/scripts/api_contract_digest.sh)
+          if [[ "$(cat "$lock")" != "$digest" ]]; then
+            echo "::error file=$lock::Record the reviewed contracts: .github/workflows/scripts/api_contract_digest.sh > $lock"
+            exit 1
+          fi
           # The first adoption has no lock on the base branch.
-          lock=test/plumbline/standard.lock
-          base="$RUNNER_TEMP/plumbline.base.lock"
-          entry=$(git ls-tree "$BASE_SHA" -- "$lock")
-          if [[ -n "$entry" ]]; then
-            git show "$BASE_SHA:$lock" > "$base"
-            # Only a separate change on the base branch can approve this PR's API update.
-            approval="test/plumbline/approvals/$PR_NUMBER.api"
-            entry=$(git ls-tree "$BASE_SHA" -- "$approval")
-            if [[ -n "$entry" ]]; then
-              change=$(git show "$BASE_SHA:$approval")
-              [[ "$change" =~ ^([A-F0-9]{64})[[:space:]]([A-F0-9]{64})$ ]]
-              old=${BASH_REMATCH[1]}
-              new=${BASH_REMATCH[2]}
-              grep -Fxq "api $old" "$base"
-              sed "s/^api $old$/api $new/" "$base" > "$base.approved"
-              cmp "$base.approved" "$lock"
-              base="$base.approved"
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]] && git cat-file -e "$BASE_SHA:$lock" 2>/dev/null; then
+            base=$(git show "$BASE_SHA:$lock")
+            if [[ "$base" != "$digest" ]]; then
+              # Only a separate change on the base branch can approve this PR's API update.
+              approval="test/plumbline/approvals/$PR_NUMBER.api"
+              if ! change=$(git show "$BASE_SHA:$approval" 2>/dev/null); then
+                echo "::error file=$lock::The API contracts changed. A maintainer must add $approval to the base branch."
+                exit 1
+              fi
+              [[ "$change" =~ ^([a-f0-9]{64})[[:space:]]([a-f0-9]{64})$ ]]
+              [[ "${BASH_REMATCH[1]}" == "$base" && "${BASH_REMATCH[2]}" == "$digest" ]]
             fi
-            echo "PLUMBLINE_BASE_LOCK=$base" >> "$GITHUB_ENV"
           fi
 
       - uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124 # v1
@@ -128,11 +126,13 @@ jobs:
 
       - name: Verify the quality standard, public API and behavior
         run: |
-          test -s test/plumbline/standard.lock
+          # The SQLite snapshot tests count toward required coverage.
+          sqlite3 --version
           mix compile
           # Switching from dev to test must keep the catalog used for the report.
           sha256sum priv/llm_db/catalog.cdb > "$RUNNER_TEMP/llmdb-catalog.sha256"
-          mix plumbline.ci
+          # Assess the committed standard offline. LLM reviews never run in CI.
+          mix plumbline
           sha256sum --check "$RUNNER_TEMP/llmdb-catalog.sha256"
 
   lint:

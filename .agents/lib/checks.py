@@ -25,7 +25,7 @@ RUNS = Path("tmp/agents/runs")
 SNAPSHOT = "priv/llm_db/snapshot.json"
 # Inputs and generated baselines a check must never rewrite.
 GUARDED = [SNAPSHOT, "priv/llm_db/history", "priv/llm_db/local", "priv/llm_db/upstream",
-           "priv/llm_db/remote", "mix.lock", "test/plumbline/standard.lock"]
+           "priv/llm_db/remote", "mix.lock", "test/plumbline/api.lock"]
 INPUTS = ["priv/llm_db/local", "priv/llm_db/upstream", "priv/llm_db/remote", "mix.lock"]
 PLUMBLINE_ELIXIR = "1.20"
 LOOKUP = ("openai", "gpt-6.2-sol")
@@ -118,8 +118,8 @@ def guard_state(repo: Path) -> dict:
 def preflight_problems(repo: Path, tools: dict, need_deps: bool = True) -> list[dict]:
     """Missing prerequisites, each with the exact recovery command. Never starts Mix."""
     problems = []
-    for name, fix in (("elixir", "install Elixir ~> 1.18 (1.20 for mix plumbline.ci)"),
-                      ("mix", "install Elixir ~> 1.18 (1.20 for mix plumbline.ci)"),
+    for name, fix in (("elixir", "install Elixir ~> 1.18 (1.20 for mix plumbline)"),
+                      ("mix", "install Elixir ~> 1.18 (1.20 for mix plumbline)"),
                       ("git", "install git")):
         if not shutil.which(name):
             problems.append({"check": f"{name} on PATH", "recovery": fix})
@@ -297,9 +297,11 @@ def first_problem(summary: dict, run_dir: Path | None) -> str | None:
 
 # Only these narrow, known shapes leave a log. Every captured group is limited to
 # identifier characters, so test names, raw errors and secrets stay in the log file.
-PLUMBLINE_FAILED = re.compile(r"^Plumbline · ([A-Za-z0-9_.]{1,60}) failed \(check exit (\d{1,3})\)$", re.M)
-COVERAGE = re.compile(r"threshold not met:\s+Coverage:\s+(\d{1,3}(?:\.\d{1,2})?)%\s+"
-                      r"Threshold:\s+(\d{1,3}(?:\.\d{1,2})?)%")
+# A failed required check, as `mix plumbline` prints it. Goals start with "goal · ".
+PLUMBLINE_FAILED = re.compile(
+    r"^  ✗ (mix [a-z_.]{1,30}(?: --?[a-z-]{1,20}){0,3}|[a-z_]{1,30}(?:\.[a-z_]{1,30}){0,3})"
+    r"(?: (\d{1,3}(?:\.\d{1,2})?)% \(minimum (\d{1,3}(?:\.\d{1,2})?)%\)| \(exit (\d{1,3})\)| \((\d{1,6})\))?$",
+    re.M)
 INVALID_MODEL = re.compile(
     r'Dropped \d+ invalid model\(s\) from ([A-Za-z0-9_.]{1,60}): \[%\{error: "\[%Zoi\.Error\{'
     r'code: :([a-z_]{1,40}),[^\n]*?path: \[((?::[a-z0-9_]{1,40}(?:, )?){1,8})\]\}\]", '
@@ -310,10 +312,15 @@ def diagnose(log: str, counts: dict | None) -> list[str]:
     log = re.sub(r"\x1b\[[0-9;]*m", "", log)
     found = []
     failed = PLUMBLINE_FAILED.findall(log)
-    for check, code in failed[:3]:
-        found.append(f"plumbline check {check} failed (check exit {code})")
-        if check == "coverage" and (match := COVERAGE.search(log)):
-            found[-1] += f": coverage {match.group(1)}% is below the {match.group(2)}% minimum"
+    for check, actual, minimum, code, count in failed[:3]:
+        if actual:
+            found.append(f"plumbline check {check} failed: {actual}% is below the {minimum}% minimum")
+        elif code:
+            found.append(f"plumbline check {check} failed (exit {code})")
+        elif count:
+            found.append(f"plumbline check {check} failed with {count} findings")
+        else:
+            found.append(f"plumbline check {check} failed")
     if len(failed) > 3:
         found.append(f"{len(failed) - 3} more Plumbline checks failed")
     for source, code, path, model, provider in INVALID_MODEL.findall(log)[:3]:
@@ -406,8 +413,8 @@ def cmd_check(argv: list[str], name: str) -> int:
     if name == "preflight":
         elixir = tools.get("elixir") or ""
         if elixir and not elixir.startswith(PLUMBLINE_ELIXIR + "."):
-            run.record(f"Elixir {PLUMBLINE_ELIXIR} for mix plumbline.ci", INCOMPLETE,
-                       reason=f"found {elixir}; verify will skip plumbline.ci",
+            run.record(f"Elixir {PLUMBLINE_ELIXIR} for mix plumbline", INCOMPLETE,
+                       reason=f"found {elixir}; verify will skip plumbline",
                        recovery=f"use Elixir {PLUMBLINE_ELIXIR}.x")
     else:
         _, changed = compare_setup(repo, ident, tools)
@@ -421,7 +428,7 @@ def cmd_verify(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(prog=".agents/verify", description=(
         "Run the local checks offline (after .agents/setup). Default scope 'full': "
         "catalog.verify, an exact lookup, mix test test/plumbline test/contracts, mix test, "
-        "mix quality and mix plumbline.ci. --quick runs only catalog.verify and the lookup. "
+        "mix quality and mix plumbline. --quick runs only catalog.verify and the lookup. "
         "Never writes priv/llm_db/snapshot.json, pinned inputs or history."))
     parser.add_argument("--quick", action="store_true", help="catalog.verify and one exact lookup")
     args = parser.parse_args(argv)
@@ -435,20 +442,11 @@ def cmd_verify(argv: list[str]) -> int:
 
     elixir = run.summary["tools"].get("elixir") or ""
     plumbline = not args.quick and elixir.startswith(PLUMBLINE_ELIXIR + ".")
-    catalog, text = {}, ""
+    catalog = {}
     if plumbline:
-        # Plumbline's Catalog plugin runs `mix catalog.verify`; reuse that evidence.
-        step = run.step("plumbline.ci", mix("plumbline.ci"))
-        base = os.environ.get("PLUMBLINE_BASE_LOCK")
-        step["base_lock_comparison"] = bool(base and Path(base).is_file())
-        text = (run.dir / step["log"]).read_text(errors="replace")
-        text = text[text.find("Plumbline · LLMDB.Checks.Catalog"):] if "Plumbline · LLMDB.Checks.Catalog" in text else ""
-    if text:
-        run.record("catalog.verify", PASSED if "semantically reproducible" in text else FAILED,
-                   command="mix catalog.verify", reused_from="plumbline.ci", log=step["log"])
-    else:
-        step = run.step("catalog.verify", mix("catalog.verify"))
-        text = (run.dir / step["log"]).read_text(errors="replace")
+        run.step("plumbline", mix("plumbline"))
+    step = run.step("catalog.verify", mix("catalog.verify"))
+    text = (run.dir / step["log"]).read_text(errors="replace")
     if match := re.search(r"Snapshot ID:\s*([0-9a-f]{64})", text):
         catalog["snapshot_id"] = match.group(1)
     catalog["reproducible"] = "semantically reproducible" in text
@@ -465,7 +463,7 @@ def cmd_verify(argv: list[str]) -> int:
         run.step("test suite", mix("test"), tests=True)
         run.step("quality", mix("quality"))
         if not plumbline:
-            run.skip("plumbline.ci", f"requires Elixir {PLUMBLINE_ELIXIR}, found {elixir or 'none'}",
+            run.skip("plumbline", f"requires Elixir {PLUMBLINE_ELIXIR}, found {elixir or 'none'}",
                      f"use Elixir {PLUMBLINE_ELIXIR}.x, then .agents/verify")
     return run.finish()
 

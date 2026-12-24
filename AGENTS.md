@@ -33,9 +33,9 @@ They need only this checkout, Python 3.10+ and Elixir; `--help`, `preflight`,
 | `.agents/setup [--no-plt]` | `mix deps.get --check-locked` (the only network step: hex.pm and GitHub), dev and test compile, Dialyzer PLT. Dev compile installs the git hooks below. A second run reuses Mix's manifests. |
 | `.agents/preflight` | Lists missing prerequisites with the exact recovery command. |
 | `.agents/resume` | After a restore, compares tools, `mix.lock` and catalog inputs with the last passing setup. |
-| `.agents/verify [--quick]` | Full: `mix plumbline.ci` (its Catalog check supplies the `mix catalog.verify` evidence), an exact lookup with its revision, `mix test test/plumbline test/contracts`, `mix test`, `mix quality`. Without Elixir 1.20, Plumbline is skipped, `mix catalog.verify` runs alone and the run is incomplete. `--quick`: `mix catalog.verify` and the lookup only. |
+| `.agents/verify [--quick]` | Full: `mix plumbline`, `mix catalog.verify`, an exact lookup with its revision, `mix test test/plumbline test/contracts`, `mix test`, `mix quality`. Without Elixir 1.20, Plumbline is skipped, `mix catalog.verify` runs alone and the run is incomplete. `--quick`: `mix catalog.verify` and the lookup only. |
 | `.agents/benchmark` | `test/perf/catalog_test.exs` once with `--only bench` (reduction counts) and once with `--only load` (concurrent readers). Each must select exactly one test, so a test that loses its tag cannot pass unnoticed. |
-| `.agents/summarize <run-dir> [--json]` | Reads a saved run: verdict and first actionable problem. It names only known diagnoses (failed Plumbline check with coverage against its minimum, invalid catalog field, failed test count) and the relative log path; raw log lines stay in the log. |
+| `.agents/summarize <run-dir> [--json]` | Reads a saved run: verdict and first actionable problem. It names only known diagnoses (failed required Plumbline check with its measured value against the minimum, invalid catalog field, failed test count) and the relative log path; raw log lines stay in the log. |
 
 Each run writes `tmp/agents/runs/<run>/summary.json` (schema v1: SHA, dirty
 state, lockfile and input digests, tool versions, scope, steps with command,
@@ -54,19 +54,19 @@ worktrees changed. The commands never pull upstream data, pass
 .agents/setup && .agents/verify --quick; .agents/summarize "$(ls -d tmp/agents/runs/*-verify-quick | tail -1)"
 ```
 
-CI still owns the Plumbline base-lock comparison (`PLUMBLINE_BASE_LOCK`), the
+CI still owns the API approval against the pull request base, the
 Elixir/OTP matrix, the NPM package check and snapshot integration. Test the
 commands offline with `python3 -m unittest discover -s .agents/tests`.
 
 ## Public API
 
-Keep the public declarations of `LLMDB`, `LLMDB.Model`, `LLMDB.Provider` and
-`LLMDB.Pricing` consistent with [the API tests](test/plumbline/api/). Preserve the
-[named cases](test/plumbline/standard.exs) and the separate
+Keep the public declarations of every public module consistent with
+[the API tests](test/plumbline/api/). Preserve the named cases in
+[`.plumbline.exs`](.plumbline.exs) and the separate
 [contract obligations](test/contracts/llmdb). Run
-`mix test test/plumbline test/contracts` and `mix plumbline.ci` on Elixir 1.20.
+`mix test test/plumbline test/contracts` and `mix plumbline` on Elixir 1.20.
 If an API change is intentional, show the declaration diff to the maintainer
-for review before changing a contract or `test/plumbline/standard.lock`.
+for review before changing a contract or `test/plumbline/api.lock`.
 
 ## Git Hooks
 
