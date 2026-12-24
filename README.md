@@ -150,11 +150,12 @@ usable architecture metadata have the `:unknown` classification.
 ## API Cheatsheet
 
 - **`model/1`** — `"provider:model"`, `"model@provider"`, `{:provider, id}`, or `{"provider", id}` → `{:ok, %Model{}}` | `{:error, _}`
-- **`model/2`** — `provider` atom + `id` → `{:ok, %Model{}}` | `{:error, _}`
+- **`model/2`** — `provider` atom + `id`, or a spec + options such as `request: true` → `{:ok, %Model{}}` | `{:error, _}`
+- **`model/3`** — `provider` atom + canonical `id` + `match: :exact`, optionally `catalog: :base` and `with_revision: true` → `{:ok, %Model{}}` | `{:ok, %Model{}, revision}` | `{:error, _}`
 - **`models/0`** — list all models → `[%Model{}]`
 - **`models/1`** — list provider's models → `[%Model{}]`
 - **`providers/0`** — list all providers → `[%Provider{}]`
-- **`provider/1`** — get provider by ID → `{:ok, %Provider{}}` | `:error`
+- **`provider/1`** — get provider by atom ID → `{:ok, %Provider{}}` | `{:error, :not_found}`
 - **`select/1`** — pick first match by capabilities → `{:ok, {provider, id}}` | `{:error, :no_match}`
 - **`candidates/1`** — get all matches by capabilities → `[{provider, id}]`
 - **`capabilities/1`** — get capabilities map → `map()` | `nil`
@@ -241,7 +242,11 @@ Commit the model JSON under `priv/llm_db/models/` and rebuild the application.
 The next lookup reads it offline. If a later release bundles the same offer,
 remove the installed file and rebuild.
 
-For a single request, pass a model from `LLMDB.Model.new_inline/1` to ReqLLM.
+For a single request, build the model inline and pass it to ReqLLM:
+
+```elixir
+{:ok, model} = LLMDB.Model.new_inline(%{provider: :openai, id: "my-finetune"})
+```
 For full catalog and history access, use the data files from GitHub Releases.
 See the [consumer integration guide](guides/consumer-integration.md).
 
