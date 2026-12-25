@@ -1,0 +1,36 @@
+# https://scrokroad.com/models/deepseek-v4.1-flash (checked 2026-12-25)
+id = "deepseek-v4.1-flash"
+provider_model_id = "deepseek-v4.1-flash"
+name = "DeepSeek V4.1 Flash"
+family = "deepseek"
+last_updated = "2026-12-25"
+
+[limits]
+context = 1048576
+output = 262144
+
+[cost]
+input = 0.1
+output = 0.6
+cache_read = 0.01
+
+[modalities]
+input = ["text", "image"]
+output = ["text"]
+
+[capabilities]
+chat = true
+embeddings = false
+
+[capabilities.reasoning]
+enabled = true
+
+[capabilities.tools]
+enabled = true
+
+[capabilities.streaming]
+text = true
+tool_calls = true
+
+[extra.wire]
+protocol = "openai_chat"

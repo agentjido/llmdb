@@ -1,0 +1,36 @@
+# https://scrokroad.com/models/glm-5.3-flash-uncensored (checked 2026-12-25)
+id = "glm-5.3-flash-uncensored"
+provider_model_id = "glm-5.3-flash-uncensored"
+name = "GLM-5.3 Flash Uncensored"
+family = "glm"
+last_updated = "2026-12-25"
+
+[limits]
+context = 1048576
+output = 131072
+
+[cost]
+input = 0.25
+output = 1.03
+cache_read = 0.055
+
+[modalities]
+input = ["text", "image"]
+output = ["text"]
+
+[capabilities]
+chat = true
+embeddings = false
+
+[capabilities.reasoning]
+enabled = true
+
+[capabilities.tools]
+enabled = true
+
+[capabilities.streaming]
+text = true
+tool_calls = true
+
+[extra.wire]
+protocol = "openai_chat"

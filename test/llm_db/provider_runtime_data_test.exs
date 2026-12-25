@@ -31,7 +31,8 @@ defmodule LLMDB.ProviderRuntimeDataTest do
     :uberllm,
     :nodecode,
     :hopscotch,
-    :trustedrouter
+    :trustedrouter,
+    :scrokroad
   ]
 
   test "provider TOML owns every executable provider runtime policy" do
