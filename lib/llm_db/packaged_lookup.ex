@@ -3,7 +3,7 @@ defmodule LLMDB.PackagedLookup do
 
   alias LLMDB.{CDB, InstalledModels, Model, ModelResolver, Normalize, Pricing, Spec}
   alias LLMDB.Generated.ProviderRegistry, as: Registry
-  alias LLMDB.ReqLLMCompat.Catalog
+  alias LLMDB.Runtime.Catalog
 
   @typep catalog_revision :: %{snapshot_id: String.t(), generated_at: String.t() | nil}
 

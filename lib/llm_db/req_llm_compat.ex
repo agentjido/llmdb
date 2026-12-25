@@ -2,7 +2,7 @@ defmodule LLMDB.ReqLLMCompat.Loader do
   @moduledoc false
 
   alias LLMDB.{Model, ModelResolver, PackagedLookup, Pricing, Provider}
-  alias LLMDB.ReqLLMCompat.Catalog
+  alias LLMDB.Runtime.Catalog
 
   @doc "Apply custom models and filters to the offline catalog and build a compatibility view."
   @spec load(keyword()) :: {:ok, map()} | {:error, term()}
@@ -132,7 +132,7 @@ defmodule LLMDB.ReqLLMCompat.Loader do
   end
 end
 
-defmodule LLMDB.ReqLLMCompat.Catalog do
+defmodule LLMDB.Runtime.Catalog do
   @moduledoc false
 
   alias LLMDB.ModelResolver
@@ -326,12 +326,12 @@ end
 defmodule LLMDB.Store do
   @moduledoc false
 
-  defdelegate get(), to: LLMDB.ReqLLMCompat.Catalog
-  defdelegate epoch(), to: LLMDB.ReqLLMCompat.Catalog
-  defdelegate put!(snapshot, opts), to: LLMDB.ReqLLMCompat.Catalog
-  defdelegate snapshot(), to: LLMDB.ReqLLMCompat.Catalog, as: :current
-  defdelegate clear!(), to: LLMDB.ReqLLMCompat.Catalog
-  defdelegate last_opts(), to: LLMDB.ReqLLMCompat.Catalog
+  defdelegate get(), to: LLMDB.Runtime.Catalog
+  defdelegate epoch(), to: LLMDB.Runtime.Catalog
+  defdelegate put!(snapshot, opts), to: LLMDB.Runtime.Catalog
+  defdelegate snapshot(), to: LLMDB.Runtime.Catalog, as: :current
+  defdelegate clear!(), to: LLMDB.Runtime.Catalog
+  defdelegate last_opts(), to: LLMDB.Runtime.Catalog
 end
 
 defmodule LLMDB.Enrich do
@@ -350,7 +350,7 @@ if "maintainer" not in Mix.Project.config()[:elixirc_paths] do
   defmodule LLMDB.Catalog do
     @moduledoc false
 
-    alias LLMDB.ReqLLMCompat.Catalog
+    alias LLMDB.Runtime.Catalog
 
     defdelegate build(providers, models, base_models, opts), to: Catalog
     defdelegate ensure_loaded!(), to: Catalog

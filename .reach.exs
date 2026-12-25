@@ -7,7 +7,8 @@
       "LLMDB.PackagedLookup",
       "LLMDB.ModelResolver",
       "LLMDB.Store",
-      "LLMDB.ReqLLMCompat.*"
+      "LLMDB.ReqLLMCompat.*",
+      "LLMDB.Runtime.*"
     ],
     data: [
       "LLMDB.Model",
