@@ -89,7 +89,7 @@ defmodule LLMDB.PackagedLookupTest do
 
     assert {:error, :unknown_provider} = LLMDB.model("unknown_provider:gpt-4")
     assert {:error, :not_found} = LLMDB.model("openai:nonexistent-model-xyz")
-    assert {:error, :not_found} = LLMDB.model(:unknown_provider, "gpt-4")
+    assert {:error, :unknown_provider} = LLMDB.model(:unknown_provider, "gpt-4")
     assert {:error, :invalid_format} = LLMDB.model("gpt-4")
 
     assert {:ok, %Provider{id: :openai}} = LLMDB.provider(:openai)
