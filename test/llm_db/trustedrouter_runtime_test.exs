@@ -18,9 +18,9 @@ defmodule LLMDB.TrustedRouterRuntimeTest do
 
     refute provider.catalog_only
     assert provider.runtime.base_url == "https://api.trustedrouter.com/v1"
-    assert provider.runtime.default_headers == %{"X-Title": "LLM DB"}
+    assert provider.runtime.default_headers == %{}
     assert provider.runtime.auth.type == "bearer"
     assert provider.runtime.auth.env == ["TRUSTEDROUTER_API_KEY"]
-    assert provider.runtime.doc_url == "https://trustedrouter.com/docs?utm_source=llm-db"
+    assert provider.runtime.doc_url == "https://trustedrouter.com/docs"
   end
 end
