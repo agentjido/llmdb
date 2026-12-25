@@ -32,7 +32,7 @@ defmodule LLMDB do
 
   - `select/1` - Select first model matching capability requirements
   - `candidates/1` - Get all models matching capability requirements
-  - `allowed?/1` - Check if a model is in the offline catalog
+  - `allowed?/1` - Check if the current filters allow a model
   - `capabilities/1` - Get capabilities map for a model
 
   ## Utilities
@@ -59,9 +59,9 @@ defmodule LLMDB do
       # Parse spec and get model
       {:ok, model} = LLMDB.model("openai:gpt-4o-mini")
 
-      # Select a model matching requirements
-      {:ok, {:openai, "gpt-4o-mini"}} = LLMDB.select(
-        require: [chat: true, tools: true, json_native: true],
+      # Select the first model that meets the requirements
+      {:ok, {provider, model_id}} = LLMDB.select(
+        require: [chat: true, tools: true],
         prefer: [:openai, :anthropic]
       )
 
@@ -96,6 +96,8 @@ defmodule LLMDB do
   @doc """
   Returns all providers as a list of Provider structs.
 
+  Raises `LLMDB.LoadError` if the packaged catalog cannot be read.
+
   ## Examples
 
       providers = LLMDB.providers()
@@ -103,10 +105,7 @@ defmodule LLMDB do
   """
   @spec providers() :: [Provider.t()]
   def providers do
-    case PackagedLookup.providers() do
-      {:ok, providers} -> providers
-      {:error, reason} -> raise LLMDB.LoadError, reason: reason
-    end
+    unwrap!(PackagedLookup.providers())
   end
 
   @doc """
@@ -114,7 +113,9 @@ defmodule LLMDB do
 
   ## Parameters
 
-  - `provider` - Provider atom (e.g., `:openai`, `:anthropic`)
+  - `provider` - Provider atom (e.g., `:openai`) or provider name string
+    (e.g., `"openai"`, `"google-vertex"`). Strings resolve through the packaged
+    provider registry and never create atoms.
 
   ## Returns
 
@@ -125,15 +126,17 @@ defmodule LLMDB do
 
       {:ok, provider} = LLMDB.provider(:openai)
   """
-  @spec provider(provider()) :: {:ok, Provider.t()} | {:error, term()}
-  def provider(provider) when is_atom(provider) do
+  @spec provider(provider_input()) :: {:ok, Provider.t()} | {:error, term()}
+  def provider(provider) when is_atom(provider) or is_binary(provider) do
     PackagedLookup.resolve_provider(provider)
   end
 
   # Models
 
   @doc """
-  Returns all models across all providers .
+  Returns all models across all providers.
+
+  Raises `LLMDB.LoadError` if the packaged catalog cannot be read.
 
   ## Examples
 
@@ -142,18 +145,20 @@ defmodule LLMDB do
   """
   @spec models() :: [Model.t()]
   def models do
-    case PackagedLookup.with_models(fn providers, models -> Enum.flat_map(providers, models) end) do
-      {:ok, models} -> models
-      {:error, reason} -> raise LLMDB.LoadError, reason: reason
-    end
+    unwrap!(
+      PackagedLookup.with_models(fn providers, models -> Enum.flat_map(providers, models) end)
+    )
   end
 
   @doc """
-  Returns all models for a specific provider .
+  Returns all models for a specific provider.
+
+  Raises `LLMDB.LoadError` if the packaged catalog cannot be read.
 
   ## Parameters
 
-  - `provider` - Provider atom (e.g., `:openai`, `:anthropic`)
+  - `provider` - Provider atom (e.g., `:openai`) or provider name string
+    (e.g., `"openai"`). Strings never create atoms.
 
   ## Returns
 
@@ -164,12 +169,16 @@ defmodule LLMDB do
       models = LLMDB.models(:openai)
       #=> [%LLMDB.Model{id: "gpt-4o", ...}, ...]
   """
-  @spec models(provider()) :: [Model.t()]
-  def models(provider) when is_atom(provider) do
-    case PackagedLookup.with_models(fn _providers, models -> models.(provider) end) do
-      {:ok, models} -> models
-      {:error, reason} -> raise LLMDB.LoadError, reason: reason
+  @spec models(provider_input()) :: [Model.t()]
+  def models(provider) when is_binary(provider) do
+    case LLMDB.Normalize.normalize_provider_id(provider) do
+      {:ok, provider} -> models(provider)
+      {:error, _} -> []
     end
+  end
+
+  def models(provider) when is_atom(provider) do
+    unwrap!(PackagedLookup.with_models(fn _providers, models -> models.(provider) end))
   end
 
   @doc """
@@ -260,12 +269,30 @@ defmodule LLMDB do
   def loaded_catalog_revision, do: unwrap!(PackagedLookup.revision())
 
   @doc """
-  Looks up the exact canonical ID. Pass `:with_revision` to include its source revision.
-  Pass `catalog: :base` to search the bundled CDB only.
+  Looks up a model by provider atom and ID with options.
+
+  With `match: :exact`, looks up the exact canonical ID. Pass `:with_revision`
+  to include its source revision and `catalog: :base` to search the bundled
+  CDB only.
+
+  Without `:match`, accepts the `model/2` lookup option `request: true` and
+  behaves like `model({provider, id}, opts)`, resolving aliases and returning
+  the request row.
+
+      {:ok, row, revision} = LLMDB.model(:openai, "gpt-4o-mini", match: :exact, with_revision: true)
+      {:ok, request_row} = LLMDB.model(:openai, "gpt-4o-mini", request: true)
   """
   @spec model(provider(), model_id(), keyword()) ::
           {:ok, Model.t()} | {:ok, Model.t(), catalog_revision()} | {:error, term()}
   def model(provider, id, opts) when is_atom(provider) and is_binary(id) do
+    if opts != [] and Keyword.keys(opts) -- [:request] == [] do
+      read_model({provider, id}, Keyword.validate!(opts, request: false))
+    else
+      exact_model(provider, id, opts)
+    end
+  end
+
+  defp exact_model(provider, id, opts) do
     opts = Keyword.validate!(opts, [:match, catalog: :loaded, with_revision: false])
 
     unless opts[:match] == :exact and opts[:catalog] in [:loaded, :base] do
@@ -304,7 +331,7 @@ defmodule LLMDB do
   - `:sort_by` - `:total_parameters`, `:active_parameters`, `:minimum_ram_gb`, or
     `:minimum_vram_gb` from optional `extra.llmfit` metadata
   - `:sort_order` - `:asc` (default) or `:desc`; models without a numeric value are last
-  - `:architecture` - One of `:dense`, `:moe`, or `:unknown` (default: `:all`).
+  - `:architecture` - `:all` (default), `:dense`, `:moe`, or `:unknown`.
     Models without usable llmfit architecture metadata are `:unknown`.
 
   ## Returns
@@ -321,8 +348,7 @@ defmodule LLMDB do
   """
   @spec select() :: {:ok, {provider(), model_id()}} | {:error, :no_match}
   @spec select(keyword()) :: {:ok, {provider(), model_id()}} | {:error, :no_match}
-  def select, do: Query.select([])
-  defdelegate select(opts), to: Query
+  defdelegate select(opts \\ []), to: Query
 
   @doc """
   Returns all models matching capability and sort requirements.
@@ -338,7 +364,7 @@ defmodule LLMDB do
   - `:sort_by` - `:total_parameters`, `:active_parameters`, `:minimum_ram_gb`, or
     `:minimum_vram_gb` from optional `extra.llmfit` metadata
   - `:sort_order` - `:asc` (default) or `:desc`; models without a numeric value are last
-  - `:architecture` - One of `:dense`, `:moe`, or `:unknown` (default: `:all`).
+  - `:architecture` - `:all` (default), `:dense`, `:moe`, or `:unknown`.
     Models without usable llmfit architecture metadata are `:unknown`.
 
   ## Returns
@@ -354,8 +380,7 @@ defmodule LLMDB do
   """
   @spec candidates() :: [{provider(), model_id()}]
   @spec candidates(keyword()) :: [{provider(), model_id()}]
-  def candidates, do: Query.candidates([])
-  defdelegate candidates(opts), to: Query
+  defdelegate candidates(opts \\ []), to: Query
 
   @doc """
   Gets capabilities for a model spec.
@@ -379,7 +404,8 @@ defmodule LLMDB do
   @doc """
   Returns true if the model is allowed by current filters.
 
-  Checks if the model is present in the filtered snapshot in the catalog.
+  Resolves the spec like `model/1`, including aliases, and checks that the
+  resolved row is visible in the filtered catalog.
 
   ## Parameters
 
@@ -387,7 +413,10 @@ defmodule LLMDB do
 
   ## Returns
 
-  `true` if model is in offline catalog, `false` otherwise
+  `true` if the current filters allow the resolved model, `false` otherwise.
+  A spec that is not a model, a 2-tuple or a string returns `false`. So does
+  any lookup error, including an unreadable catalog; call `model/1` to see
+  the reason.
 
   ## Examples
 
@@ -400,12 +429,12 @@ defmodule LLMDB do
   @spec allowed?(model_spec()) :: boolean()
   def allowed?(%Model{provider: p, id: id}), do: allowed?({p, id})
 
-  def allowed?(spec) when is_binary(spec) or is_tuple(spec) do
-    case model(spec) do
-      {:ok, _} -> true
-      _ -> false
-    end
-  end
+  def allowed?({provider, id} = spec)
+      when (is_atom(provider) or is_binary(provider)) and is_binary(id),
+      do: match?({:ok, _}, model(spec))
+
+  def allowed?(spec) when is_binary(spec), do: match?({:ok, _}, model(spec))
+  def allowed?(_spec), do: false
 
   # Utilities
 
@@ -471,6 +500,7 @@ defmodule LLMDB do
   - `:provider_colon_model` - "provider:model" (default)
   - `:model_at_provider` - "model@provider" (filename-safe)
   - `:filename_safe` - alias for `:model_at_provider`
+  - `:colon` and `:at` - the `parse/2` names for the same two formats
 
   ## Examples
 

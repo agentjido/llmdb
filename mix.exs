@@ -18,7 +18,7 @@ defmodule LLMDB.MixProject do
       package: package(),
       elixirc_paths: elixirc_paths(Mix.env()),
       test_ignore_filters: [
-        "test/plumbline/standard.exs",
+        ~r{^test/plumbline/mutations/},
         "test/plumbline/evals/model_selector/reference.ex"
       ],
       test_coverage: [summary: [threshold: 50]],
@@ -124,10 +124,7 @@ defmodule LLMDB.MixProject do
       {:ex_doc, "~> 0.40", only: :dev, runtime: false},
       {:git_ops, "~> 2.12", only: :dev, runtime: false},
       {:git_hooks, "~> 0.9", only: :dev, runtime: false},
-      # Use the scenario runner until it is available in a Hex release.
-      {:plumbline,
-       github: "agentjido/plumbline",
-       ref: "5ef1b46e3881bac8a7b28c1e62602f2ec1e6f1f2",
+      {:plumbline, "1.0.0-rc.1",
        only: if(Version.match?(System.version(), "~> 1.20"), do: [:dev, :test], else: []),
        runtime: false},
       {:dialyxir, "~> 1.4", only: [:dev, :test], runtime: false},

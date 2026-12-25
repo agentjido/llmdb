@@ -4,6 +4,49 @@
       "capabilities": {
         "reasoning": true
       },
+      "context_length": 1048576,
+      "created": 1798092353,
+      "display_name": "Tencent: Hy4.1 flash",
+      "id": "tencent/hy4.1-flash",
+      "input_modalities": [
+        "image",
+        "text"
+      ],
+      "max_tokens": 64000,
+      "object": "model",
+      "output_modalities": [
+        "text"
+      ],
+      "owned_by": "tencent",
+      "pricings": {
+        "completion": [
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 0.2986
+          }
+        ],
+        "input_cache_read": [
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 0.003
+          }
+        ],
+        "prompt": [
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 0.0746
+          }
+        ]
+      },
+      "publish_time": "2026-12-24"
+    },
+    {
+      "capabilities": {
+        "reasoning": true
+      },
       "context_length": 1000000,
       "created": 1797895557,
       "display_name": "Anthropic: Claude Opus 5.6",
@@ -427,24 +470,24 @@
           {
             "currency": "USD",
             "unit": "perSecond",
-            "value": 0.049
+            "value": 0.066
           },
           {
             "currency": "USD",
             "unit": "perSecond",
-            "value": 0.197
+            "value": 0.246
           }
         ],
         "video": [
           {
             "currency": "USD",
             "unit": "perSecond",
-            "value": 0.049
+            "value": 0.066
           },
           {
             "currency": "USD",
             "unit": "perSecond",
-            "value": 0.197
+            "value": 0.246
           }
         ]
       },

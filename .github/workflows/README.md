@@ -15,7 +15,7 @@ Runs on every push and pull request to ensure code quality.
 **Jobs:**
 - Workflow security job: validate workflow syntax and scan for high-severity findings
 - NPM package spike job: build and check `@agentjido/llmdb` on the supported Node.js versions
-- Plumbline job (Elixir 1.20, OTP 29): check the locked standard, public API and behavior against the pull request base when it has a lock.
+- Plumbline job (Elixir 1.20, OTP 29): require an approval for changed API contracts, then run `mix plumbline` offline. LLM reviews never run in CI.
 - Lint job: format check, compile with warnings as errors, Credo, Dialyzer, unused dependency check, Hex audit
 - Test job: compile and run the test suite across the supported Elixir/OTP matrix
 - Build check job: verify the packaged snapshot is up to date and check history drift
@@ -27,11 +27,13 @@ Runs on every push and pull request to ensure code quality.
 - Elixir versions: 1.18, 1.19
 - OTP versions: 27, 28
 
-For a reviewed API change, merge a separate PR that adds
+`test/plumbline/api.lock` records the digest that
+`.github/workflows/scripts/api_contract_digest.sh` prints for the contracts in
+`test/plumbline/api/`. For a reviewed API change, merge a separate PR that adds
 `test/plumbline/approvals/<PR number>.api` to the base branch. Put the old
-and new API hashes on one line, separated by a space. CI reads the approval
-from the base commit and requires every other byte of the lock to match.
-Update the API PR from the base branch and remove its approval file in that PR.
+and new digests on one line, separated by a space. CI reads the approval
+from the base commit. Update the API PR from the base branch and remove its
+approval file in that PR.
 
 ### 2. Integrate Catalog Snapshot (`integrate-snapshot.yml`)
 

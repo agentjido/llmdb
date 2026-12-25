@@ -18,7 +18,7 @@ defmodule LLMDBTest do
     Application.delete_env(:llm_db, :filter)
   end
 
-  # Helper to load test data directly via Engine (bypassing packaged snapshot)
+  # Load test data through the production filters and catalog writer
   defp load_with_test_data(config) when is_map(config) do
     # Extract test data
     providers = get_in(config, [:overrides, :providers]) || []
@@ -46,20 +46,10 @@ defmodule LLMDBTest do
     # Apply filters
     filtered_models = LLMDB.Engine.apply_filters(models, filters)
 
-    # Build snapshot with inline indexes
+    # LLMDB.Test.Index builds the CDB with the production catalog writer.
     snapshot = %{
-      providers_by_id: Map.new(providers, &{&1.id, &1}),
-      models_by_key: Map.new(filtered_models, &{{&1.provider, &1.id}, &1}),
-      aliases_by_key: build_aliases_index(filtered_models),
       providers: providers,
-      models: Enum.group_by(filtered_models, & &1.provider),
-      base_models: models,
-      filters: filters,
-      prefer: app_config.prefer,
-      meta: %{
-        epoch: nil,
-        generated_at: DateTime.utc_now() |> DateTime.to_iso8601()
-      }
+      models_by_key: Map.new(filtered_models, &{{&1.provider, &1.id}, &1})
     }
 
     # Store snapshot
@@ -77,213 +67,164 @@ defmodule LLMDBTest do
     }
   end
 
+  # Two providers in unsorted order, an alias, and models that differ by capability.
+  defp lookup_test_data do
+    %{
+      providers: [
+        %{id: :zeta_provider, name: "Zeta Provider"},
+        %{id: :test_provider, name: "Test Provider"}
+      ],
+      models: [
+        %{
+          id: "test-model",
+          provider: :test_provider,
+          aliases: ["tm-alias"],
+          capabilities: %{chat: true, tools: %{enabled: true}}
+        },
+        %{id: "chat-model", provider: :test_provider, capabilities: %{chat: true}},
+        %{
+          id: "embed-model",
+          provider: :test_provider,
+          capabilities: %{chat: false, embeddings: true}
+        },
+        %{id: "zeta-model", provider: :zeta_provider, capabilities: %{chat: true}}
+      ]
+    }
+  end
+
   describe "provider listing and lookup" do
     setup do
-      {:ok, _} = load_with_test_data(%{overrides: minimal_test_data()})
+      {:ok, _} = load_with_test_data(%{overrides: lookup_test_data()})
       :ok
     end
 
-    test "provider/0 returns sorted provider structs" do
+    test "providers/0 returns every provider struct" do
       providers = LLMDB.providers()
 
-      assert is_list(providers)
-      refute Enum.empty?(providers)
       assert Enum.all?(providers, &is_struct(&1, LLMDB.Provider))
-      provider_ids = Enum.map(providers, & &1.id)
-      assert provider_ids == Enum.sort(provider_ids)
+      assert Enum.sort(Enum.map(providers, & &1.id)) == [:test_provider, :zeta_provider]
     end
 
     test "provider/1 returns provider metadata" do
-      providers = LLMDB.providers()
-      provider_id = hd(providers).id
-
-      {:ok, provider_data} = LLMDB.provider(provider_id)
-
-      assert is_struct(provider_data, LLMDB.Provider)
-      assert provider_data.id == provider_id
+      assert {:ok, %LLMDB.Provider{id: :zeta_provider, name: "Zeta Provider"}} =
+               LLMDB.provider(:zeta_provider)
     end
 
-    test "provider/1 returns :error for unknown provider" do
+    test "provider/1 returns {:error, :not_found} for unknown provider" do
       assert {:error, :not_found} = LLMDB.provider(:nonexistent)
+    end
+
+    test "provider/1 accepts a provider name string without creating an atom" do
+      assert {:ok, %LLMDB.Provider{id: :zeta_provider}} = LLMDB.provider("zeta_provider")
+      assert {:error, :not_found} = LLMDB.provider("no_such_provider_486")
+      assert_raise ArgumentError, fn -> String.to_existing_atom("no_such_provider_486") end
     end
   end
 
-  describe "model listing with filters" do
+  describe "model listing and capability filters" do
     setup do
-      {:ok, _} = load_with_test_data(%{overrides: minimal_test_data()})
+      {:ok, _} = load_with_test_data(%{overrides: lookup_test_data()})
       :ok
     end
 
-    test "models/1 returns all models for provider" do
-      providers = LLMDB.providers()
+    test "models/1 returns only the provider's model structs" do
+      models = LLMDB.models(:test_provider)
 
-      if providers != [] do
-        provider_id = hd(providers).id
-        models = LLMDB.models(provider_id)
+      assert Enum.all?(models, &is_struct(&1, LLMDB.Model))
 
-        assert is_list(models)
-        assert Enum.all?(models, &is_struct(&1, LLMDB.Model))
-        assert Enum.all?(models, fn m -> m.provider == provider_id end)
-      end
+      assert Enum.sort(Enum.map(models, &{&1.provider, &1.id})) == [
+               {:test_provider, "chat-model"},
+               {:test_provider, "embed-model"},
+               {:test_provider, "test-model"}
+             ]
     end
 
-    test "models/1 with manual filtering by required capabilities" do
-      providers = LLMDB.providers()
-
-      if providers != [] do
-        provider_id = hd(providers).id
-
-        models =
-          LLMDB.models(provider_id)
-          |> Enum.filter(fn model ->
-            caps = model.capabilities
-            caps.chat == true
-          end)
-
-        assert is_list(models)
-
-        Enum.each(models, fn model ->
-          assert model.capabilities.chat == true
-        end)
-      end
+    test "models/1 accepts a provider name string without creating an atom" do
+      assert Enum.map(LLMDB.models("zeta_provider"), & &1.id) == ["zeta-model"]
+      assert LLMDB.models("no_such_provider_486b") == []
+      assert_raise ArgumentError, fn -> String.to_existing_atom("no_such_provider_486b") end
     end
 
-    test "models/1 with manual filtering by forbidden capabilities" do
-      providers = LLMDB.providers()
-
-      if providers != [] do
-        provider_id = hd(providers).id
-
-        models =
-          LLMDB.models(provider_id)
-          |> Enum.filter(fn model ->
-            caps = model.capabilities
-            not (Map.get(caps, :embeddings) == true)
-          end)
-
-        assert is_list(models)
-
-        Enum.each(models, fn model ->
-          caps = model.capabilities
-          refute Map.get(caps, :embeddings) == true
-        end)
-      end
+    test "candidates/1 keeps models with required capabilities" do
+      assert Enum.sort(LLMDB.candidates(scope: :test_provider, require: [chat: true])) == [
+               {:test_provider, "chat-model"},
+               {:test_provider, "test-model"}
+             ]
     end
 
-    test "models/1 with manual filtering combining require and forbid" do
-      providers = LLMDB.providers()
+    test "candidates/1 drops models with forbidden capabilities" do
+      assert Enum.sort(LLMDB.candidates(scope: :test_provider, forbid: [embeddings: true])) == [
+               {:test_provider, "chat-model"},
+               {:test_provider, "test-model"}
+             ]
+    end
 
-      if providers != [] do
-        provider_id = hd(providers).id
-
-        models =
-          LLMDB.models(provider_id)
-          |> Enum.filter(fn model ->
-            caps = model.capabilities
-            caps.chat == true and not (Map.get(caps, :embeddings) == true)
-          end)
-
-        assert is_list(models)
-
-        Enum.each(models, fn model ->
-          caps = model.capabilities
-          assert caps.chat == true
-          refute Map.get(caps, :embeddings) == true
-        end)
-      end
+    test "candidates/1 combines required nested capabilities with forbidden ones" do
+      assert LLMDB.candidates(
+               scope: :test_provider,
+               require: [chat: true, tools: true],
+               forbid: [embeddings: true]
+             ) == [{:test_provider, "test-model"}]
     end
   end
 
   describe "model lookup" do
     setup do
-      {:ok, _} = load_with_test_data(%{overrides: minimal_test_data()})
+      {:ok, _} = load_with_test_data(%{overrides: lookup_test_data()})
       :ok
     end
 
     test "model/2 returns model by provider and id" do
-      providers = LLMDB.providers()
-
-      if providers != [] do
-        provider_id = hd(providers).id
-        models = LLMDB.models(provider_id)
-
-        if models != [] do
-          model_data = hd(models)
-          {:ok, fetched} = LLMDB.model(provider_id, model_data.id)
-
-          assert is_struct(fetched, LLMDB.Model)
-          assert fetched.id == model_data.id
-          assert fetched.provider == provider_id
-        end
-      end
+      assert {:ok, %LLMDB.Model{provider: :test_provider, id: "chat-model"}} =
+               LLMDB.model(:test_provider, "chat-model")
     end
 
     test "model/2 resolves aliases" do
-      providers = LLMDB.providers()
-
-      if providers != [] do
-        provider_id = hd(providers).id
-        models = LLMDB.models(provider_id)
-
-        model_with_alias = Enum.find(models, fn m -> m.aliases != [] end)
-
-        if model_with_alias do
-          alias_name = hd(model_with_alias.aliases)
-          {:ok, fetched} = LLMDB.model(provider_id, alias_name)
-
-          assert fetched.id == model_with_alias.id
-        end
-      end
+      assert {:ok, %LLMDB.Model{provider: :test_provider, id: "test-model"}} =
+               LLMDB.model(:test_provider, "tm-alias")
     end
 
-    test "model/2 returns :error for unknown model" do
+    test "model/2 returns :not_found for a missing model of a known provider" do
+      assert {:error, :not_found} = LLMDB.model(:test_provider, "missing")
+
+      assert {:error, {:not_found, :test_provider, "missing"}} =
+               LLMDB.model("test_provider:missing", request: true)
+    end
+
+    test "model/3 accepts request: true like model/2" do
+      assert {:ok, %LLMDB.Model{id: "test-model"} = row} =
+               LLMDB.model(:test_provider, "tm-alias", request: true)
+
+      assert {:ok, ^row} = LLMDB.model({:test_provider, "tm-alias"}, request: true)
+
+      assert {:error, {:not_found, :test_provider, "missing"}} =
+               LLMDB.model(:test_provider, "missing", request: true)
+
+      assert {:ok, %LLMDB.Model{id: "test-model"}} =
+               LLMDB.model(:test_provider, "test-model", match: :exact)
+
+      assert_raise ArgumentError, fn -> LLMDB.model(:test_provider, "test-model", []) end
+    end
+
+    test "model/2 returns :not_found for an unknown provider" do
       assert {:error, :not_found} = LLMDB.model(:openai, "nonexistent-model")
     end
   end
 
   describe "capabilities/1" do
     setup do
-      {:ok, _} = load_with_test_data(%{overrides: minimal_test_data()})
+      {:ok, _} = load_with_test_data(%{overrides: lookup_test_data()})
       :ok
     end
 
-    test "capabilities/1 with tuple spec returns capabilities or nil" do
-      providers = LLMDB.providers()
-
-      if providers != [] do
-        provider_id = hd(providers).id
-        models = LLMDB.models(provider_id)
-
-        if models != [] do
-          model_data = hd(models)
-          caps = LLMDB.capabilities({provider_id, model_data.id})
-
-          # Capabilities may be nil if not in snapshot
-          if caps do
-            assert is_map(caps)
-          end
-        end
-      end
+    test "capabilities/1 with tuple spec returns the model's capabilities" do
+      assert %{chat: false, embeddings: true} =
+               LLMDB.capabilities({:test_provider, "embed-model"})
     end
 
-    test "capabilities/1 with string spec returns capabilities or nil" do
-      providers = LLMDB.providers()
-
-      if providers != [] do
-        provider_id = hd(providers).id
-        models = LLMDB.models(provider_id)
-
-        if models != [] do
-          model_data = hd(models)
-          spec = "#{provider_id}:#{model_data.id}"
-          caps = LLMDB.capabilities(spec)
-
-          # Capabilities may be nil if not in snapshot
-          if caps do
-            assert is_map(caps)
-          end
-        end
-      end
+    test "capabilities/1 with string spec returns the model's capabilities" do
+      assert %{chat: true, tools: %{enabled: true}} =
+               LLMDB.capabilities("test_provider:test-model")
     end
 
     test "capabilities/1 returns nil for unknown model" do
@@ -292,16 +233,23 @@ defmodule LLMDBTest do
   end
 
   describe "allowed?/1" do
+    test "allowed?/1 returns false for a malformed spec instead of raising" do
+      {:ok, _} = load_with_test_data(%{overrides: minimal_test_data()})
+
+      assert LLMDB.allowed?({:test_provider, "test-model"})
+      refute LLMDB.allowed?({:test_provider, :test_model})
+      refute LLMDB.allowed?({:test_provider, "test-model", "extra"})
+      refute LLMDB.allowed?(:test_provider)
+    end
+
     test "allowed?/1 returns true for allowed model with :all filter" do
       config = %{
         overrides: %{
           providers: [%{id: :test_provider}],
           models: [
             %{id: "test-model", provider: :test_provider, capabilities: %{chat: true}}
-          ],
-          exclude: %{}
+          ]
         },
-        overrides_module: nil,
         allow: :all,
         deny: %{},
         prefer: []
@@ -319,10 +267,8 @@ defmodule LLMDBTest do
           models: [
             %{id: "test-model", provider: :test_provider, capabilities: %{chat: true}},
             %{id: "other-model", provider: :test_provider, capabilities: %{chat: true}}
-          ],
-          exclude: %{}
+          ]
         },
-        overrides_module: nil,
         allow: :all,
         deny: %{test_provider: ["test-model"]},
         prefer: []
@@ -340,10 +286,8 @@ defmodule LLMDBTest do
           providers: [%{id: :test_provider}],
           models: [
             %{id: "test-model", provider: :test_provider, capabilities: %{chat: true}}
-          ],
-          exclude: %{}
+          ]
         },
-        overrides_module: nil,
         allow: :all,
         deny: %{},
         prefer: []
@@ -371,10 +315,8 @@ defmodule LLMDBTest do
               provider: :provider_b,
               capabilities: %{chat: true, tools: %{enabled: true}}
             }
-          ],
-          exclude: %{}
+          ]
         },
-        overrides_module: nil,
         allow: %{provider_a: ["*"], provider_b: ["*"]},
         deny: %{openai: ["*"], anthropic: ["*"]},
         prefer: []
@@ -403,10 +345,8 @@ defmodule LLMDBTest do
               provider: :provider_b,
               capabilities: %{chat: true, tools: %{enabled: true}}
             }
-          ],
-          exclude: %{}
+          ]
         },
-        overrides_module: nil,
         allow: :all,
         deny: %{},
         prefer: [:provider_b, :provider_a]
@@ -436,10 +376,8 @@ defmodule LLMDBTest do
               provider: :provider_b,
               capabilities: %{chat: true}
             }
-          ],
-          exclude: %{}
+          ]
         },
-        overrides_module: nil,
         allow: :all,
         deny: %{},
         prefer: []
@@ -468,10 +406,8 @@ defmodule LLMDBTest do
               provider: :provider_a,
               capabilities: %{chat: true, embeddings: false}
             }
-          ],
-          exclude: %{}
+          ]
         },
-        overrides_module: nil,
         allow: %{provider_a: ["*"]},
         deny: %{openai: ["*"], anthropic: ["*"]},
         prefer: []
@@ -496,10 +432,8 @@ defmodule LLMDBTest do
               provider: :provider_a,
               capabilities: %{chat: true, tools: %{enabled: false}}
             }
-          ],
-          exclude: %{}
+          ]
         },
-        overrides_module: nil,
         allow: %{provider_a: ["*"]},
         deny: %{openai: ["*"], anthropic: ["*"]},
         prefer: []
@@ -508,6 +442,16 @@ defmodule LLMDBTest do
       {:ok, _} = load_with_test_data(config)
 
       assert {:error, :no_match} = LLMDB.select(require: [tools: true])
+    end
+  end
+
+  describe "spec formatting" do
+    test "build/2 and format/2 accept the parse/2 format names" do
+      assert LLMDB.build({:openai, "gpt-4o"}, format: :colon) == "openai:gpt-4o"
+      assert LLMDB.build("openai:gpt-4o", format: :at) == "gpt-4o@openai"
+      assert LLMDB.format({:openai, "gpt-4o"}, :at) == "gpt-4o@openai"
+      assert LLMDB.build({:openai, "gpt-4o"}, format: :provider_colon_model) == "openai:gpt-4o"
+      assert_raise ArgumentError, fn -> LLMDB.build({:openai, "gpt-4o"}, format: :dash) end
     end
   end
 
@@ -640,24 +584,6 @@ defmodule LLMDBTest do
       end
     end
 
-    test "model/2 resolves alias to canonical model" do
-      providers = LLMDB.providers()
-
-      if providers != [] do
-        provider_id = hd(providers).id
-        models = LLMDB.models(provider_id)
-
-        model_with_alias = Enum.find(models, fn m -> m.aliases != [] end)
-
-        if model_with_alias do
-          alias_name = hd(model_with_alias.aliases)
-
-          assert {:ok, resolved_model} = LLMDB.model(provider_id, alias_name)
-          assert resolved_model.id == model_with_alias.id
-        end
-      end
-    end
-
     test "model/2 returns error for unknown model" do
       assert {:error, :not_found} = LLMDB.model(:openai, "nonexistent")
     end
@@ -689,10 +615,8 @@ defmodule LLMDBTest do
           models: [
             %{id: "chat-model", provider: :test_provider, capabilities: %{chat: true}},
             %{id: "no-chat-model", provider: :test_provider, capabilities: %{chat: false}}
-          ],
-          exclude: %{}
+          ]
         },
-        overrides_module: nil,
         allow: :all,
         deny: %{},
         prefer: []
@@ -723,10 +647,8 @@ defmodule LLMDBTest do
               provider: :test_provider,
               capabilities: %{tools: %{enabled: false}}
             }
-          ],
-          exclude: %{}
+          ]
         },
-        overrides_module: nil,
         allow: :all,
         deny: %{},
         prefer: []
@@ -767,10 +689,8 @@ defmodule LLMDBTest do
               provider: :test_provider,
               capabilities: %{json: %{native: false}}
             }
-          ],
-          exclude: %{}
+          ]
         },
-        overrides_module: nil,
         allow: :all,
         deny: %{},
         prefer: []
@@ -811,10 +731,8 @@ defmodule LLMDBTest do
               provider: :test_provider,
               capabilities: %{streaming: %{text: false, tool_calls: false}}
             }
-          ],
-          exclude: %{}
+          ]
         },
-        overrides_module: nil,
         allow: :all,
         deny: %{},
         prefer: []
@@ -839,10 +757,8 @@ defmodule LLMDBTest do
           models: [
             %{id: "allowed-model", provider: :test_provider, capabilities: %{chat: true}},
             %{id: "denied-model", provider: :test_provider, capabilities: %{chat: true}}
-          ],
-          exclude: %{}
+          ]
         },
-        overrides_module: nil,
         allow: %{test_provider: ["*"]},
         deny: %{test_provider: ["denied-model"], openai: ["*"], anthropic: ["*"]},
         prefer: []
@@ -866,10 +782,8 @@ defmodule LLMDBTest do
           providers: [%{id: :test_provider}],
           models: [
             %{id: "minimal-model", provider: :test_provider}
-          ],
-          exclude: %{}
+          ]
         },
-        overrides_module: nil,
         allow: :all,
         deny: %{},
         prefer: []
@@ -891,25 +805,7 @@ defmodule LLMDBTest do
     end
   end
 
-  defp build_aliases_index(models) do
-    models
-    |> Enum.flat_map(fn model ->
-      provider = model.provider
-      canonical_id = model.id
-      aliases = Map.get(model, :aliases, [])
-
-      Enum.map(aliases, fn alias_name ->
-        {{provider, alias_name}, canonical_id}
-      end)
-    end)
-    |> Map.new()
-  end
-
   describe "packaged catalog regressions" do
-    setup do
-      :ok
-    end
-
     test "model/1 resolves ElevenLabs TTS models by string spec" do
       assert {:ok, model} = LLMDB.model("elevenlabs:eleven_multilingual_v2")
 
