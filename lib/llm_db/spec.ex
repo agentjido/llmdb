@@ -36,6 +36,8 @@ defmodule LLMDB.Spec do
   alias LLMDB.Normalize
   alias LLMDB.PackagedLookup
 
+  require Logger
+
   @doc """
   Parses and validates a provider identifier.
 
@@ -430,6 +432,7 @@ defmodule LLMDB.Spec do
   ## Returns
 
   - `{:ok, {provider, canonical_id, Model.t()}}` - Resolved model
+  - `{:error, :unknown_provider}` - Provider not in the catalog
   - `{:error, :not_found}` - Model doesn't exist
   - `{:error, :ambiguous}` - Bare model ID exists under multiple providers without scope
   - `{:error, :invalid_format}` - Malformed input
@@ -462,10 +465,7 @@ defmodule LLMDB.Spec do
         qualified(spec)
 
       {false, _, provider} when is_atom(provider) and not is_nil(provider) ->
-        case qualified({provider, spec}) do
-          {:error, :not_found} -> scoped_fallback(spec)
-          result -> result
-        end
+        scoped(provider, spec)
 
       {false, _, _} ->
         qualified_or_bare(spec)
@@ -474,8 +474,15 @@ defmodule LLMDB.Spec do
 
   def resolve({provider, model_id}, _opts)
       when is_binary(model_id) and
-             (is_atom(provider) or is_binary(provider)),
-      do: qualified({provider, model_id})
+             (is_atom(provider) or is_binary(provider)) do
+    case qualified({provider, model_id}) do
+      {:error, :unknown_provider} = error when is_atom(provider) ->
+        warn_unknown_provider(provider, error)
+
+      result ->
+        result
+    end
+  end
 
   def resolve(_, _), do: {:error, :invalid_format}
 
@@ -484,8 +491,32 @@ defmodule LLMDB.Spec do
       {:error, {:not_found, _, _}} ->
         {:error, :not_found}
 
-      {:error, :unknown_provider} when is_tuple(spec) and is_atom(elem(spec, 0)) ->
-        {:error, :not_found}
+      result ->
+        result
+    end
+  end
+
+  # Earlier releases returned {:error, :not_found} for an unknown atom provider.
+  # Warn callers that may still match the old value.
+  defp warn_unknown_provider(provider, error) do
+    Logger.warning(
+      "LLMDB.Spec.resolve/2 returns {:error, :unknown_provider} for unknown provider " <>
+        "#{inspect(provider)}. Earlier releases returned {:error, :not_found} " <>
+        "for this call; match on :unknown_provider instead."
+    )
+
+    error
+  end
+
+  defp scoped(provider, spec) do
+    case qualified({provider, spec}) do
+      {:error, :not_found} ->
+        scoped_fallback(spec)
+
+      {:error, :unknown_provider} = error ->
+        if String.contains?(spec, "@"),
+          do: qualified(spec),
+          else: warn_unknown_provider(provider, error)
 
       result ->
         result

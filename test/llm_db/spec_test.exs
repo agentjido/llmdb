@@ -1,6 +1,8 @@
 defmodule LLMDB.SpecTest do
   use ExUnit.Case, async: false
 
+  import ExUnit.CaptureLog
+
   alias LLMDB.Spec
   alias LLMDB.Test.Index, as: Store
 
@@ -467,6 +469,26 @@ defmodule LLMDB.SpecTest do
 
     test "returns error for unknown provider" do
       assert {:error, :unknown_provider} = Spec.resolve("unknown:model")
+    end
+
+    test "returns :unknown_provider for an unknown provider in every form" do
+      log =
+        capture_log(fn ->
+          assert {:error, :unknown_provider} = Spec.resolve({:unknown, "model"})
+          assert {:error, :unknown_provider} = Spec.resolve("model", scope: :unknown)
+        end)
+
+      assert log =~ "Earlier releases returned {:error, :not_found}"
+
+      assert capture_log(fn ->
+               assert {:error, :unknown_provider} = Spec.resolve({"unknown", "model"})
+               assert {:error, :unknown_provider} = Spec.resolve("model@unknown")
+               assert {:error, :not_found} = Spec.resolve({:openai, "nonexistent"})
+               assert {:error, :not_found} = Spec.resolve("nonexistent", scope: :openai)
+
+               assert {:ok, {:openai, "gpt-4", _}} =
+                        Spec.resolve("gpt-4@openai", scope: :unknown)
+             end) == ""
     end
   end
 
