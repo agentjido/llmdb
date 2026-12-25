@@ -1,0 +1,24 @@
+# Scrokroad is not in models.dev. This adds the provider with its OpenAI chat
+# runtime contract and five models. Checked 2026-12-25 against the live
+# GET https://api.scrokroad.com/v1/models catalog (needs a key) and the model
+# pages at https://scrokroad.com/models/<id>.
+id = "scrokroad"
+name = "Scrokroad"
+base_url = "https://api.scrokroad.com/v1"
+doc = "https://scrokroad.com/docs/quickstart"
+env = ["SCROKROAD_API_KEY"]
+
+[runtime]
+base_url = "https://api.scrokroad.com/v1"
+doc_url = "https://scrokroad.com/docs/quickstart"
+
+[runtime.auth]
+type = "bearer"
+env = ["SCROKROAD_API_KEY"]
+
+[runtime.execution]
+text = "openai_chat_compatible"
+object = "openai_chat_compatible"
+
+[extra]
+models_url = "https://api.scrokroad.com/v1/models"

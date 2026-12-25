@@ -1,0 +1,36 @@
+# https://scrokroad.com/models/minimax-m3.1-flash (checked 2026-12-25)
+id = "minimax-m3.1-flash"
+provider_model_id = "minimax-m3.1-flash"
+name = "MiniMax M3.1 Flash"
+family = "minimax"
+last_updated = "2026-12-25"
+
+[limits]
+context = 1048576
+output = 512000
+
+[cost]
+input = 0.045
+output = 0.19
+cache_read = 0.0045
+
+[modalities]
+input = ["text", "image"]
+output = ["text"]
+
+[capabilities]
+chat = true
+embeddings = false
+
+[capabilities.reasoning]
+enabled = true
+
+[capabilities.tools]
+enabled = true
+
+[capabilities.streaming]
+text = true
+tool_calls = true
+
+[extra.wire]
+protocol = "openai_chat"
