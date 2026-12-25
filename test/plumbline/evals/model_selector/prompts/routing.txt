@@ -1,0 +1,7 @@
+A chat router needs to record which catalog row served a request. Implement an Elixir module ModelSelector using the public API of llm_db. Use only the supplied documentation. Do not inspect files, use tools, make network calls, change the loaded catalog or add dependencies.
+
+Export only select/1 and resolve/2. select(prefer) gets provider atoms in order. Choose a visible chat model from the first provider that can serve the request, or any eligible provider if none of the preferred ones qualify. resolve(provider, name) gets an atom and a string that might be an ID or an alias. An ID wins a collision. Stay within that provider and never substitute a different model.
+
+Both calls must return {:ok, provider_atom, canonical_id_string, source_revision_map} for the selected row. Customers may have installed additional offers from other catalog revisions. Return {:error, :no_match} for a denied, missing or non-chat request or an empty selection.
+
+Return one fenced elixir block with the complete module. Do not include tests.

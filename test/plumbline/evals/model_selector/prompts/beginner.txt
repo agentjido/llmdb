@@ -1,0 +1,12 @@
+I am new to LLMDB. Write a complete Elixir module named ModelSelector for an app that already depends on llm_db. The catalog is loaded. Use only the documented public API. Do not modify the catalog, use tools, inspect files, add dependencies or make network calls.
+
+I need exactly two public functions.
+
+* select(prefer) receives a list of provider atoms. Choose a visible chat model from the first provider that has one. If none of those providers qualify, fall back to any visible chat model.
+* resolve(provider, name) receives a provider atom and a string. Find that provider's visible chat model by ID or alias. An exact ID wins if the name is also an alias. Do not fall back to a different model.
+
+On success return {:ok, provider_atom, canonical_id_string, revision}. I need the source revision map for that exact row. Some rows come from separately installed catalogs. If I give you an alias, first find the canonical ID, then get the revision of the selected row.
+
+Return {:error, :no_match} if the requested model is unknown, denied or ineligible, or if no chat model qualifies.
+
+Return one fenced elixir block and a summary of at most two sentences. Omit tests.

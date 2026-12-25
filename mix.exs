@@ -17,7 +17,10 @@ defmodule LLMDB.MixProject do
       description: @description,
       package: package(),
       elixirc_paths: elixirc_paths(Mix.env()),
-      test_ignore_filters: [~r{^test/plumbline/mutations/}],
+      test_ignore_filters: [
+        ~r{^test/plumbline/mutations/},
+        "test/plumbline/evals/model_selector/reference.ex"
+      ],
       test_coverage: [summary: [threshold: 50]],
 
       # Dialyzer configuration
