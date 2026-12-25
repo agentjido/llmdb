@@ -176,7 +176,7 @@ defmodule LLMDB.Query do
   def capabilities(%Model{capabilities: caps}), do: caps
 
   def capabilities(spec) when is_binary(spec) or is_tuple(spec) do
-    case LLMDB.model(spec) do
+    case PackagedLookup.resolve(spec, []) do
       {:ok, model} -> model.capabilities
       _ -> nil
     end

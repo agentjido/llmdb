@@ -71,6 +71,8 @@ defmodule LLMDB do
 
   alias LLMDB.{Model, PackagedLookup, Provider, Query, Spec}
 
+  require Logger
+
   @doc "Load the offline catalog with optional allow, deny, prefer and custom settings."
   @spec load(keyword()) :: {:ok, map()} | {:error, term()}
   defdelegate load(opts \\ []), to: LLMDB.ReqLLMCompat.Catalog
@@ -195,7 +197,9 @@ defmodule LLMDB do
   ## Returns
 
   - `{:ok, model}` - Model found
-  - `{:error, term}` - Parse error or model not found
+  - `{:error, :unknown_provider}` - Provider not in the catalog, for every spec form
+  - `{:error, :not_found}` - Known provider without the model
+  - `{:error, term}` - Parse error
 
   ## Examples
 
@@ -220,7 +224,8 @@ defmodule LLMDB do
   The two-argument form also accepts a qualified spec and keyword options.
   Use `format: :colon` or `format: :at` to choose the spec separator.
   Use `request: true` to apply the provider request prefix and receive
-  `{:error, {:not_found, provider, model_id}}` for a missing model.
+  `{:error, {:not_found, provider, model_id}}` for a missing model of a known
+  provider. An unknown provider returns `{:error, :unknown_provider}`.
 
   ## Parameters
 
@@ -254,14 +259,26 @@ defmodule LLMDB do
       {:error, {:not_found, _, _}} when not request? ->
         {:error, :not_found}
 
-      {:error, :unknown_provider} when is_tuple(spec) and is_atom(elem(spec, 0)) ->
-        if request?,
-          do: {:error, {:not_found, elem(spec, 0), elem(spec, 1)}},
-          else: {:error, :not_found}
+      {:error, :unknown_provider} = error when is_tuple(spec) and is_atom(elem(spec, 0)) ->
+        warn_unknown_provider(spec, request?)
+        error
 
       result ->
         result
     end
+  end
+
+  # Earlier releases returned a not-found error for an unknown atom provider.
+  # Warn callers that may still match the old value.
+  defp warn_unknown_provider({provider, id}, request?) do
+    previous =
+      if request?, do: {:error, {:not_found, provider, id}}, else: {:error, :not_found}
+
+    Logger.warning(
+      "LLMDB.model returns {:error, :unknown_provider} for unknown provider " <>
+        "#{inspect(provider)}. Earlier releases returned #{inspect(previous)} " <>
+        "for this call; match on :unknown_provider instead."
+    )
   end
 
   @doc "Returns the source revision of the offline catalog."
@@ -431,9 +448,9 @@ defmodule LLMDB do
 
   def allowed?({provider, id} = spec)
       when (is_atom(provider) or is_binary(provider)) and is_binary(id),
-      do: match?({:ok, _}, model(spec))
+      do: match?({:ok, _}, PackagedLookup.resolve(spec, []))
 
-  def allowed?(spec) when is_binary(spec), do: match?({:ok, _}, model(spec))
+  def allowed?(spec) when is_binary(spec), do: match?({:ok, _}, PackagedLookup.resolve(spec, []))
   def allowed?(_spec), do: false
 
   # Utilities
