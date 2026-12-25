@@ -1,0 +1,19 @@
+# TrustedRouter is already in the catalog through models.dev. This adds the
+# runtime contract so its chat models can run through the OpenAI chat lane.
+# https://trustedrouter.com/docs?utm_source=llm-db
+id = "trustedrouter"
+
+[runtime]
+base_url = "https://api.trustedrouter.com/v1"
+doc_url = "https://trustedrouter.com/docs?utm_source=llm-db"
+
+[runtime.default_headers]
+X-Title = "LLM DB"
+
+[runtime.auth]
+type = "bearer"
+env = ["TRUSTEDROUTER_API_KEY"]
+
+[runtime.execution]
+text = "openai_chat_compatible"
+object = "openai_chat_compatible"
