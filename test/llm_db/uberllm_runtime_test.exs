@@ -11,7 +11,7 @@ defmodule LLMDB.UberLLMRuntimeTest do
     %{source: Map.fetch!(providers, "uberllm")}
   end
 
-  test "declares UberLLM's OpenAI chat compatible runtime contract", %{source: source} do
+  test "declares MartLLM's OpenAI chat compatible runtime contract", %{source: source} do
     provider =
       source
       |> Map.delete(:models)
@@ -20,11 +20,12 @@ defmodule LLMDB.UberLLMRuntimeTest do
       |> RuntimeContract.enrich_provider()
 
     refute provider.catalog_only
-    assert provider.name == "UberLLM"
-    assert provider.runtime.base_url == "https://api.uberllm.dev/v1"
+    assert provider.name == "MartLLM"
+    assert provider.base_url == "https://api.martllm.com/v1"
+    assert provider.runtime.base_url == "https://api.martllm.com/v1"
     assert provider.runtime.auth.type == "bearer"
     assert provider.runtime.auth.env == ["UBERLLM_API_KEY"]
-    assert provider.runtime.doc_url == "https://uberllm.dev/docs/quickstart"
+    assert provider.runtime.doc_url == "https://martllm.com/docs/quickstart"
   end
 
   test "ships the starter model IDs without fixed seller rates", %{source: source} do

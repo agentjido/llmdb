@@ -31,6 +31,7 @@ defmodule LLMDB.ProviderRuntimeDataTest do
     :uberllm,
     :nodecode,
     :hopscotch,
+    :trustedrouter,
     :scrokroad
   ]
 

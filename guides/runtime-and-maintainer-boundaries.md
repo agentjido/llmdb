@@ -12,7 +12,7 @@ modules so maintainers can locate their implementations.
 | Public API and errors | `LLMDB`, `LLMDB.LoadError` | LLMDB.Application |
 | Indexed data and routing | `LLMDB.Spec`, `LLMDB.Normalize`, `LLMDB.Query` | LLMDB.CDB, LLMDB.PackagedLookup, LLMDB.ModelResolver |
 | Typed data | `LLMDB.Model`, `LLMDB.Provider`, `LLMDB.Pricing` | LLMDB.ModelJSON, LLMDB.Schema, LLMDB.Schema.Pricing |
-| Catalog loading and filters | `LLMDB.load/1` | LLMDB.Catalog, LLMDB.Loader, LLMDB.Store, LLMDB.Enrich, LLMDB.ReqLLMCompat.Catalog, LLMDB.ReqLLMCompat.Loader |
+| Catalog loading and filters | `LLMDB.load/1` | LLMDB.Catalog, LLMDB.Loader, LLMDB.Store, LLMDB.Enrich, LLMDB.Runtime.Catalog, LLMDB.ReqLLMCompat.Loader |
 | Provider and modality names | `LLMDB.Generated.ValidModalities` | LLMDB.Generated.ProviderRegistry, LLMDB.Generated.ProviderRegistry.Source |
 | Single-offer fetch and installation | `LLMDB.fetch_model/2`, `Mix.Tasks.LlmDb.Model.Install` | LLMDB.ModelMetadata, LLMDB.InstalledModels |
 

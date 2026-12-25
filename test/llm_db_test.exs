@@ -1,6 +1,8 @@
 defmodule LLMDBTest do
   use ExUnit.Case, async: false
 
+  import ExUnit.CaptureLog
+
   alias LLMDB.Test.Index, as: Store
 
   setup do
@@ -206,8 +208,36 @@ defmodule LLMDBTest do
       assert_raise ArgumentError, fn -> LLMDB.model(:test_provider, "test-model", []) end
     end
 
-    test "model/2 returns :not_found for an unknown provider" do
-      assert {:error, :not_found} = LLMDB.model(:openai, "nonexistent-model")
+    test "model/1,2,3 return :unknown_provider for an unknown provider in every spec form" do
+      log =
+        capture_log(fn ->
+          for result <- [
+                LLMDB.model({:openai, "nonexistent-model"}),
+                LLMDB.model(:openai, "nonexistent-model"),
+                LLMDB.model({:openai, "nonexistent-model"}, request: true),
+                LLMDB.model(:openai, "nonexistent-model", request: true)
+              ] do
+            assert result == {:error, :unknown_provider}
+          end
+        end)
+
+      assert log =~ "Earlier releases returned {:error, :not_found}"
+
+      assert log =~
+               ~s(Earlier releases returned {:error, {:not_found, :openai, "nonexistent-model"}})
+
+      assert capture_log(fn ->
+               for result <- [
+                     LLMDB.model("openai:nonexistent-model"),
+                     LLMDB.model({"openai", "nonexistent-model"}),
+                     LLMDB.model("openai:nonexistent-model", request: true)
+                   ] do
+                 assert result == {:error, :unknown_provider}
+               end
+
+               refute LLMDB.allowed?({:openai, "nonexistent-model"})
+               assert LLMDB.capabilities({:openai, "nonexistent-model"}) == nil
+             end) == ""
     end
   end
 
@@ -585,7 +615,8 @@ defmodule LLMDBTest do
     end
 
     test "model/2 returns error for unknown model" do
-      assert {:error, :not_found} = LLMDB.model(:openai, "nonexistent")
+      [%{id: provider_id} | _] = LLMDB.providers()
+      assert {:error, :not_found} = LLMDB.model(provider_id, "nonexistent")
     end
 
     test "model/1 with string spec resolves model" do
