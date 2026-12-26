@@ -18,6 +18,19 @@ defmodule LLMDB.CatalogPerformanceTest do
     |> Enum.each(fn result -> assert result == {:ok, true} end)
   end
 
+  test "loading the catalog view keeps the exact row and revision for single and concurrent readers" do
+    on_exit(&LLMDB.Store.clear!/0)
+    LLMDB.Store.clear!()
+    assert {:ok, %{id: @id}, _} = expected = LLMDB.model(:openai, @id, @opts)
+
+    assert {:ok, _} = LLMDB.load([])
+    assert LLMDB.model(:openai, @id, @opts) == expected
+
+    1..8
+    |> Task.async_stream(fn _ -> LLMDB.model(:openai, @id, @opts) end, max_concurrency: 8)
+    |> Enum.each(fn result -> assert result == {:ok, expected} end)
+  end
+
   @tag :bench
   test "eight warm exact lookups cost less BEAM work than a single provider scan" do
     lookup = fn -> LLMDB.model(:openai, @id, @opts) end
