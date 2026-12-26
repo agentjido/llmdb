@@ -12,6 +12,7 @@
 - **Quality check**: `mix quality` (format, compile warnings, dialyzer, credo)
 - **Build local snapshot artifact**: `mix llm_db.build`
 - **Verify catalog inputs**: `mix catalog.verify` (does not modify the tracked snapshot)
+- **Cold/warm catalog benchmark**: `mix run --no-start bench/catalog_startup.exs [--samples 5] [--drop-file-cache]` (fresh BEAMs per cold sample, offline)
 - **Pull upstream metadata**: `mix llm_db.pull`
 - **Publish snapshot to GitHub Releases**: `mix llm_db.snapshot.publish`
 - **Fetch published snapshot locally**: `mix llm_db.snapshot.fetch --ref latest`
