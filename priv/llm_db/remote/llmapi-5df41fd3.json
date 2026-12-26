@@ -11453,11 +11453,13 @@
         "prices": [
           {
             "component": "input",
+            "max_price": "1.534",
             "price": "1.4",
             "unit": "1m_tokens"
           },
           {
             "component": "output",
+            "max_price": "4.602",
             "price": "4.4",
             "unit": "1m_tokens"
           },
@@ -11469,11 +11471,12 @@
           },
           {
             "component": "cache_write_5m",
+            "max_price": "1.534",
             "price": "1.4",
             "unit": "1m_tokens"
           }
         ],
-        "provider_count": 5,
+        "provider_count": 7,
         "status": "priced"
       },
       "pricing": {
@@ -11507,7 +11510,7 @@
           "streaming": true,
           "structured_outputs": true,
           "tools": true,
-          "vision": false,
+          "vision": true,
           "web_search": false,
           "zdr": false
         },
@@ -11608,6 +11611,62 @@
             "prompt": "0.0014"
           },
           "providerId": "novita",
+          "reasoning": true,
+          "reasoningLevels": [
+            "low",
+            "high",
+            "max"
+          ],
+          "stability": "stable",
+          "streaming": true,
+          "structured_outputs": true,
+          "tools": true,
+          "vision": true,
+          "web_search": false,
+          "zdr": false
+        },
+        {
+          "cancellation": false,
+          "contextSize": 262144,
+          "defaultReasoningLevel": "high",
+          "json_output": true,
+          "modelName": "zai/glm-5.4",
+          "parallelToolCalls": false,
+          "pricing": {
+            "completion": "0.0044",
+            "input_cache_read": "0.00026",
+            "input_cache_write": "0.0014",
+            "prompt": "0.0014"
+          },
+          "providerId": "canopywave",
+          "reasoning": true,
+          "reasoningLevels": [
+            "low",
+            "high",
+            "max"
+          ],
+          "stability": "stable",
+          "streaming": true,
+          "structured_outputs": true,
+          "tools": true,
+          "vision": true,
+          "web_search": false,
+          "zdr": false
+        },
+        {
+          "cancellation": false,
+          "contextSize": 1048576,
+          "defaultReasoningLevel": "high",
+          "json_output": true,
+          "modelName": "glm-5.4",
+          "parallelToolCalls": false,
+          "pricing": {
+            "completion": "0.004602",
+            "input_cache_read": "0.0002596",
+            "input_cache_write": "0.001534",
+            "prompt": "0.001534"
+          },
+          "providerId": "melious",
           "reasoning": true,
           "reasoningLevels": [
             "low",
@@ -31489,7 +31548,13 @@
       "id": "gemini-nano-banana-3",
       "image": {
         "max_input_image_bytes": 20971520,
-        "max_input_images": 14
+        "max_input_images": 14,
+        "supported_formats": [
+          "png",
+          "jpeg",
+          "webp",
+          "svg"
+        ]
       },
       "kind": "image",
       "name": "Nano Banana 3",
@@ -31607,7 +31672,8 @@
         "response_format",
         "background",
         "moderation",
-        "image"
+        "image",
+        "svg"
       ],
       "top_provider": {
         "is_moderated": false
@@ -32208,7 +32274,8 @@
         "max_input_images": 16,
         "supported_formats": [
           "png",
-          "jpeg"
+          "jpeg",
+          "svg"
         ],
         "supported_sizes": [
           "1024x1024",
@@ -32345,7 +32412,8 @@
         "image",
         "output_compression",
         "stream",
-        "partial_images"
+        "partial_images",
+        "svg"
       ],
       "top_provider": {
         "is_moderated": false
@@ -32373,7 +32441,8 @@
         "max_input_images": 16,
         "supported_formats": [
           "png",
-          "jpeg"
+          "jpeg",
+          "svg"
         ],
         "supported_sizes": [
           "1024x1024",
@@ -32486,7 +32555,8 @@
         "image",
         "output_compression",
         "stream",
-        "partial_images"
+        "partial_images",
+        "svg"
       ],
       "top_provider": {
         "is_moderated": false
@@ -36393,8 +36463,7 @@
       "architecture": {
         "input_modalities": [
           "text",
-          "image",
-          "video"
+          "image"
         ],
         "output_modalities": [
           "video"
@@ -36499,7 +36568,6 @@
         "image_url",
         "image_list",
         "image_list",
-        "video_list",
         "keyframes",
         "generate_audio"
       ],
@@ -39632,7 +39700,6 @@
         "input_modalities": [
           "text",
           "image",
-          "video",
           "audio"
         ],
         "output_modalities": [
@@ -39707,7 +39774,6 @@
         "size",
         "input_mode",
         "image_list",
-        "video_list",
         "audio_list"
       ],
       "top_provider": {
@@ -41847,6 +41913,77 @@
         "instructions",
         "voice",
         "delegation"
+      ],
+      "top_provider": {
+        "is_moderated": false
+      },
+      "web_search": false
+    },
+    {
+      "architecture": {
+        "input_modalities": [
+          "text",
+          "image"
+        ],
+        "output_modalities": [
+          "text"
+        ],
+        "tokenizer": ""
+      },
+      "created": 0,
+      "description": "Decision model by Alibaba",
+      "family": "decision",
+      "free": false,
+      "id": "decision-model",
+      "kind": "decision",
+      "name": "Alibaba Decision Model",
+      "object": "model",
+      "price_summary": {
+        "basis": "single_provider",
+        "prices": [
+          {
+            "component": "input",
+            "price": "0.042",
+            "unit": "1m_tokens"
+          }
+        ],
+        "provider_count": 1,
+        "status": "priced"
+      },
+      "pricing": {
+        "completion": "",
+        "prompt": "0.000000042"
+      },
+      "providers": [
+        {
+          "cancellation": false,
+          "contextSize": 268288,
+          "json_output": false,
+          "modelName": "decision-model",
+          "parallelToolCalls": false,
+          "pricing": {
+            "completion": "",
+            "prompt": "0.000042"
+          },
+          "providerId": "alibaba",
+          "reasoning": false,
+          "stability": "stable",
+          "streaming": false,
+          "structured_outputs": false,
+          "tools": false,
+          "vision": false,
+          "web_search": false,
+          "zdr": false
+        }
+      ],
+      "reasoning_levels": [],
+      "released_at": "2026-11-30",
+      "supported_parameters": [
+        "state",
+        "questions",
+        "image",
+        "images",
+        "assets"
       ],
       "top_provider": {
         "is_moderated": false
