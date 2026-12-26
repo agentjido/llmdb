@@ -107,11 +107,17 @@ defmodule LLMDB.PackagedLookup do
 
     read.(fn db ->
       case lookup_model(db, provider, id, :canonical) do
-        nil -> {:error, :not_found}
+        nil -> missing_row(db, provider)
         model when with_revision? -> {:ok, model, revision(db, provider, id)}
         model -> {:ok, model}
       end
     end)
+  end
+
+  defp missing_row(db, provider) do
+    if MapSet.member?(db.provider_ids, provider),
+      do: {:error, :not_found},
+      else: {:error, :unknown_provider}
   end
 
   @doc "Resolve an unqualified model ID across the visible providers."

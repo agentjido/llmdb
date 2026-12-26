@@ -290,7 +290,8 @@ defmodule LLMDB do
 
   With `match: :exact`, looks up the exact canonical ID. Pass `:with_revision`
   to include its source revision and `catalog: :base` to search the bundled
-  CDB only.
+  CDB only. A missing row of a known provider returns `{:error, :not_found}`;
+  an unknown provider returns `{:error, :unknown_provider}`.
 
   Without `:match`, accepts the `model/2` lookup option `request: true` and
   behaves like `model({provider, id}, opts)`, resolving aliases and returning
@@ -316,7 +317,14 @@ defmodule LLMDB do
       raise ArgumentError, "expected match: :exact and catalog: :loaded or :base"
     end
 
-    PackagedLookup.exact_model(provider, id, opts)
+    case PackagedLookup.exact_model(provider, id, opts) do
+      {:error, :unknown_provider} = error ->
+        warn_unknown_provider({provider, id}, false)
+        error
+
+      result ->
+        result
+    end
   end
 
   @doc """
