@@ -215,7 +215,9 @@ defmodule LLMDBTest do
                 LLMDB.model({:openai, "nonexistent-model"}),
                 LLMDB.model(:openai, "nonexistent-model"),
                 LLMDB.model({:openai, "nonexistent-model"}, request: true),
-                LLMDB.model(:openai, "nonexistent-model", request: true)
+                LLMDB.model(:openai, "nonexistent-model", request: true),
+                LLMDB.model(:openai, "nonexistent-model", match: :exact),
+                LLMDB.model(:openai, "nonexistent-model", match: :exact, catalog: :base)
               ] do
             assert result == {:error, :unknown_provider}
           end
