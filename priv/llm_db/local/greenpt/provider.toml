@@ -1,0 +1,11 @@
+# models.dev supplies the catalog. Only models with explicit contracts are executable.
+id = "greenpt"
+catalog_only = false
+
+[runtime]
+base_url = "https://api.greenpt.ai/v1"
+doc_url = "https://docs.greenpt.ai/chat-completion"
+
+[runtime.auth]
+type = "bearer"
+env = ["GREENPT_API_KEY"]

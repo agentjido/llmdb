@@ -88,6 +88,30 @@ defmodule LLMDB.ProviderRuntimeDataTest do
     assert Map.get(typesafe.execution, :object) == nil
   end
 
+  test "GreenPT routes reviewed text and structured output models to chat completions" do
+    assert {:ok, provider} = LLMDB.provider(:greenpt)
+    refute provider.catalog_only
+    assert %{type: "bearer", env: ["GREENPT_API_KEY"]} = provider.runtime.auth
+
+    for id <- ~w(deepseek-v4.1-flash-1214 glm-5.4) do
+      assert {:ok, model} = LLMDB.model(:greenpt, id)
+      refute model.catalog_only
+      assert (model.provider_model_id || model.id) == id
+      assert %{native: true, schema: true} = model.capabilities.json
+
+      for operation <- [:text, :object] do
+        assert %{
+                 supported: true,
+                 family: "openai_chat_compatible",
+                 wire_protocol: "openai_chat",
+                 path: path
+               } = Map.fetch!(model.execution, operation)
+
+        assert provider.runtime.base_url <> path == "https://api.greenpt.ai/v1/chat/completions"
+      end
+    end
+  end
+
   test "Scaleway Whisper has a transcription contract with the documented request model ID" do
     assert {:ok, artifact} = Builder.build()
     provider = artifact.snapshot["providers"]["scaleway"]
