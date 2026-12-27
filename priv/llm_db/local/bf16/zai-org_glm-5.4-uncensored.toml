@@ -1,0 +1,46 @@
+# https://bf16.ai/models/glm-5-4-uncensored (checked 2026-12-27)
+# Note: slower output than GLM-5.3; choose GLM-5.3 when latency matters.
+id = "zai-org/glm-5.4-uncensored"
+provider_model_id = "zai-org/glm-5.4-uncensored"
+name = "GLM-5.4 (Uncensored)"
+family = "glm"
+doc_url = "https://bf16.ai/models/glm-5-4-uncensored"
+last_updated = "2026-12-27"
+
+[limits]
+context = 1048576
+output = 131072
+
+[cost]
+input = 2.0
+output = 4.4
+cache_read = 0.28
+
+[modalities]
+input = ["text", "image"]
+output = ["text"]
+
+[capabilities]
+chat = true
+embeddings = false
+
+[capabilities.reasoning]
+enabled = true
+
+[capabilities.reasoning.effort]
+supported = true
+values = ["low", "high", "max"]
+
+[capabilities.tools]
+enabled = true
+
+[capabilities.json]
+native = true
+schema = true
+
+[capabilities.streaming]
+text = true
+tool_calls = true
+
+[extra.wire]
+protocol = "openai_chat"

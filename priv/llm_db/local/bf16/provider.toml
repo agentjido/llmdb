@@ -1,0 +1,26 @@
+# bf16.ai is not in models.dev. This adds the provider with its OpenAI chat
+# runtime contract and live catalog (4 smart-router aliases and 7 concrete
+# models). Checked 2026-12-27 against GET https://api.bf16.ai/v1/models and
+# https://bf16.ai/pricing.json.
+# https://bf16.ai/docs
+id = "bf16"
+name = "bf16.ai"
+base_url = "https://api.bf16.ai/v1"
+doc = "https://bf16.ai/docs"
+env = ["BF16_API_KEY"]
+
+[runtime]
+base_url = "https://api.bf16.ai/v1"
+doc_url = "https://bf16.ai/docs"
+
+[runtime.auth]
+type = "bearer"
+env = ["BF16_API_KEY"]
+
+[runtime.execution]
+text = "openai_chat_compatible"
+object = "openai_chat_compatible"
+
+[extra]
+models_url = "https://api.bf16.ai/v1/models"
+pricing_url = "https://bf16.ai/pricing.json"

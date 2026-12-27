@@ -1,0 +1,41 @@
+# https://bf16.ai/models/kimi-k3-1-pro-uncensored (checked 2026-12-27)
+id = "moonshotai/kimi-k3.1-pro-uncensored"
+provider_model_id = "moonshotai/kimi-k3.1-pro-uncensored"
+name = "Kimi K3.1 Pro (Uncensored)"
+family = "kimi"
+doc_url = "https://bf16.ai/models/kimi-k3-1-pro-uncensored"
+last_updated = "2026-12-27"
+
+[limits]
+context = 1048576
+output = 131072
+
+[cost]
+input = 1.95
+output = 6.9
+cache_read = 0.28
+
+[modalities]
+input = ["text", "image"]
+output = ["text"]
+
+[capabilities]
+chat = true
+embeddings = false
+
+[capabilities.reasoning]
+enabled = true
+
+[capabilities.tools]
+enabled = true
+
+[capabilities.json]
+native = true
+schema = true
+
+[capabilities.streaming]
+text = true
+tool_calls = true
+
+[extra.wire]
+protocol = "openai_chat"

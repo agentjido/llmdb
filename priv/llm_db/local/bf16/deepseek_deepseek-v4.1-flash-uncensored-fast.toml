@@ -1,0 +1,42 @@
+# https://bf16.ai/models/deepseek-v4-1-flash-uncensored-fast (checked 2026-12-27)
+id = "deepseek/deepseek-v4.1-flash-uncensored-fast"
+provider_model_id = "deepseek/deepseek-v4.1-flash-uncensored-fast"
+name = "DeepSeek V4.1 Flash 1214 Fast (Uncensored)"
+family = "deepseek"
+doc_url = "https://bf16.ai/models/deepseek-v4-1-flash-uncensored-fast"
+last_updated = "2026-12-27"
+
+[limits]
+context = 1048576
+output = 131072
+
+[cost]
+input = 0.108
+output = 0.405
+cache_read = 0.05
+
+[modalities]
+input = ["text", "image"]
+output = ["text"]
+
+[capabilities]
+chat = true
+embeddings = false
+
+[capabilities.reasoning]
+enabled = true
+
+[capabilities.tools]
+enabled = true
+parallel = true
+
+[capabilities.json]
+native = true
+schema = true
+
+[capabilities.streaming]
+text = true
+tool_calls = true
+
+[extra.wire]
+protocol = "openai_chat"

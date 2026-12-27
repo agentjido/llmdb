@@ -1,0 +1,41 @@
+# https://bf16.ai/models/glm-5-3-uncensored (checked 2026-12-27)
+id = "zai-org/glm-5.3-uncensored"
+provider_model_id = "zai-org/glm-5.3-uncensored"
+name = "GLM-5.3 Flagship (Uncensored)"
+family = "glm"
+doc_url = "https://bf16.ai/models/glm-5-3-uncensored"
+last_updated = "2026-12-27"
+
+[limits]
+context = 1048576
+output = 131072
+
+[cost]
+input = 1.35
+output = 4.2
+cache_read = 0.25
+
+[modalities]
+input = ["text"]
+output = ["text"]
+
+[capabilities]
+chat = true
+embeddings = false
+
+[capabilities.reasoning]
+enabled = true
+
+[capabilities.tools]
+enabled = true
+
+[capabilities.json]
+native = true
+schema = true
+
+[capabilities.streaming]
+text = true
+tool_calls = true
+
+[extra.wire]
+protocol = "openai_chat"

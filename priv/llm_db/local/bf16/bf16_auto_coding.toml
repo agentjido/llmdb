@@ -1,0 +1,36 @@
+# https://api.bf16.ai/v1/models (checked 2026-12-27)
+# Smart-router alias: billed at the selected concrete model's rate.
+id = "bf16/auto:coding"
+provider_model_id = "bf16/auto:coding"
+name = "Smart Router (Highest tool & code adherence)"
+family = "router"
+last_updated = "2026-12-27"
+
+[limits]
+context = 1048576
+output = 131072
+
+[modalities]
+input = ["text", "image"]
+output = ["text"]
+
+[capabilities]
+chat = true
+embeddings = false
+
+[capabilities.reasoning]
+enabled = true
+
+[capabilities.tools]
+enabled = true
+
+[capabilities.json]
+native = true
+schema = true
+
+[capabilities.streaming]
+text = true
+tool_calls = true
+
+[extra.wire]
+protocol = "openai_chat"
