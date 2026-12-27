@@ -1,0 +1,41 @@
+# https://bf16.ai/models/qwen4-35b-a3b-uncensored (checked 2026-12-27)
+id = "qwen/qwen4-35b-a3b-uncensored"
+provider_model_id = "qwen/qwen4-35b-a3b-uncensored"
+name = "Qwen4 35B-A3B (Uncensored)"
+family = "qwen"
+doc_url = "https://bf16.ai/models/qwen4-35b-a3b-uncensored"
+last_updated = "2026-12-27"
+
+[limits]
+context = 1048576
+output = 131072
+
+[cost]
+input = 0.058
+output = 0.34
+cache_read = 0.02
+
+[modalities]
+input = ["text", "image"]
+output = ["text"]
+
+[capabilities]
+chat = true
+embeddings = false
+
+[capabilities.reasoning]
+enabled = true
+
+[capabilities.tools]
+enabled = true
+
+[capabilities.json]
+native = true
+schema = true
+
+[capabilities.streaming]
+text = true
+tool_calls = true
+
+[extra.wire]
+protocol = "openai_chat"
