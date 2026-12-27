@@ -260,7 +260,11 @@ class AgentCommandsTest(unittest.TestCase):
         self.assertEqual(self.calls.read_text(), "")
 
     def test_preflight_reports_missing_mix_with_recovery(self):
-        (self.tmp / "bin/mix").unlink()
+        bin_dir = self.tmp / "bin"
+        (bin_dir / "mix").unlink()
+        (bin_dir / "python3").symlink_to(sys.executable)
+        (bin_dir / "git").symlink_to(shutil.which("git"))
+        self.env["PATH"] = str(bin_dir)
         shutil.rmtree(self.repo / "deps")
         result = self.agent("preflight")
         self.assertEqual(result.returncode, 1)
