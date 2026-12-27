@@ -16,11 +16,11 @@ defmodule LLMDB.BF16RuntimeTest do
   ]
 
   @concrete_rates %{
-    "deepseek/deepseek-v4.1-flash-uncensored" => %{input: 0.14, output: 0.55, cache_read: 0.045},
+    "deepseek/deepseek-v4.1-flash-uncensored" => %{input: 0.0765, output: 0.342, cache_read: 0.03},
     "deepseek/deepseek-v4.1-flash-uncensored-fast" => %{
-      input: 0.28,
-      output: 1.12,
-      cache_read: 0.055
+      input: 0.108,
+      output: 0.405,
+      cache_read: 0.05
     },
     "moonshotai/kimi-k3.1-pro-uncensored" => %{input: 1.95, output: 6.9, cache_read: 0.28},
     "qwen/qwen4-35b-a3b-uncensored" => %{input: 0.058, output: 0.34, cache_read: 0.02},
