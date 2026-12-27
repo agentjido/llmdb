@@ -51,6 +51,13 @@ defmodule LLMDB.BF16RuntimeTest do
     assert provider.runtime.doc_url == "https://bf16.ai/docs"
   end
 
+  test "finds both DeepSeek V4.1 Flash models when parallel tool calls are required" do
+    candidates = LLMDB.candidates(scope: :bf16, require: [tools_parallel: true])
+
+    assert {:bf16, "deepseek/deepseek-v4.1-flash-uncensored"} in candidates
+    assert {:bf16, "deepseek/deepseek-v4.1-flash-uncensored-fast"} in candidates
+  end
+
   test "ships all 11 live endpoints with limits, rates, modalities, and execution metadata", %{
     source: source
   } do
