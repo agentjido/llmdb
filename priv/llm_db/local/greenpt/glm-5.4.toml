@@ -1,0 +1,24 @@
+id = "glm-5.4"
+catalog_only = false
+
+[execution.text]
+supported = true
+family = "openai_chat_compatible"
+wire_protocol = "openai_chat"
+transport = "http_request"
+path = "/chat/completions"
+
+[execution.object]
+supported = true
+family = "openai_chat_compatible"
+wire_protocol = "openai_chat"
+transport = "http_request"
+path = "/chat/completions"
+
+# https://docs.greenpt.ai/model-limits lists json_object and json_schema.
+[capabilities.json]
+native = true
+schema = true
+
+[capabilities.streaming]
+text = true
