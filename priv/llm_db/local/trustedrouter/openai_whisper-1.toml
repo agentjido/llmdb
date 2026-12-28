@@ -1,0 +1,31 @@
+id = "openai/whisper-1"
+name = "OpenAI Whisper"
+
+[modalities]
+input = ["audio"]
+output = ["text"]
+
+[capabilities]
+chat = false
+
+[capabilities.streaming]
+text = false
+tool_calls = false
+
+[execution.transcription]
+supported = true
+family = "openai_transcription"
+wire_protocol = "openai_transcription"
+path = "/audio/transcriptions"
+
+[pricing]
+currency = "USD"
+
+[[pricing.components]]
+id = "transcription.audio"
+kind = "other"
+unit = "other"
+per = 60
+rate = 0.00633
+meter = "input.audio_seconds"
+source = "https://api.trustedrouter.com/v1/models"

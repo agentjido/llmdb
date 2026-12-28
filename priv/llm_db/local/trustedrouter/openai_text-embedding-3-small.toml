@@ -1,0 +1,26 @@
+id = "openai/text-embedding-3-small"
+name = "OpenAI Text Embedding 3 Small"
+
+[limits]
+context = 8191
+
+[cost]
+input = 0.0211
+
+[modalities]
+input = ["text"]
+output = ["embedding"]
+
+[capabilities]
+chat = false
+embeddings = true
+
+[capabilities.streaming]
+text = false
+tool_calls = false
+
+[execution.embed]
+supported = true
+family = "openai_embeddings"
+wire_protocol = "openai_embeddings"
+path = "/embeddings"

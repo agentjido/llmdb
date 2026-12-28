@@ -1,0 +1,35 @@
+id = "trustedrouter/fast"
+name = "TrustedRouter Fast"
+
+[limits]
+context = 1048576
+
+[modalities]
+input = ["text", "image"]
+output = ["text"]
+
+[capabilities.tools]
+enabled = true
+forced_choice = true
+
+[capabilities.streaming]
+text = true
+
+[capabilities.json]
+native = true
+schema = true
+
+[capabilities.reasoning]
+enabled = true
+
+[extra]
+route_kind = "fast_pool"
+unpublished_limits = ["output"]
+unpublished_input_modalities = ["pdf"]
+temperature = false
+reasoning_options = []
+structured_output = true
+
+[extra.price_range_usd_per_million_tokens]
+input = [0.26375, 1.04445]
+output = [0.79125, 2.11]

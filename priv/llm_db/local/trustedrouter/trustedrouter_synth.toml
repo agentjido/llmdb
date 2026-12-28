@@ -1,0 +1,31 @@
+id = "trustedrouter/synth"
+name = "TrustedRouter Synth"
+
+[limits]
+context = 200000
+
+[modalities]
+input = ["text"]
+output = ["text"]
+
+[capabilities]
+chat = false
+
+[capabilities.tools]
+enabled = false
+
+[capabilities.reasoning]
+enabled = false
+
+[capabilities.streaming]
+text = false
+tool_calls = false
+
+[extra]
+route_kind = "fusion_panel"
+unpublished_limits = ["output"]
+unpublished_input_modalities = ["image", "pdf"]
+temperature = false
+reasoning_options = []
+attachment = false
+structured_output = false

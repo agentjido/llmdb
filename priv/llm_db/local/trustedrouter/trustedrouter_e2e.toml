@@ -1,0 +1,35 @@
+id = "trustedrouter/e2e"
+name = "TrustedRouter Verified (E2EE)"
+
+[limits]
+context = 1048576
+
+[modalities]
+input = ["text", "image"]
+output = ["text"]
+
+[capabilities.tools]
+enabled = true
+forced_choice = false
+
+[capabilities.streaming]
+text = true
+
+[capabilities.json]
+native = true
+schema = true
+
+[capabilities.reasoning]
+enabled = false
+
+[extra]
+route_kind = "e2e_pool"
+unpublished_limits = ["output"]
+unpublished_input_modalities = ["pdf"]
+temperature = false
+reasoning_options = []
+structured_output = true
+
+[extra.price_range_usd_per_million_tokens]
+input = [0.0633, 4.22]
+output = [0.2532, 21.1]

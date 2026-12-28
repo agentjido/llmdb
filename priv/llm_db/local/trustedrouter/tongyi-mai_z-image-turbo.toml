@@ -1,0 +1,30 @@
+id = "tongyi-mai/z-image-turbo"
+name = "Z-Image Turbo on fal"
+
+[modalities]
+input = ["text"]
+output = ["image"]
+
+[capabilities]
+chat = false
+
+[capabilities.streaming]
+text = false
+tool_calls = false
+
+[execution.image]
+supported = true
+family = "trustedrouter_images"
+wire_protocol = "trustedrouter_images"
+path = "/images"
+
+[pricing]
+currency = "USD"
+
+[[pricing.components]]
+id = "image.generated"
+kind = "image"
+unit = "image"
+per = 1
+rate = 0.005275
+source = "https://api.trustedrouter.com/v1/models"

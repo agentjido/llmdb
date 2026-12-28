@@ -1,0 +1,33 @@
+id = "trustedrouter/trev-1.0"
+name = "TrustedRouter Trev 1.0"
+
+[limits]
+context = 131072
+output = 117964
+
+[cost]
+input = 0.36925
+output = 0.79125
+
+[modalities]
+input = ["text"]
+output = ["decisions"]
+
+[capabilities]
+chat = false
+evaluate = true
+
+[capabilities.reasoning]
+enabled = true
+
+[capabilities.streaming]
+text = false
+tool_calls = false
+
+[execution.evaluate]
+supported = true
+family = "openrouter_decisions"
+wire_protocol = "openrouter_decisions"
+path = "/v1/evaluate"
+base_url = "https://api.trustedrouter.com"
+provider_model_id = "trustedrouter/trev-1.0"
