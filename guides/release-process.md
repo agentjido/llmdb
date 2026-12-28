@@ -57,16 +57,21 @@ stops. Use `mix llm_db.snapshot.publish --report PATH` to select the report path
 
 ## Versioning and Tagging
 
-Date-based versioning: `YYYY.M.D`
+LLM DB uses calendar versions in the form `YYYY.M.PATCH`, with no leading
+zeros. `YYYY.M` is the year and month of the release. `PATCH` counts the
+releases in that month and starts at 0, so the fourth December 2026 release is
+`2026.12.3`. The day of the month is not part of the version.
 
 ### Update Version
 
 ```bash
 $ mix llm_db.version
-Updated version to 2025.11.6 in mix.exs
+Updated version: 2026.12.2 → 2026.12.3
 ```
 
-Updates `@version` in `mix.exs`.
+Updates `@version` in `mix.exs`. In the month of the current version, it
+increments `PATCH`. In a later month, it sets the new year and month and
+resets `PATCH` to 0.
 
 ### Generate Changelog and Tag
 
@@ -74,12 +79,12 @@ Updates `@version` in `mix.exs`.
 $ mix git_ops.release
 Analyzing commits since last release...
 Updating CHANGELOG.md...
-Creating git tag 2025.11.6...
+Creating git tag 2026.12.3...
 ```
 
 1. Parses conventional commits since last tag
 2. Updates `CHANGELOG.md`
-3. Creates git tag `2025.11.6`
+3. Creates git tag `2026.12.3`
 
 ### Publish with CI
 
