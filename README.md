@@ -384,6 +384,14 @@ end
 config :req_llm, custom_providers: [MyApp.ReqLLM.Providers.Local]
 ```
 
+## Versions and support
+
+Only the latest release of `llm_db` and `@agentjido/llmdb` receives security
+fixes. To report a vulnerability privately, follow the
+[security policy](https://github.com/agentjido/llmdb/blob/main/SECURITY.md).
+For API stability and compatibility guarantees, see the
+[API and support policy](guides/api-and-support-policy.md).
+
 ## Contributing
 
 ### Setup
