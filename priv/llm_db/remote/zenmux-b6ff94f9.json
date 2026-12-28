@@ -53,7 +53,8 @@
       "id": "anthropic/claude-opus-5.6",
       "input_modalities": [
         "text",
-        "image"
+        "image",
+        "file"
       ],
       "max_tokens": 128000,
       "object": "model",
@@ -111,13 +112,78 @@
       "capabilities": {
         "reasoning": true
       },
+      "context_length": 1048576,
+      "created": 1797908648,
+      "display_name": "MoonshotAI: Kimi K3.2 Flash",
+      "id": "moonshotai/kimi-k3.2-flash",
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "max_tokens": 1048576,
+      "object": "model",
+      "output_modalities": [
+        "text"
+      ],
+      "owned_by": "moonshotai",
+      "pricings": {
+        "completion": [
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 1.230769
+          }
+        ],
+        "input_cache_read": [
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 0.006154
+          }
+        ],
+        "input_cache_write_1_h": [
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 0.615385
+          }
+        ],
+        "input_cache_write_5_min": [
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 0.307692
+          }
+        ],
+        "prompt": [
+          {
+            "currency": "USD",
+            "unit": "perMTokens",
+            "value": 0.307692
+          }
+        ],
+        "web_search": [
+          {
+            "currency": "USD",
+            "unit": "perCount",
+            "value": 0.005
+          }
+        ]
+      },
+      "publish_time": "2026-12-22"
+    },
+    {
+      "capabilities": {
+        "reasoning": true
+      },
       "context_length": 1000000,
       "created": 1797895597,
       "display_name": "Anthropic: Claude Sonnet 5.6",
       "id": "anthropic/claude-sonnet-5.6",
       "input_modalities": [
         "text",
-        "image"
+        "image",
+        "file"
       ],
       "max_tokens": 128000,
       "object": "model",
@@ -810,7 +876,8 @@
       "display_name": "SakanaAI: Fugu Max v2.0",
       "id": "sakana/fugu-max-v2",
       "input_modalities": [
-        "text"
+        "text",
+        "image"
       ],
       "max_tokens": 128000,
       "object": "model",
@@ -1194,7 +1261,7 @@
       ],
       "object": "model",
       "output_modalities": [
-        "text"
+        "transcription"
       ],
       "owned_by": "meta",
       "pricings": {
@@ -1253,7 +1320,9 @@
       "id": "alibaba/happywan-prime",
       "input_modalities": [
         "text",
-        "image"
+        "image",
+        "audio",
+        "video"
       ],
       "object": "model",
       "output_modalities": [
@@ -1395,7 +1464,9 @@
       "id": "alibaba/happywan",
       "input_modalities": [
         "text",
-        "image"
+        "image",
+        "audio",
+        "video"
       ],
       "object": "model",
       "output_modalities": [
@@ -6525,71 +6596,6 @@
         "reasoning": false
       },
       "context_length": 0,
-      "created": 1786361333,
-      "display_name": "PixVerse: C1",
-      "id": "pixverse/c1",
-      "input_modalities": [
-        "text",
-        "image"
-      ],
-      "object": "model",
-      "output_modalities": [
-        "video"
-      ],
-      "owned_by": "pixverse",
-      "pricings": {
-        "audio_and_video": [
-          {
-            "currency": "USD",
-            "unit": "perSecond",
-            "value": 0.036
-          },
-          {
-            "currency": "USD",
-            "unit": "perSecond",
-            "value": 0.044
-          },
-          {
-            "currency": "USD",
-            "unit": "perSecond",
-            "value": 0.058
-          },
-          {
-            "currency": "USD",
-            "unit": "perSecond",
-            "value": 0.107
-          }
-        ],
-        "video": [
-          {
-            "currency": "USD",
-            "unit": "perSecond",
-            "value": 0.027
-          },
-          {
-            "currency": "USD",
-            "unit": "perSecond",
-            "value": 0.036
-          },
-          {
-            "currency": "USD",
-            "unit": "perSecond",
-            "value": 0.044
-          },
-          {
-            "currency": "USD",
-            "unit": "perSecond",
-            "value": 0.084
-          }
-        ]
-      },
-      "publish_time": "2026-08-12"
-    },
-    {
-      "capabilities": {
-        "reasoning": false
-      },
-      "context_length": 0,
       "created": 1786436837,
       "display_name": "PixVerse: V6",
       "id": "pixverse/v6",
@@ -8679,108 +8685,6 @@
       "capabilities": {
         "reasoning": true
       },
-      "context_length": 262144,
-      "created": 1781525697,
-      "display_name": "MoonshotAI: Kimi K2.7 Code HighSpeed",
-      "id": "moonshotai/kimi-k2.7-code-highspeed",
-      "input_modalities": [
-        "text",
-        "image",
-        "video"
-      ],
-      "max_tokens": 262144,
-      "object": "model",
-      "output_modalities": [
-        "text"
-      ],
-      "owned_by": "moonshotai",
-      "pricings": {
-        "completion": [
-          {
-            "currency": "USD",
-            "unit": "perMTokens",
-            "value": 8
-          }
-        ],
-        "input_cache_read": [
-          {
-            "currency": "USD",
-            "unit": "perMTokens",
-            "value": 0.38
-          }
-        ],
-        "prompt": [
-          {
-            "currency": "USD",
-            "unit": "perMTokens",
-            "value": 1.9
-          }
-        ],
-        "web_search": [
-          {
-            "currency": "USD",
-            "unit": "perCount",
-            "value": 0.005
-          }
-        ]
-      },
-      "publish_time": "2026-06-15"
-    },
-    {
-      "capabilities": {
-        "reasoning": true
-      },
-      "context_length": 262144,
-      "created": 1781262337,
-      "display_name": "MoonshotAI: Kimi K2.7 Code",
-      "id": "moonshotai/kimi-k2.7-code",
-      "input_modalities": [
-        "text",
-        "image",
-        "video"
-      ],
-      "max_tokens": 262144,
-      "object": "model",
-      "output_modalities": [
-        "text"
-      ],
-      "owned_by": "moonshotai",
-      "pricings": {
-        "completion": [
-          {
-            "currency": "USD",
-            "unit": "perMTokens",
-            "value": 4
-          }
-        ],
-        "input_cache_read": [
-          {
-            "currency": "USD",
-            "unit": "perMTokens",
-            "value": 0.19
-          }
-        ],
-        "prompt": [
-          {
-            "currency": "USD",
-            "unit": "perMTokens",
-            "value": 0.95
-          }
-        ],
-        "web_search": [
-          {
-            "currency": "USD",
-            "unit": "perCount",
-            "value": 0.005
-          }
-        ]
-      },
-      "publish_time": "2026-06-12"
-    },
-    {
-      "capabilities": {
-        "reasoning": true
-      },
       "context_length": 1000000,
       "created": 1781036493,
       "display_name": "Anthropic: Claude Fable 5",
@@ -9974,9 +9878,7 @@
       "publish_time": "2026-04-22"
     },
     {
-      "capabilities": {
-        "reasoning": true
-      },
+      "capabilities": {},
       "context_length": 262144,
       "created": 1776702946,
       "display_name": "MoonshotAI: Kimi K2.6",
@@ -9986,42 +9888,11 @@
         "image",
         "video"
       ],
-      "max_tokens": 262144,
       "object": "model",
       "output_modalities": [
         "text"
       ],
       "owned_by": "moonshotai",
-      "pricings": {
-        "completion": [
-          {
-            "currency": "USD",
-            "unit": "perMTokens",
-            "value": 4
-          }
-        ],
-        "input_cache_read": [
-          {
-            "currency": "USD",
-            "unit": "perMTokens",
-            "value": 0.16
-          }
-        ],
-        "prompt": [
-          {
-            "currency": "USD",
-            "unit": "perMTokens",
-            "value": 0.95
-          }
-        ],
-        "web_search": [
-          {
-            "currency": "USD",
-            "unit": "perCount",
-            "value": 0.005
-          }
-        ]
-      },
       "publish_time": "2026-04-21"
     },
     {
