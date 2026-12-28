@@ -21,6 +21,18 @@ defmodule LLMDB.Engine.EnrichTest do
     assert enriched.cost == model.cost
   end
 
+  test "a local correction removes only the specified input modalities" do
+    model = %{
+      id: "image-output",
+      provider: :example,
+      modalities: %{input: [:text, :image, :pdf], output: [:image]},
+      extra: %{unpublished_input_modalities: ["image", "pdf"]}
+    }
+
+    [enriched] = BuildEnrich.enrich_models([model])
+    assert enriched.modalities == %{input: [:text], output: [:image]}
+  end
+
   @llmfit_url "https://raw.githubusercontent.com/AlexsJones/llmfit/main/llmfit-core/data/hf_models.json"
 
   defp llmfit_cache_path(url) do

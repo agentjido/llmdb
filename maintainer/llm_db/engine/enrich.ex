@@ -29,7 +29,22 @@ defmodule LLMDB.Maintenance.Enrich do
     |> LLMDB.Enrich.AzureWireProtocol.enrich_models()
     |> inherit_hosted_claude_reasoning()
     |> Enum.map(&remove_unpublished_limits/1)
+    |> Enum.map(&remove_unpublished_inputs/1)
   end
+
+  # Descriptive input lists merge by union. A local source can withdraw an upstream claim.
+  defp remove_unpublished_inputs(%{modalities: %{input: inputs}, extra: extra} = model)
+       when is_list(inputs) and is_map(extra) do
+    case Map.get(extra, :unpublished_input_modalities, extra["unpublished_input_modalities"]) do
+      omitted when is_list(omitted) ->
+        put_in(model.modalities.input, Enum.reject(inputs, &(to_string(&1) in omitted)))
+
+      _ ->
+        model
+    end
+  end
+
+  defp remove_unpublished_inputs(model), do: model
 
   defp remove_unpublished_limits(%{limits: limits, extra: extra} = model)
        when is_map(limits) and is_map(extra) do

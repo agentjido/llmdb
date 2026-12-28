@@ -1,0 +1,35 @@
+id = "trustedrouter/auto"
+name = "TrustedRouter Auto"
+
+[limits]
+context = 1050000
+
+[modalities]
+input = ["text", "image"]
+output = ["text"]
+
+[capabilities.tools]
+enabled = true
+forced_choice = true
+
+[capabilities.streaming]
+text = true
+
+[capabilities.json]
+native = true
+schema = true
+
+[capabilities.reasoning]
+enabled = false
+
+[extra]
+route_kind = "auto_pool"
+unpublished_limits = ["output"]
+unpublished_input_modalities = ["pdf"]
+temperature = false
+reasoning_options = []
+structured_output = true
+
+[extra.price_range_usd_per_million_tokens]
+input = [0.030595, 0.68575]
+output = [0.17935, 3.53425]

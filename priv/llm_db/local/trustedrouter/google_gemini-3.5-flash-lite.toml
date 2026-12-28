@@ -1,0 +1,14 @@
+id = "google/gemini-3.5-flash-lite"
+
+[capabilities.tools]
+enabled = true
+forced_choice = true
+streaming = true
+
+[capabilities.streaming]
+text = true
+tool_calls = true
+
+[capabilities.json]
+native = true
+schema = true

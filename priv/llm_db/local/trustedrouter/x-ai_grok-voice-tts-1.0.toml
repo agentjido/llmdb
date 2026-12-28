@@ -1,0 +1,31 @@
+id = "x-ai/grok-voice-tts-1.0"
+name = "xAI: Grok Voice TTS 1.0"
+
+[modalities]
+input = ["text"]
+output = ["audio"]
+
+[capabilities]
+chat = false
+
+[capabilities.streaming]
+text = false
+tool_calls = false
+
+[execution.speech]
+supported = true
+family = "openai_speech"
+wire_protocol = "openai_speech"
+path = "/audio/speech"
+
+[pricing]
+currency = "USD"
+
+[[pricing.components]]
+id = "speech.characters"
+kind = "other"
+unit = "other"
+per = 1000000
+rate = 15.825
+meter = "input.billable_characters"
+source = "https://api.trustedrouter.com/v1/models"

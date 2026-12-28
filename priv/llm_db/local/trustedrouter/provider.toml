@@ -1,6 +1,6 @@
-# TrustedRouter is already in the catalog through models.dev. This adds the
-# runtime contract so its chat models can run through the OpenAI chat lane.
-# https://trustedrouter.com/docs
+# Source checked 2026-12-28 against https://api.trustedrouter.com/v1/models
+# The named pools publish price ranges. Only the selected route determines the charge.
+# ReqLLM recordings: https://github.com/agentjido/req_llm/pull/1501
 id = "trustedrouter"
 
 [runtime]

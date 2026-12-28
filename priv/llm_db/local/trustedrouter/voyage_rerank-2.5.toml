@@ -1,0 +1,26 @@
+id = "voyage/rerank-2.5"
+name = "Rerank 2.5"
+
+[limits]
+context = 32000
+
+[cost]
+input = 0.05275
+
+[modalities]
+input = ["text"]
+output = ["rerank"]
+
+[capabilities]
+chat = false
+rerank = true
+
+[capabilities.streaming]
+text = false
+tool_calls = false
+
+[execution.rerank]
+supported = true
+family = "cohere_rerank_compatible"
+wire_protocol = "cohere_rerank"
+path = "/rerank"

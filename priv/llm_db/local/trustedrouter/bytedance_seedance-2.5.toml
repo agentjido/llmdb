@@ -1,0 +1,52 @@
+id = "bytedance/seedance-2.5"
+name = "ByteDance Seedance 2.5"
+
+[modalities]
+input = ["text", "image", "audio"]
+output = ["video"]
+
+[capabilities]
+chat = false
+
+[capabilities.streaming]
+text = false
+tool_calls = false
+
+[execution.video]
+supported = true
+family = "trustedrouter_video"
+wire_protocol = "trustedrouter_video"
+path = "/videos"
+
+[pricing]
+currency = "USD"
+
+[[pricing.components]]
+id = "token.output.480p"
+kind = "token"
+unit = "token"
+per = 1000000
+rate = 11.2885
+meter = "output_tokens"
+source = "https://api.trustedrouter.com/v1/models"
+applies_when = { resolution = "480p" }
+
+[[pricing.components]]
+id = "token.output.720p"
+kind = "token"
+unit = "token"
+per = 1000000
+rate = 11.2885
+meter = "output_tokens"
+source = "https://api.trustedrouter.com/v1/models"
+applies_when = { resolution = "720p" }
+
+[[pricing.components]]
+id = "token.output.1080p"
+kind = "token"
+unit = "token"
+per = 1000000
+rate = 12.3435
+meter = "output_tokens"
+source = "https://api.trustedrouter.com/v1/models"
+applies_when = { resolution = "1080p" }
