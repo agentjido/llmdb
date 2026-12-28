@@ -39,16 +39,17 @@ performance = [
 ]
 
 # :jido keeps the component map and performance suites as goals. This project
-# requires them and requires the LLMDB component row.
+# requires the performance suites and has no component map.
 defmodule LLMDB.Standard do
   @moduledoc false
   alias Plumbline.Check
 
   def checks(opts) do
-    for entry <- Plumbline.Standards.Jido.checks(opts) do
+    for entry <- Plumbline.Standards.Jido.checks(opts),
+        not match?(%Check{id: "goals.inventory.components"}, entry) do
       case entry do
         %Check{id: "goals.inventory." <> name} = check ->
-          provider = {Plumbline.Plugins.Inventory, [components: ["LLMDB"]]}
+          provider = {Plumbline.Plugins.Inventory, []}
           %{check | id: "inventory." <> name, required: true, metadata: %{provider: provider}}
 
         entry ->

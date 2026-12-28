@@ -37,7 +37,7 @@ Use Elixir 1.20 or later and run `mix deps.get` to install `plumbline`
 behavior cases and skips the API contracts.
 
 - `.plumbline.exs` selects the Jido standard. It also requires the
-  component map, the load and bench tests, `mix catalog.verify` and each
+  load and bench tests, `mix catalog.verify` and each
   named case below.
 - `test/plumbline/api/` declares the public API of every public module.
   `test/plumbline/api.lock` records their digest. CI requires a maintainer

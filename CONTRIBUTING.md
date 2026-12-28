@@ -66,8 +66,8 @@ mix test test/llm_db/your_test.exs
 ## Code Quality Standards
 
 Run `mix plumbline` on Elixir 1.20. It assesses the standard in
-[`.plumbline.exs`](.plumbline.exs): the Jido standard, the component map,
-the load and bench tests, every named obligation case and the local
+[`.plumbline.exs`](.plumbline.exs): the Jido standard, the load and bench
+tests, every named obligation case and the local
 `LLMDB.Checks.Catalog` step. That step runs `mix catalog.verify`. It reads
 the generated catalog with strict integrity checks and builds it again
 from the same inputs. The revision must match. It writes only to `_build`.
