@@ -154,10 +154,10 @@ defmodule LLMDB.MixProject do
       maintainers: ["Mike Hostetler"],
       links: %{
         "Changelog" => "https://hexdocs.pm/llm_db/changelog.html",
-        "Discord" => "https://agentjido.xyz/discord",
+        "Discord" => "https://jido.run/discord",
         "Documentation" => "https://hexdocs.pm/llm_db",
         "GitHub" => @source_url,
-        "Website" => "https://agentjido.xyz"
+        "Website" => "https://jido.run"
       },
       files:
         ~w(config guides lib priv/llm_db/catalog.cdb mix.exs LICENSE README.md usage-rules.md CHANGELOG.md)
