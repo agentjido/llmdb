@@ -1,0 +1,25 @@
+# Anubis Router is not in models.dev. This adds the provider with its OpenAI chat
+# runtime contract and the models it bills per token. Its other models are billed
+# a fixed amount per call, which [cost] can't express, so they are left out.
+# Checked 2026-12-25 against https://anubisrouter.com/docs and the model pages at
+# https://anubisrouter.com/models. GET /v1/models needs a key and returns ids only.
+id = "anubisrouter"
+name = "Anubis Router"
+base_url = "https://api.anubisrouter.com/v1"
+doc = "https://anubisrouter.com/docs"
+env = ["ANUBIS_ROUTER_API_KEY"]
+
+[runtime]
+base_url = "https://api.anubisrouter.com/v1"
+doc_url = "https://anubisrouter.com/docs"
+
+[runtime.auth]
+type = "bearer"
+env = ["ANUBIS_ROUTER_API_KEY"]
+
+[runtime.execution]
+text = "openai_chat_compatible"
+object = "openai_chat_compatible"
+
+[extra]
+models_url = "https://api.anubisrouter.com/v1/models"
