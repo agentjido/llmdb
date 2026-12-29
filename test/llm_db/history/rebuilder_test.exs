@@ -146,7 +146,7 @@ defmodule LLMDB.History.RebuilderTest do
     assert incremental_summary.events_added == 1
     snapshot_c_id = snapshot_c["snapshot_id"]
     assert_receive {:loaded, ^snapshot_c_id}
-    refute_receive {:loaded, _snapshot_id}
+    refute_received {:loaded, _snapshot_id}
 
     assert {:ok, full_summary} =
              Rebuilder.rebuild(

@@ -133,12 +133,13 @@ defmodule LLMDB.ModelMetadataTest do
       fn socket, _path ->
         :ok = :gen_tcp.send(socket, "HTTP/1.1 200 OK\r\ncontent-length: 7\r\n\r\n ")
 
+        # Keep each read shorter than the deadline until the client closes the connection.
         Enum.reduce_while(1..6, :ok, fn _, :ok ->
-          Process.sleep(50)
-
-          case :gen_tcp.send(socket, " ") do
-            :ok -> {:cont, :ok}
-            {:error, _reason} -> {:halt, :ok}
+          with {:error, :timeout} <- :gen_tcp.recv(socket, 0, 50),
+               :ok <- :gen_tcp.send(socket, " ") do
+            {:cont, :ok}
+          else
+            _closed -> {:halt, :ok}
           end
         end)
       end,

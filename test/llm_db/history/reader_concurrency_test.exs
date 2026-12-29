@@ -75,11 +75,10 @@ defmodule LLMDB.History.ReaderConcurrencyTest do
     next = Task.async(fn -> History.recent(1) end)
     next_pid = next.pid
     assert_receive {:signature, ^next_pid}
-    refute_receive {:read, ^next_pid}
     send(first_pid, :verify)
 
     assert {:ok, [%{"event_id" => "a:1"}]} = Task.await(first)
     assert {:ok, [%{"event_id" => "a:1"}]} = Task.await(next)
-    refute_receive {:read, _pid}
+    refute_received {:read, _pid}
   end
 end

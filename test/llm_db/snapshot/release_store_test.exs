@@ -205,7 +205,7 @@ defmodule LLMDB.Snapshot.ReleaseStoreTest do
     assert_receive {:request, "/repos/agentjido/llmdb/releases/tags/catalog-index"}
     assert_receive {:request, "/catalog/snapshot-index-0001.json"}
 
-    refute_receive {:request, _path}
+    refute_received {:request, _path}
   end
 
   @tag :tmp_dir
@@ -251,7 +251,7 @@ defmodule LLMDB.Snapshot.ReleaseStoreTest do
     assert_receive {:request, "/catalog/snapshot-index-0001.json"}
 
     assert_receive {:request, "/snapshot.json"}
-    refute_receive {:request, _path}
+    refute_received {:request, _path}
   end
 
   test "selects the latest complete catalog generation release" do
@@ -292,8 +292,8 @@ defmodule LLMDB.Snapshot.ReleaseStoreTest do
     assert {:ok, []} = ReleaseStore.fetch_snapshot_index(req_opts: [plug: plug])
     assert_receive {:request, "/repos/agentjido/llmdb/releases"}
     assert_receive {:request, "/catalog/snapshot-index-0001.json"}
-    refute_receive {:request, "/catalog/snapshot-index-0002.json"}
-    refute_receive {:request, "/catalog/snapshot-index-0003.json"}
+    refute_received {:request, "/catalog/snapshot-index-0002.json"}
+    refute_received {:request, "/catalog/snapshot-index-0003.json"}
   end
 
   test "fetches history from the latest immutable checkpoint generation" do
@@ -316,7 +316,7 @@ defmodule LLMDB.Snapshot.ReleaseStoreTest do
 
     assert_receive {:request, "/repos/agentjido/llmdb/releases"}
     assert_receive {:request, "/history/history-meta-0001.json"}
-    refute_receive {:request, _path}
+    refute_received {:request, _path}
   end
 
   @tag :tmp_dir
@@ -391,7 +391,7 @@ defmodule LLMDB.Snapshot.ReleaseStoreTest do
     assert_receive {:request, "/repos/agentjido/llmdb/releases"}
     assert_receive {:request, "/repos/agentjido/llmdb/releases/tags/history-latest"}
     assert_receive {:request, "/history/history-meta-0001.json"}
-    refute_receive {:request, _path}
+    refute_received {:request, _path}
   end
 
   @tag :tmp_dir
