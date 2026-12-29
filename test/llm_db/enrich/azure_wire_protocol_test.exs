@@ -45,24 +45,35 @@ defmodule LLMDB.Enrich.AzureWireProtocolTest do
     end
   end
 
-  test "matches instruct-suffixed cache entries for azure providers", %{cache_dir: cache_dir} do
+  test "derives each Azure model's protocol from its Foundry tasks", %{cache_dir: cache_dir} do
     write_cache(cache_dir, [
       foundry_model("Phi-4-mini-instruct", ["chat-completion"]),
-      foundry_model("Phi-4-multimodal-instruct", ["chat-completion"])
+      foundry_model("Phi-4-multimodal-instruct", ["chat-completion"]),
+      foundry_model("claude-sonnet-5", ["messages", "responses"]),
+      foundry_model("gpt-6.1-terra", ["responses", "chat-completion"]),
+      foundry_model("text-embedding-3-large", ["embeddings"])
     ])
 
-    [azure_model, cognitive_model, preserved, non_azure] =
+    [azure_model, cognitive_model, preserved, non_azure, messages, responses, embedding, unknown] =
       AzureWireProtocol.enrich_models([
         %{id: "phi-4-mini", provider: :azure},
         %{id: "phi-4-multimodal-2025-01-01", provider: :azure_cognitive_services},
         %{id: "phi-4-mini", provider: :azure, extra: %{wire_protocol: :openai_responses}},
-        %{id: "phi-4-mini", provider: :openai}
+        %{id: "phi-4-mini", provider: :openai},
+        %{id: "claude-sonnet-5", provider: :azure},
+        %{id: "gpt-6.1-terra", provider: :azure},
+        %{id: "text-embedding-3-large", provider: :azure},
+        %{id: "not-in-foundry", provider: :azure}
       ])
 
     assert get_in(azure_model, [:extra, :wire_protocol]) == :openai_completion
     assert get_in(cognitive_model, [:extra, :wire_protocol]) == :openai_completion
     assert preserved.extra.wire_protocol == :openai_responses
     refute Map.has_key?(non_azure, :extra)
+    assert messages.extra.wire_protocol == :anthropic_messages
+    assert responses.extra.wire_protocol == :openai_responses
+    assert embedding == %{id: "text-embedding-3-large", provider: :azure}
+    assert unknown == %{id: "not-in-foundry", provider: :azure}
   end
 
   defp make_plug(fun) do

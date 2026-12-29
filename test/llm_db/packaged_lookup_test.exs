@@ -75,6 +75,10 @@ defmodule LLMDB.PackagedLookupTest do
   end
 
   test "default catalog resolves exact names, aliases, and misses in strict mode" do
+    # Setup removes :snapshot_path, so the source snapshot comes from the application's priv.
+    assert LLMDB.Packaged.snapshot_path() ==
+             Application.app_dir(:llm_db, "priv/llm_db/snapshot.json")
+
     assert {:ok, %Model{provider: :openai, id: "gpt-6.2-sol"} = exact} =
              LLMDB.model("openai:gpt-6.2-sol")
 

@@ -29,13 +29,12 @@ defmodule LLMDB.Test.CatalogCache do
   @doc "The decoded packaged snapshot, as `LLMDB.Packaged.snapshot/0` returns it."
   def packaged_snapshot, do: cached(:packaged_snapshot, &Packaged.snapshot/0)
 
-  @doc "The packaged snapshot loaded with `opts`, as `LLMDB.Loader.load(opts)` returns it."
-  def packaged_catalog(opts \\ []) do
-    if opts == [] do
-      cached(:packaged_catalog, fn -> load!(packaged_snapshot(), []) end)
-    else
-      load!(packaged_snapshot(), opts)
-    end
+  @doc "The default packaged catalog, as `LLMDB.Loader.load/0` returns it."
+  def packaged_catalog do
+    cached(:packaged_catalog, fn ->
+      {:ok, catalog} = Loader.load()
+      catalog
+    end)
   end
 
   @doc "The default packaged catalog as an index for `LLMDB.Test.Index.install!/1`."
@@ -59,18 +58,12 @@ defmodule LLMDB.Test.CatalogCache do
     end)
   end
 
-  @doc "The built snapshot loaded with `opts`, as `Loader.load(snapshot_source: {:file, path})` returns it."
-  def built_catalog(opts \\ []) do
-    if opts == [] do
-      cached(:built_catalog, fn -> load!(built_snapshot().document, []) end)
-    else
-      load!(built_snapshot().document, opts)
-    end
-  end
-
-  defp load!(document, opts) do
-    {:ok, catalog} = Loader.load_document(document, opts)
-    catalog
+  @doc "The built snapshot loaded as `Loader.load(snapshot_source: {:file, path})` returns it."
+  def built_catalog do
+    cached(:built_catalog, fn ->
+      {:ok, catalog} = Loader.load_document(built_snapshot().document, [])
+      catalog
+    end)
   end
 
   defp cached(name, compute) do
