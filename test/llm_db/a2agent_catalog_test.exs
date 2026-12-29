@@ -1,5 +1,5 @@
 defmodule LLMDB.A2AgentCatalogTest do
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
 
   @model_ids ~w(
     deepseek-v4-flash deepseek-v4-pro

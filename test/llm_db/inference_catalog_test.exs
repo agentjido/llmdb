@@ -1,5 +1,5 @@
 defmodule LLMDB.InferenceCatalogTest do
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
 
   alias LLMDB.Sources.{InferenceNet, Remote}
   alias LLMDB.Test.CatalogCache

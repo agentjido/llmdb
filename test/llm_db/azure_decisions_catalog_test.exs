@@ -1,5 +1,5 @@
 defmodule LLMDB.AzureDecisionsCatalogTest do
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
 
   test "resolves the Foundry model name and discovers it for evaluation only" do
     assert {:ok, model} = LLMDB.model("azure:microsoft-decision-1")

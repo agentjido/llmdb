@@ -1,5 +1,5 @@
 defmodule LLMDB.SnapshotIntegrationTest do
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
 
   alias LLMDB.Snapshot
   alias LLMDB.Snapshot.Builder

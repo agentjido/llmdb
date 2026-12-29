@@ -1,5 +1,5 @@
 defmodule LLMDB.JevGatewayCatalogTest do
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
 
   test "finds gateway Jev listings by evaluation capability" do
     assert Enum.sort(LLMDB.candidates(require: [evaluate: true], scope: :openrouter)) == [

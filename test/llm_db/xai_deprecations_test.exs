@@ -1,5 +1,5 @@
 defmodule LLMDB.XAIDeprecationsTest do
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
 
   alias LLMDB.Build.Normalize
   alias LLMDB.Loader

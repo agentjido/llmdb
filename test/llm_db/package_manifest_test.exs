@@ -1,5 +1,5 @@
 defmodule LLMDB.PackageManifestTest do
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
 
   doctest_file("usage-rules.md")
 

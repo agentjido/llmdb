@@ -1,5 +1,5 @@
 defmodule LLMDB.CDBTest do
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
 
   alias LLMDB.CDB
 

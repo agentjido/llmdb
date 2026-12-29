@@ -1,17 +1,10 @@
 defmodule LLMDB.GeminiHeliumTest do
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
 
-  alias LLMDB.{PackagedLookup, Pricing, Store}
+  alias LLMDB.Pricing
 
   @levels ~w(minimal low medium high xhigh)
   @meters ~w(input_tokens output_tokens cache_read_tokens)
-
-  setup do
-    Store.clear!()
-    PackagedLookup.clear()
-    on_exit(&PackagedLookup.clear/0)
-    :ok
-  end
 
   test "both catalog entries preserve the Helium ID, shared window and effort controls" do
     for provider <- [:google, :google_vertex] do

@@ -1,5 +1,5 @@
 defmodule LLMDB.ColdStartTest do
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
 
   test "a fresh VM resolves a packaged string provider on first lookup" do
     ebin_paths =

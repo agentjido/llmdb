@@ -1,5 +1,5 @@
 defmodule LLMDB.AnthropicPricingCoverageTest do
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
 
   alias LLMDB.Maintenance.Pricing, as: PricingValidation
   alias LLMDB.Model

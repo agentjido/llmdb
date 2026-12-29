@@ -1,5 +1,5 @@
 defmodule LLMDB.PricingMergeTest do
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
 
   alias LLMDB.{Engine, Merge, Model, Pricing}
 

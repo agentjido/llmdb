@@ -1,10 +1,8 @@
 defmodule LLMDB.OpenAIDeprecationsTest do
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
 
   alias LLMDB.Build.Normalize
   alias LLMDB.Model
-  alias LLMDB.Provider
-  alias LLMDB.Test.Index, as: Store
   alias LLMDB.Test.CatalogCache
 
   @expected_lifecycle %{
@@ -316,16 +314,6 @@ defmodule LLMDB.OpenAIDeprecationsTest do
     "o4-mini-deep-research" => "o4-mini-deep-research-2025-06-26"
   }
 
-  setup do
-    Store.clear!()
-
-    on_exit(fn ->
-      Store.clear!()
-    end)
-
-    :ok
-  end
-
   test "local OpenAI overrides codify documented deprecation batches" do
     models = openai_models()
 
@@ -365,8 +353,6 @@ defmodule LLMDB.OpenAIDeprecationsTest do
   end
 
   test "deprecated OpenAI aliases resolve to queryable canonical records" do
-    load_openai_models_into_store!()
-
     Enum.each(@alias_expectations, fn {alias_id, canonical_id} ->
       assert {:ok, model} = LLMDB.model(:openai, alias_id)
       assert model.id == canonical_id
@@ -375,50 +361,13 @@ defmodule LLMDB.OpenAIDeprecationsTest do
   end
 
   defp openai_models do
-    {_provider, models} = openai_provider_and_models()
-    models
-  end
-
-  defp openai_provider_and_models do
     {:ok, data} = CatalogCache.load_local()
-    openai = Map.fetch!(data, "openai")
-    provider = openai |> Map.delete(:models) |> Map.put(:id, :openai) |> Provider.new!()
 
-    models =
-      openai.models
-      |> Normalize.normalize_models()
-      |> Enum.map(&Model.new!/1)
-      |> Map.new(&{&1.id, &1})
-
-    {provider, models}
-  end
-
-  defp load_openai_models_into_store! do
-    {provider, models_by_id} = openai_provider_and_models()
-    models = Map.values(models_by_id)
-
-    snapshot = %{
-      providers_by_id: %{openai: provider},
-      models_by_key: Map.new(models, &{{&1.provider, &1.id}, &1}),
-      aliases_by_key: build_aliases_index(models),
-      providers: [provider],
-      models: %{openai: models},
-      base_models: models,
-      filters: %{allow: :all, deny: %{}},
-      prefer: [],
-      meta: %{epoch: nil, generated_at: DateTime.utc_now() |> DateTime.to_iso8601()}
-    }
-
-    Store.put!(snapshot, [])
-  end
-
-  defp build_aliases_index(models) do
-    models
-    |> Enum.flat_map(fn model ->
-      Enum.map(model.aliases, fn alias_name ->
-        {{model.provider, alias_name}, model.id}
-      end)
-    end)
-    |> Map.new()
+    data
+    |> Map.fetch!("openai")
+    |> Map.fetch!(:models)
+    |> Normalize.normalize_models()
+    |> Enum.map(&Model.new!/1)
+    |> Map.new(&{&1.id, &1})
   end
 end
