@@ -10,4 +10,5 @@ config :llm_db,
   openrouter_cache_dir: "tmp/test/upstream",
   llmfit_cache_dir: "tmp/test/upstream",
   llmfit_enrichment: true,
-  upstream_cache_dir: "tmp/test/upstream"
+  upstream_cache_dir: "tmp/test/upstream",
+  azure_foundry_cache_dir: "tmp/test/remote"
