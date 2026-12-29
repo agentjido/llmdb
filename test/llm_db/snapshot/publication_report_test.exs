@@ -2,6 +2,7 @@ defmodule LLMDB.Snapshot.PublicationReportTest do
   use ExUnit.Case, async: false
 
   alias LLMDB.Snapshot.Builder
+  alias LLMDB.Test.CatalogCache
   alias Mix.Tasks.LlmDb.Snapshot.Publish
 
   defmodule FixtureSource do
@@ -67,7 +68,7 @@ defmodule LLMDB.Snapshot.PublicationReportTest do
   end
 
   test "a published snapshot with a different ID blocks publication", ctx do
-    {:ok, other} = Builder.build()
+    other = CatalogCache.built_snapshot()
     stub_published_snapshot(ctx.parent.snapshot_id, other.snapshot)
 
     assert_raise Mix.Error, ~r/publication_baseline_fetch_failed.*snapshot_id_mismatch/, fn ->

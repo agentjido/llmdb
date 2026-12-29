@@ -5,10 +5,10 @@ defmodule LLMDB.MoonshotConditionalPricingTest do
   alias LLMDB.Loader
   alias LLMDB.Model
   alias LLMDB.Pricing
-  alias LLMDB.Sources.Local
+  alias LLMDB.Test.CatalogCache
 
   setup_all do
-    {:ok, data} = Local.load(%{dir: "priv/llm_db/local"})
+    {:ok, data} = CatalogCache.load_local()
 
     model =
       data["moonshotai"].models
@@ -74,7 +74,12 @@ defmodule LLMDB.MoonshotConditionalPricingTest do
 
   test "packaged loading preserves both cache durations", %{model: model} do
     assert {:ok, loaded} =
-             Loader.load(allow: %{moonshotai: ["kimi-k3"]}, deny: %{}, prefer: [], custom: %{})
+             Loader.load_document(CatalogCache.packaged_snapshot(),
+               allow: %{moonshotai: ["kimi-k3"]},
+               deny: %{},
+               prefer: [],
+               custom: %{}
+             )
 
     [packaged] = loaded.models.moonshotai
 

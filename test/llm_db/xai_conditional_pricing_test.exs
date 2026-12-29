@@ -5,12 +5,12 @@ defmodule LLMDB.XAIConditionalPricingTest do
   alias LLMDB.Merge
   alias LLMDB.Model
   alias LLMDB.Pricing
-  alias LLMDB.Sources.Local
   alias LLMDB.Sources.XAI
+  alias LLMDB.Test.CatalogCache
 
   setup_all do
     {:ok, remote} = XAI.load(%{})
-    {:ok, local} = Local.load(%{dir: "priv/llm_db/local"})
+    {:ok, local} = CatalogCache.load_local()
 
     models =
       remote["xai"].models

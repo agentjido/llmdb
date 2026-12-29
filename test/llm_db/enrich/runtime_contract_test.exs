@@ -4,7 +4,7 @@ defmodule LLMDB.Enrich.RuntimeContractTest do
   alias LLMDB.Enrich.RuntimeContract
   alias LLMDB.Model
   alias LLMDB.Provider
-  alias LLMDB.Sources.Local
+  alias LLMDB.Test.CatalogCache
 
   describe "enrich_provider/1" do
     test "adds typed runtime defaults for executable providers" do
@@ -246,7 +246,7 @@ defmodule LLMDB.Enrich.RuntimeContractTest do
   end
 
   defp local_provider(id) do
-    {:ok, providers} = Local.load(%{dir: "priv/llm_db/local"})
+    {:ok, providers} = CatalogCache.load_local()
 
     providers
     |> Map.fetch!(Atom.to_string(id))

@@ -7,7 +7,7 @@ defmodule LLMDB.MetaMetadataTest do
   alias LLMDB.Model
   alias LLMDB.Pricing
   alias LLMDB.Provider
-  alias LLMDB.Sources.Local
+  alias LLMDB.Test.CatalogCache
 
   test "the packaged catalog resolves Meta Muse Wonder" do
     assert {:ok, provider} = LLMDB.provider(:meta)
@@ -22,7 +22,7 @@ defmodule LLMDB.MetaMetadataTest do
   end
 
   test "Muse Wonder resolves from reviewed local metadata without a registry cache" do
-    {:ok, local} = Local.load(%{dir: "priv/llm_db/local"})
+    {:ok, local} = CatalogCache.load_local()
     meta = local["meta"]
     provider = meta |> Map.delete(:models) |> Map.put(:id, :meta) |> Provider.new!()
     [attrs] = Normalize.normalize_models(meta.models)

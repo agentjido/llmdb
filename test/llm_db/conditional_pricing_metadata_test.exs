@@ -5,7 +5,7 @@ defmodule LLMDB.ConditionalPricingMetadataTest do
   alias LLMDB.Loader
   alias LLMDB.Model
   alias LLMDB.Pricing
-  alias LLMDB.Sources.Local
+  alias LLMDB.Test.CatalogCache
 
   @openai %{
     "gpt-5.6" => [4.0, 20.0, 0.4, 5.0],
@@ -34,7 +34,7 @@ defmodule LLMDB.ConditionalPricingMetadataTest do
   @meters ~w(input_tokens output_tokens cache_read_tokens cache_write_tokens)
 
   setup_all do
-    {:ok, data} = Local.load(%{dir: "priv/llm_db/local"})
+    {:ok, data} = CatalogCache.load_local()
 
     models =
       for {provider, expected} <- [
@@ -217,7 +217,8 @@ defmodule LLMDB.ConditionalPricingMetadataTest do
   test "packaged loading preserves curated components and provider tools without duplication",
        ctx do
     assert {:ok, loaded} =
-             Loader.load(
+             Loader.load_document(
+               CatalogCache.packaged_snapshot(),
                allow: %{openai: Map.keys(@openai), anthropic: Map.keys(@anthropic)},
                deny: %{},
                prefer: [],

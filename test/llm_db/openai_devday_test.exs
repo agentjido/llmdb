@@ -3,9 +3,8 @@ defmodule LLMDB.OpenAIDevDayTest do
 
   alias LLMDB.Build.Normalize
   alias LLMDB.Model
-  alias LLMDB.Packaged
   alias LLMDB.Pricing
-  alias LLMDB.Sources.Local
+  alias LLMDB.Test.CatalogCache
 
   test "Sol 6.1 records the Responses contract and restricted reasoning efforts" do
     model = model("gpt-6.1-sol")
@@ -75,7 +74,7 @@ defmodule LLMDB.OpenAIDevDayTest do
   end
 
   test "packaged Sol 6.1 exposes text and object Responses execution" do
-    model = Packaged.snapshot()["providers"]["openai"]["models"]["gpt-6.1-sol"]
+    model = CatalogCache.packaged_snapshot()["providers"]["openai"]["models"]["gpt-6.1-sol"]
     assert model["cost"]["cache_read"] == 0.1
 
     for operation <- ["text", "object"] do
@@ -104,7 +103,7 @@ defmodule LLMDB.OpenAIDevDayTest do
                "image_output_tokens" => 30.0
              }
 
-      packaged = Packaged.snapshot()["providers"]["openai"]["models"][id]
+      packaged = CatalogCache.packaged_snapshot()["providers"]["openai"]["models"][id]
       assert packaged["execution"]["image"]["supported"] == true
       assert packaged["execution"]["image"]["path"] == "/images/generations"
       refute packaged["execution"]["text"]["supported"]
@@ -115,7 +114,7 @@ defmodule LLMDB.OpenAIDevDayTest do
     record = model("gpt-live-1")
     assert record.modalities == %{input: [:audio, :text], output: [:audio, :text]}
     assert [%{meter: "session_duration_seconds", per: 60, rate: 0.05}] = record.pricing.components
-    packaged = Packaged.snapshot()["providers"]["openai"]["models"]["gpt-live-1"]
+    packaged = CatalogCache.packaged_snapshot()["providers"]["openai"]["models"]["gpt-live-1"]
     assert packaged["catalog_only"] == true
 
     for operation <- ~w(text object speech transcription realtime) do
@@ -124,7 +123,7 @@ defmodule LLMDB.OpenAIDevDayTest do
   end
 
   defp model(id) do
-    {:ok, data} = Local.load(%{dir: "priv/llm_db/local"})
+    {:ok, data} = CatalogCache.load_local()
 
     data["openai"].models
     |> Normalize.normalize_models()

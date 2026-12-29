@@ -3,10 +3,10 @@ defmodule LLMDB.ScrokroadRuntimeTest do
 
   alias LLMDB.Enrich.RuntimeContract
   alias LLMDB.Provider
-  alias LLMDB.Sources.Local
+  alias LLMDB.Test.CatalogCache
 
   setup_all do
-    {:ok, providers} = Local.load(%{dir: "priv/llm_db/local"})
+    {:ok, providers} = CatalogCache.load_local()
     %{source: Map.fetch!(providers, "scrokroad")}
   end
 

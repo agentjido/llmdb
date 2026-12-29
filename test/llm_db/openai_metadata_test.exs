@@ -3,14 +3,9 @@ defmodule LLMDB.OpenAIMetadataTest do
 
   alias LLMDB.Build.Normalize
   alias LLMDB.Catalog
-  alias LLMDB.Loader
   alias LLMDB.Model
-  alias LLMDB.Packaged
   alias LLMDB.Pricing
-  alias LLMDB.Snapshot.Builder
-  alias LLMDB.Sources.Local
-
-  @local_dir "priv/llm_db/local"
+  alias LLMDB.Test.CatalogCache
 
   test "GPT-6.3 Astra exposes persistent reasoning separately from fixed effort" do
     model = openai_model("gpt-6.3-astra")
@@ -60,13 +55,8 @@ defmodule LLMDB.OpenAIMetadataTest do
     end
   end
 
-  @tag :tmp_dir
-  test "Healthcare pricing resolves by exact ID without advertising an execution route", %{
-    tmp_dir: dir
-  } do
-    assert {:ok, artifact} = Builder.build(output_dir: dir)
-    %{snapshot_path: path} = Builder.write!(artifact)
-    assert {:ok, catalog} = Loader.load(snapshot_source: {:file, path})
+  test "Healthcare pricing resolves by exact ID without advertising an execution route" do
+    catalog = CatalogCache.built_catalog()
 
     for id <- ~w(gpt-6.2-astra-healthcare gpt-6.2-sol-healthcare gpt-6-astra-healthcare) do
       assert {:ok, {:openai, ^id, model}} = Catalog.resolve_model(catalog, :openai, id)
@@ -223,7 +213,7 @@ defmodule LLMDB.OpenAIMetadataTest do
   end
 
   test "packaged Terra 6.1 supports structured output over Responses" do
-    model = Packaged.snapshot()["providers"]["openai"]["models"]["gpt-6.1-terra"]
+    model = CatalogCache.packaged_snapshot()["providers"]["openai"]["models"]["gpt-6.1-terra"]
 
     assert model["provider_model_id"] == "gpt-6.1-terra"
     assert model["limits"]["input"] == 922_000
@@ -326,7 +316,7 @@ defmodule LLMDB.OpenAIMetadataTest do
   end
 
   test "packaged Astra metadata preserves general access and the Responses contract" do
-    model = Packaged.snapshot()["providers"]["openai"]["models"]["gpt-6-astra"]
+    model = CatalogCache.packaged_snapshot()["providers"]["openai"]["models"]["gpt-6-astra"]
 
     assert is_map(model)
     assert model["extra"]["availability"] == "general"
@@ -349,7 +339,7 @@ defmodule LLMDB.OpenAIMetadataTest do
   end
 
   test "packaged Luna metadata preserves the Decisions execution contract" do
-    model = Packaged.snapshot()["providers"]["openai"]["models"]["gpt-6-luna"]
+    model = CatalogCache.packaged_snapshot()["providers"]["openai"]["models"]["gpt-6-luna"]
 
     assert model["capabilities"]["evaluate"]
     assert model["execution"]["evaluate"]["family"] == "openai_decisions"
@@ -367,7 +357,7 @@ defmodule LLMDB.OpenAIMetadataTest do
   end
 
   defp openai_model(id) do
-    {:ok, data} = Local.load(%{dir: @local_dir})
+    {:ok, data} = CatalogCache.load_local()
 
     data["openai"].models
     |> Normalize.normalize_models()

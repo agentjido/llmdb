@@ -83,7 +83,7 @@ defmodule LLMDB.DigestTest do
 
   describe "Loader.compute_digest/4" do
     test "hashes what the eager canonical form hashed" do
-      {:ok, snapshot} = Loader.load([])
+      snapshot = LLMDB.Test.CatalogCache.packaged_catalog()
       runtime = LLMDB.Runtime.compile(provider_ids: Enum.map(snapshot.providers, & &1.id))
 
       semantic_catalog = %{

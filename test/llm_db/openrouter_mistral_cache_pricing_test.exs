@@ -4,10 +4,10 @@ defmodule LLMDB.OpenRouterMistralCachePricingTest do
   alias LLMDB.Build.Normalize
   alias LLMDB.Model
   alias LLMDB.Pricing
-  alias LLMDB.Sources.Local
+  alias LLMDB.Test.CatalogCache
 
   test "prices cached Mistral Medium 3.5 tokens at the standard input rate" do
-    {:ok, data} = Local.load(%{dir: "priv/llm_db/local"})
+    {:ok, data} = CatalogCache.load_local()
 
     override =
       data

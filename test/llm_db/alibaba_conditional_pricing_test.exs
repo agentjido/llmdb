@@ -4,7 +4,7 @@ defmodule LLMDB.AlibabaConditionalPricingTest do
   alias LLMDB.Build.Normalize
   alias LLMDB.Model
   alias LLMDB.Pricing
-  alias LLMDB.Sources.Local
+  alias LLMDB.Test.CatalogCache
 
   @tiers %{
     "qwen3.7-plus" => {256_000, 1_000_000, [0.4, 1.6, 0.04, 0.5], [1.2, 4.8, 0.12, 1.5]},
@@ -14,7 +14,7 @@ defmodule LLMDB.AlibabaConditionalPricingTest do
   @meters ~w(input_tokens output_tokens cache_read_tokens cache_write_tokens)
 
   setup_all do
-    {:ok, data} = Local.load(%{dir: "priv/llm_db/local"})
+    {:ok, data} = CatalogCache.load_local()
 
     models =
       data["alibaba"].models

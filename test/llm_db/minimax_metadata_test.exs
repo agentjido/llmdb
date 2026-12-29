@@ -5,13 +5,12 @@ defmodule LLMDB.MiniMaxMetadataTest do
   alias LLMDB.ExecutionContract
   alias LLMDB.Model
   alias LLMDB.Provider
-  alias LLMDB.Sources.Local
+  alias LLMDB.Test.CatalogCache
 
-  @local_dir "priv/llm_db/local"
   @providers ~w(minimax minimax_cn minimax_coding_plan minimax_cn_coding_plan)
 
   test "image-01 metadata covers reference-image input and provider-specific billing" do
-    {:ok, data} = Local.load(%{dir: @local_dir})
+    {:ok, data} = CatalogCache.load_local()
 
     Enum.each(@providers, fn provider_id ->
       model = image_model(data, provider_id)
@@ -26,7 +25,7 @@ defmodule LLMDB.MiniMaxMetadataTest do
   end
 
   test "MiniMax image execution uses the native image generation endpoint" do
-    {:ok, data} = Local.load(%{dir: @local_dir})
+    {:ok, data} = CatalogCache.load_local()
     minimax = Map.fetch!(data, "minimax")
 
     provider =

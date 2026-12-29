@@ -6,7 +6,7 @@ defmodule LLMDB.BF16RuntimeTest do
   alias LLMDB.Model
   alias LLMDB.Pricing
   alias LLMDB.Provider
-  alias LLMDB.Sources.Local
+  alias LLMDB.Test.CatalogCache
 
   @router_ids [
     "bf16/auto",
@@ -30,7 +30,7 @@ defmodule LLMDB.BF16RuntimeTest do
   }
 
   setup_all do
-    {:ok, providers} = Local.load(%{dir: "priv/llm_db/local"})
+    {:ok, providers} = CatalogCache.load_local()
     %{source: Map.fetch!(providers, "bf16")}
   end
 

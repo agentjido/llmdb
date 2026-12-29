@@ -5,7 +5,7 @@ defmodule LLMDB.SubQCatalogTest do
 
   setup do
     on_exit(&LLMDB.PackagedLookup.clear/0)
-    {:ok, catalog} = LLMDB.Loader.load()
+    catalog = LLMDB.Test.CatalogCache.packaged_catalog()
     Index.put!(catalog, [])
     ids = for {{:subq, id}, _} <- catalog.models_by_key, do: id
     {:ok, snapshot_ids: ids}

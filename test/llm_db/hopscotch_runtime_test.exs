@@ -4,10 +4,10 @@ defmodule LLMDB.HopscotchRuntimeTest do
   alias LLMDB.Enrich.RuntimeContract
   alias LLMDB.Pricing
   alias LLMDB.Provider
-  alias LLMDB.Sources.Local
+  alias LLMDB.Test.CatalogCache
 
   setup_all do
-    {:ok, providers} = Local.load(%{dir: "priv/llm_db/local"})
+    {:ok, providers} = CatalogCache.load_local()
     %{source: Map.fetch!(providers, "hopscotch")}
   end
 

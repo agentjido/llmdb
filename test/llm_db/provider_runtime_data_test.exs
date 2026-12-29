@@ -2,8 +2,7 @@ defmodule LLMDB.ProviderRuntimeDataTest do
   use ExUnit.Case, async: true
 
   alias LLMDB.Provider
-  alias LLMDB.Snapshot.Builder
-  alias LLMDB.Sources.Local
+  alias LLMDB.Test.CatalogCache
 
   @openai_compatible [
     :openai,
@@ -37,7 +36,7 @@ defmodule LLMDB.ProviderRuntimeDataTest do
   ]
 
   test "provider TOML owns every executable provider runtime policy" do
-    {:ok, providers} = Local.load(%{dir: "priv/llm_db/local"})
+    {:ok, providers} = CatalogCache.load_local()
 
     Enum.each(@openai_compatible, fn id ->
       runtime = provider_runtime(providers, id)
@@ -114,8 +113,7 @@ defmodule LLMDB.ProviderRuntimeDataTest do
   end
 
   test "Scaleway Whisper has a transcription contract with the documented request model ID" do
-    assert {:ok, artifact} = Builder.build()
-    provider = artifact.snapshot["providers"]["scaleway"]
+    provider = CatalogCache.built_snapshot().snapshot["providers"]["scaleway"]
     model = provider["models"]["whisper-large-v3"]
 
     refute provider["catalog_only"]

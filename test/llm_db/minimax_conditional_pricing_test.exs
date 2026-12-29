@@ -4,10 +4,10 @@ defmodule LLMDB.MiniMaxConditionalPricingTest do
   alias LLMDB.Build.Normalize
   alias LLMDB.Model
   alias LLMDB.Pricing
-  alias LLMDB.Sources.Local
+  alias LLMDB.Test.CatalogCache
 
   setup_all do
-    {:ok, data} = Local.load(%{dir: "priv/llm_db/local"})
+    {:ok, data} = CatalogCache.load_local()
 
     model =
       data["minimax"].models

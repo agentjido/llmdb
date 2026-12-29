@@ -6,9 +6,8 @@ defmodule LLMDB.AnthropicFableMetadataTest do
   alias LLMDB.Model
   alias LLMDB.Pricing
   alias LLMDB.Provider
-  alias LLMDB.Sources.Local
+  alias LLMDB.Test.CatalogCache
 
-  @local_dir "priv/llm_db/local"
   @model_id "claude-fable-5-1"
   @fable_5_2 "claude-fable-5-2"
 
@@ -210,7 +209,7 @@ defmodule LLMDB.AnthropicFableMetadataTest do
   defp rounded(rates), do: Enum.map(rates, &Float.round(&1 * 1.0, 6))
 
   defp anthropic_provider do
-    {:ok, data} = Local.load(%{dir: @local_dir})
+    {:ok, data} = CatalogCache.load_local()
 
     data
     |> Map.fetch!("anthropic")
@@ -220,7 +219,7 @@ defmodule LLMDB.AnthropicFableMetadataTest do
   end
 
   defp fable_model(model_id \\ @model_id) do
-    {:ok, data} = Local.load(%{dir: @local_dir})
+    {:ok, data} = CatalogCache.load_local()
 
     data
     |> Map.fetch!("anthropic")

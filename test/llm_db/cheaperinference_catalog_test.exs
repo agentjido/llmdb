@@ -62,7 +62,7 @@ defmodule LLMDB.CheaperInferenceCatalogTest do
   end
 
   test "adds the provider to the packaged registry" do
-    provider = LLMDB.Packaged.snapshot()["providers"]["cheaperinference"]
+    provider = LLMDB.Test.CatalogCache.packaged_snapshot()["providers"]["cheaperinference"]
     assert is_map(provider)
     assert Map.keys(provider["models"]) == ["claude-sonnet-5", "gpt-5.4-mini"]
     assert {:ok, :cheaperinference} = ProviderRegistry.fetch("cheaperinference")

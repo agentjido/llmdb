@@ -2,10 +2,12 @@ defmodule LLMDB.ConditionalTariffLoadingTest do
   use ExUnit.Case, async: true
 
   alias LLMDB.{Loader, Pricing}
+  alias LLMDB.Test.CatalogCache
 
   setup_all do
     {:ok, loaded} =
-      Loader.load(
+      Loader.load_document(
+        CatalogCache.packaged_snapshot(),
         allow: %{
           minimax: ["MiniMax-M3"],
           zai: ["glm-5.3", "glm-5.3-flash"],

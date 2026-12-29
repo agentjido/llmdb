@@ -162,7 +162,8 @@ defmodule LLMDB.Snapshot.SQLiteTest do
   defp model(id, attrs \\ %{}), do: Map.merge(%{"id" => id, "provider" => "openai"}, attrs)
 
   defp query(path, sql) do
-    {body, 0} = System.cmd(@sqlite, ["-batch", "-bail", "-readonly", "-json", path, sql])
+    {body, 0} =
+      System.cmd(@sqlite || "sqlite3", ["-batch", "-bail", "-readonly", "-json", path, sql])
 
     case Jason.decode(body) do
       {:ok, [%{} = first | _] = rows} when map_size(first) == 1 ->

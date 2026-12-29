@@ -1,11 +1,10 @@
 defmodule LLMDB.OrcaRouterCatalogTest do
   use ExUnit.Case, async: true
 
-  alias LLMDB.Packaged
-  alias LLMDB.Sources.Local
+  alias LLMDB.Test.CatalogCache
 
   test "packages OrcaRouter authentication without a provider-wide execution default" do
-    provider = Packaged.snapshot()["providers"]["orcarouter"]
+    provider = CatalogCache.packaged_snapshot()["providers"]["orcarouter"]
 
     refute provider["catalog_only"]
     assert provider["runtime"]["base_url"] == "https://api.orcarouter.ai/v1"
@@ -13,12 +12,13 @@ defmodule LLMDB.OrcaRouterCatalogTest do
     assert provider["runtime"]["auth"]["env"] == ["ORCAROUTER_API_KEY"]
 
     # Check the source too: publication removes provider execution defaults.
-    {:ok, sources} = Local.load(%{dir: "priv/llm_db/local"})
+    {:ok, sources} = CatalogCache.load_local()
     refute Map.has_key?(sources["orcarouter"].runtime, :execution)
   end
 
   test "packages the documented GPT-4o mini operations and capabilities" do
-    model = Packaged.snapshot()["providers"]["orcarouter"]["models"]["openai/gpt-4o-mini"]
+    model =
+      CatalogCache.packaged_snapshot()["providers"]["orcarouter"]["models"]["openai/gpt-4o-mini"]
 
     assert model["id"] == "openai/gpt-4o-mini"
     assert model["provider"] == "orcarouter"
@@ -47,7 +47,7 @@ defmodule LLMDB.OrcaRouterCatalogTest do
   end
 
   test "all other imported entries remain catalog-only" do
-    models = Packaged.snapshot()["providers"]["orcarouter"]["models"]
+    models = CatalogCache.packaged_snapshot()["providers"]["orcarouter"]["models"]
 
     # Cover routing aliases and an unverified chat model explicitly.
     for id <- ["orcarouter/auto", "orcarouter/fusion-mini", "anthropic/claude-haiku-4.5"] do

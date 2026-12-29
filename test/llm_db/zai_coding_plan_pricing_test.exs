@@ -4,7 +4,7 @@ defmodule LLMDB.ZAICodingPlanPricingTest do
   alias LLMDB.Build.Normalize
   alias LLMDB.Model
   alias LLMDB.Pricing
-  alias LLMDB.Sources.Local
+  alias LLMDB.Test.CatalogCache
 
   @rates %{
     "glm-5.3" => %{"input_tokens" => 6.9, "cache_read_tokens" => 1.7, "output_tokens" => 24.0},
@@ -18,7 +18,7 @@ defmodule LLMDB.ZAICodingPlanPricingTest do
   @legacy_cost %{input: 0, output: 0, cache_read: 0, cache_write: 0, reasoning: 0}
 
   setup_all do
-    {:ok, data} = Local.load(%{dir: "priv/llm_db/local"})
+    {:ok, data} = CatalogCache.load_local()
 
     models =
       data["zai_coding_plan"].models

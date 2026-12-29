@@ -3,10 +3,10 @@ defmodule LLMDB.OpperRuntimeTest do
 
   alias LLMDB.Enrich.RuntimeContract
   alias LLMDB.Provider
-  alias LLMDB.Sources.Local
+  alias LLMDB.Test.CatalogCache
 
   test "declares Opper's OpenAI chat compatible runtime contract" do
-    {:ok, providers} = Local.load(%{dir: "priv/llm_db/local"})
+    {:ok, providers} = CatalogCache.load_local()
 
     provider =
       providers

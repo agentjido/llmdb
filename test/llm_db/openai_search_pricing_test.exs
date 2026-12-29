@@ -4,9 +4,8 @@ defmodule LLMDB.OpenAISearchPricingTest do
   alias LLMDB.Build.Normalize
   alias LLMDB.Model
   alias LLMDB.Pricing
-  alias LLMDB.Sources.Local
+  alias LLMDB.Test.CatalogCache
 
-  @local_dir "priv/llm_db/local"
   @model_ids ["gpt-5-search-api", "gpt-5-search-api-2025-10-14"]
 
   test "GPT-5 Search API aliases use the documented token prices" do
@@ -29,7 +28,7 @@ defmodule LLMDB.OpenAISearchPricingTest do
   end
 
   defp openai_models do
-    {:ok, data} = Local.load(%{dir: @local_dir})
+    {:ok, data} = CatalogCache.load_local()
 
     data
     |> Map.fetch!("openai")

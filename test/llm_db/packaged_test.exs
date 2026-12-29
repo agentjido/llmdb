@@ -2,6 +2,7 @@ defmodule LLMDB.PackagedTest do
   use ExUnit.Case, async: true
 
   alias LLMDB.Packaged
+  alias LLMDB.Test.CatalogCache
 
   @local_cohere_dir Application.app_dir(:llm_db, "priv/llm_db/local/cohere")
   @local_cohere_rerank_model_ids "rerank-*.toml"
@@ -63,7 +64,7 @@ defmodule LLMDB.PackagedTest do
     end
 
     test "snapshot providers have expected structure" do
-      snapshot = Packaged.snapshot()
+      snapshot = CatalogCache.packaged_snapshot()
 
       if snapshot && map_size(snapshot["providers"]) > 0 do
         {provider_id, provider} = Enum.at(snapshot["providers"], 0)
@@ -75,7 +76,7 @@ defmodule LLMDB.PackagedTest do
     end
 
     test "snapshot models have expected structure" do
-      snapshot = Packaged.snapshot()
+      snapshot = CatalogCache.packaged_snapshot()
 
       if snapshot && map_size(snapshot["providers"]) > 0 do
         {_provider_id, provider} = Enum.at(snapshot["providers"], 0)
@@ -90,7 +91,7 @@ defmodule LLMDB.PackagedTest do
     end
 
     test "snapshot carries representative provider runtime metadata" do
-      snapshot = Packaged.snapshot()
+      snapshot = CatalogCache.packaged_snapshot()
 
       if snapshot do
         openai = snapshot["providers"]["openai"]
@@ -127,7 +128,7 @@ defmodule LLMDB.PackagedTest do
     end
 
     test "snapshot carries representative model execution metadata" do
-      snapshot = Packaged.snapshot()
+      snapshot = CatalogCache.packaged_snapshot()
 
       if snapshot do
         responses_model = snapshot["providers"]["openai"]["models"]["gpt-4.1"]
@@ -149,7 +150,7 @@ defmodule LLMDB.PackagedTest do
     end
 
     test "snapshot contains evaluation-only TypeSafe models" do
-      snapshot = Packaged.snapshot()
+      snapshot = CatalogCache.packaged_snapshot()
       typesafe = snapshot["providers"]["typesafe"]
 
       assert typesafe["runtime"]["base_url"] == "https://api.typesafe.ai"
@@ -172,7 +173,7 @@ defmodule LLMDB.PackagedTest do
     end
 
     test "snapshot contains verified gateway Jev evaluation contracts" do
-      snapshot = Packaged.snapshot()
+      snapshot = CatalogCache.packaged_snapshot()
 
       for {provider_id, model_id, family, base_url, path} <- [
             {"openrouter", "typesafe/jev-1.13", "openrouter_decisions", "https://openrouter.ai",
@@ -206,7 +207,7 @@ defmodule LLMDB.PackagedTest do
     end
 
     test "snapshot includes GLM-5.3 for the Z.AI Coding Plan" do
-      snapshot = Packaged.snapshot()
+      snapshot = CatalogCache.packaged_snapshot()
 
       if snapshot do
         model = snapshot["providers"]["zai_coding_plan"]["models"]["glm-5.3"]
@@ -232,7 +233,7 @@ defmodule LLMDB.PackagedTest do
     end
 
     test "snapshot maps recent OpenAI text and tool models to Responses API" do
-      snapshot = Packaged.snapshot()
+      snapshot = CatalogCache.packaged_snapshot()
 
       if snapshot do
         openai_models = snapshot["providers"]["openai"]["models"]
@@ -272,7 +273,7 @@ defmodule LLMDB.PackagedTest do
     end
 
     test "snapshot carries NEAR AI chat execution metadata for local runtime overrides" do
-      snapshot = Packaged.snapshot()
+      snapshot = CatalogCache.packaged_snapshot()
 
       if snapshot do
         assert Enum.any?(@local_nearai_chat_model_ids)
@@ -298,7 +299,7 @@ defmodule LLMDB.PackagedTest do
     end
 
     test "snapshot carries Moonshot OpenAI-chat execution metadata for current models" do
-      snapshot = Packaged.snapshot()
+      snapshot = CatalogCache.packaged_snapshot()
 
       if snapshot do
         for provider_id <- ["moonshotai", "moonshotai_cn"],
@@ -322,7 +323,7 @@ defmodule LLMDB.PackagedTest do
     end
 
     test "snapshot carries verified Moonshot Kimi K3 metadata" do
-      snapshot = Packaged.snapshot()
+      snapshot = CatalogCache.packaged_snapshot()
 
       if snapshot do
         model = snapshot["providers"]["moonshotai"]["models"]["kimi-k3"]
@@ -373,7 +374,7 @@ defmodule LLMDB.PackagedTest do
     end
 
     test "snapshot carries Moonshot Kimi K2.5 retirement metadata" do
-      snapshot = Packaged.snapshot()
+      snapshot = CatalogCache.packaged_snapshot()
 
       if snapshot do
         model = snapshot["providers"]["moonshotai"]["models"]["kimi-k2.5"]
@@ -388,7 +389,7 @@ defmodule LLMDB.PackagedTest do
     end
 
     test "snapshot keeps discontinued Moonshot K2 models catalog-only" do
-      snapshot = Packaged.snapshot()
+      snapshot = CatalogCache.packaged_snapshot()
 
       if snapshot do
         for provider_id <- ["moonshotai", "moonshotai_cn"],
@@ -412,7 +413,7 @@ defmodule LLMDB.PackagedTest do
     end
 
     test "snapshot carries OpenCode Zen execution metadata for documented live models" do
-      snapshot = Packaged.snapshot()
+      snapshot = CatalogCache.packaged_snapshot()
 
       if snapshot do
         assert length(@local_opencode_execution_model_ids) == 48
@@ -440,7 +441,7 @@ defmodule LLMDB.PackagedTest do
     end
 
     test "snapshot leaves unverified OpenCode Zen models catalog-only" do
-      snapshot = Packaged.snapshot()
+      snapshot = CatalogCache.packaged_snapshot()
 
       if snapshot do
         opencode_models = snapshot["providers"]["opencode"]["models"]
@@ -456,7 +457,7 @@ defmodule LLMDB.PackagedTest do
     end
 
     test "snapshot carries rerank capability metadata for packaged local rerank models" do
-      snapshot = Packaged.snapshot()
+      snapshot = CatalogCache.packaged_snapshot()
 
       if snapshot do
         assert Enum.any?(@local_cohere_rerank_model_ids)

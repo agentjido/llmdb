@@ -3,10 +3,10 @@ defmodule LLMDB.BedrockErgoMetadataTest do
 
   alias LLMDB.Build.Normalize
   alias LLMDB.Model
-  alias LLMDB.Sources.Local
+  alias LLMDB.Test.CatalogCache
 
   test "Amazon Ergo 1.0 is listed on its Global and US cross-Region profiles" do
-    assert {:ok, data} = Local.load(%{dir: "priv/llm_db/local"})
+    assert {:ok, data} = CatalogCache.load_local()
 
     models =
       data["amazon_bedrock"].models

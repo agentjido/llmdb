@@ -2,11 +2,11 @@ defmodule LLMDB.LLMAPICatalogTest do
   use ExUnit.Case, async: false
 
   alias LLMDB.Loader
-  alias LLMDB.Packaged
   alias LLMDB.Snapshot.Builder
   alias LLMDB.Sources.LLMAPI
   alias LLMDB.Sources.Local
   alias LLMDB.Sources.Remote
+  alias LLMDB.Test.CatalogCache
   alias LLMDB.Test.Index
 
   @models_url "https://api.llmapi.ai/v1/models"
@@ -35,8 +35,7 @@ defmodule LLMDB.LLMAPICatalogTest do
 
   defp load_catalog(_context) do
     on_exit(&Index.clear!/0)
-    {:ok, catalog} = Loader.load()
-    Index.put!(catalog, [])
+    Index.put!(CatalogCache.packaged_catalog(), [])
     :ok
   end
 
@@ -49,7 +48,7 @@ defmodule LLMDB.LLMAPICatalogTest do
     assert provider.runtime.default_headers == %{}
     assert provider.runtime.default_query == %{}
 
-    {:ok, local} = Local.load(%{dir: "priv/llm_db/local"})
+    {:ok, local} = CatalogCache.load_local()
     refute Map.has_key?(local["llmapi"].runtime, :execution)
   end
 
@@ -68,7 +67,7 @@ defmodule LLMDB.LLMAPICatalogTest do
 
   test "retains every cached public model ID under the LLM API namespace" do
     {:ok, source} = LLMAPI.load(%{})
-    models = Packaged.snapshot()["providers"]["llmapi"]["models"]
+    models = CatalogCache.packaged_snapshot()["providers"]["llmapi"]["models"]
     assert source["llmapi"].models != []
     assert Enum.sort(Map.keys(models)) == Enum.sort(Enum.map(source["llmapi"].models, & &1.id))
 

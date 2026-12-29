@@ -2,10 +2,10 @@ defmodule LLMDB.HostedChatContractTest do
   use ExUnit.Case, async: true
 
   alias LLMDB.{ExecutionContract, Model, Pricing, Provider}
-  alias LLMDB.Sources.Local
+  alias LLMDB.Test.CatalogCache
 
   setup_all do
-    {:ok, sources} = Local.load(%{dir: "priv/llm_db/local"})
+    {:ok, sources} = CatalogCache.load_local()
     %{sources: sources}
   end
 

@@ -1,7 +1,7 @@
 defmodule LLMDB.StepFunCatalogTest do
   use ExUnit.Case, async: true
 
-  alias LLMDB.Packaged
+  alias LLMDB.Test.CatalogCache
 
   test "packages separate China and Global runtime contracts" do
     for {id, host} <- [{"stepfun", "stepfun.com"}, {"stepfun_ai", "stepfun.ai"}] do
@@ -81,5 +81,5 @@ defmodule LLMDB.StepFunCatalogTest do
     assert provider("stepfun")["models"]["stepaudio-3-tts"]["pricing"] == nil
   end
 
-  defp provider(id), do: Packaged.snapshot()["providers"][id]
+  defp provider(id), do: CatalogCache.packaged_snapshot()["providers"][id]
 end

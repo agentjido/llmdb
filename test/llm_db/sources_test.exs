@@ -2,6 +2,7 @@ defmodule LLMDB.SourcesTest do
   use ExUnit.Case, async: true
 
   alias LLMDB.Sources.{Config, Local}
+  alias LLMDB.Test.CatalogCache
 
   describe "Local source" do
     test "loads providers and models from TOML directory structure" do
@@ -123,7 +124,7 @@ defmodule LLMDB.SourcesTest do
 
   describe "OpenRouter embedding dimension overlays" do
     test "openai/text-embedding-3-large has correct dimension range" do
-      {:ok, data} = Local.load(%{dir: "priv/llm_db/local"})
+      {:ok, data} = CatalogCache.load_local()
       openrouter = data["openrouter"]
       assert openrouter, "openrouter provider should be present in local overlays"
 
@@ -138,7 +139,7 @@ defmodule LLMDB.SourcesTest do
     end
 
     test "openai/text-embedding-3-small has correct dimension range" do
-      {:ok, data} = Local.load(%{dir: "priv/llm_db/local"})
+      {:ok, data} = CatalogCache.load_local()
 
       model =
         data["openrouter"].models
@@ -152,7 +153,7 @@ defmodule LLMDB.SourcesTest do
     end
 
     test "google/gemini-embedding-001 has flexible dimensions up to 3072" do
-      {:ok, data} = Local.load(%{dir: "priv/llm_db/local"})
+      {:ok, data} = CatalogCache.load_local()
 
       model =
         data["openrouter"].models
@@ -166,7 +167,7 @@ defmodule LLMDB.SourcesTest do
     end
 
     test "baai/bge-m3 has correct fixed dimensions" do
-      {:ok, data} = Local.load(%{dir: "priv/llm_db/local"})
+      {:ok, data} = CatalogCache.load_local()
       model = Enum.find(data["openrouter"].models, &(&1.id == "baai/bge-m3"))
 
       assert model
@@ -177,7 +178,7 @@ defmodule LLMDB.SourcesTest do
     end
 
     test "all 25 openrouter embedding overlays have required dimension fields" do
-      {:ok, data} = Local.load(%{dir: "priv/llm_db/local"})
+      {:ok, data} = CatalogCache.load_local()
 
       expected_ids = ~w[
         openai/text-embedding-3-large
@@ -224,7 +225,7 @@ defmodule LLMDB.SourcesTest do
 
   describe "Azure embedding overlays" do
     test "embedding models are not chat-capable" do
-      {:ok, data} = Local.load(%{dir: "priv/llm_db/local"})
+      {:ok, data} = CatalogCache.load_local()
 
       models_by_id = Map.new(data["azure"].models, &{&1.id, &1})
 
@@ -250,7 +251,7 @@ defmodule LLMDB.SourcesTest do
 
   describe "Azure lifecycle overlays" do
     test "retirement schedule entries are captured for exact model IDs" do
-      {:ok, data} = Local.load(%{dir: "priv/llm_db/local"})
+      {:ok, data} = CatalogCache.load_local()
 
       models_by_id = Map.new(data["azure"].models, &{&1.id, &1})
 

@@ -4,7 +4,7 @@ defmodule LLMDB.OpenAIGPT62Test do
   alias LLMDB.Build.Normalize
   alias LLMDB.Model
   alias LLMDB.Pricing
-  alias LLMDB.Sources.Local
+  alias LLMDB.Test.CatalogCache
 
   @ids ~w(gpt-6.2-astra gpt-6.2-sol)
 
@@ -72,7 +72,7 @@ defmodule LLMDB.OpenAIGPT62Test do
   end
 
   defp model(id) do
-    {:ok, data} = Local.load(%{dir: "priv/llm_db/local"})
+    {:ok, data} = CatalogCache.load_local()
 
     data["openai"].models
     |> Normalize.normalize_models()

@@ -6,9 +6,9 @@ defmodule LLMDB.DeepinfraDiscountPricingTest do
   alias LLMDB.Merge
   alias LLMDB.Model
   alias LLMDB.Pricing
-  alias LLMDB.Sources.Local
   alias LLMDB.Sources.ModelsDev
   alias LLMDB.Sources.Remote
+  alias LLMDB.Test.CatalogCache
 
   @expected %{
     "Qwen/Qwen3.8-27B" => %{input: 0.15, output: 1.875, cache_read: 0.0375},
@@ -27,7 +27,7 @@ defmodule LLMDB.DeepinfraDiscountPricingTest do
       )
 
     remote = ModelsDev.transform(upstream)
-    {:ok, local} = Local.load(%{dir: "priv/llm_db/local"})
+    {:ok, local} = CatalogCache.load_local()
 
     models =
       remote["deepinfra"].models

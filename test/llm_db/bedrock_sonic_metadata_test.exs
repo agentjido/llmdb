@@ -1,14 +1,11 @@
 defmodule LLMDB.BedrockSonicMetadataTest do
   use ExUnit.Case, async: true
 
-  alias LLMDB.{Catalog, Loader, Model}
-  alias LLMDB.Snapshot.Builder
+  alias LLMDB.{Catalog, Model}
+  alias LLMDB.Test.CatalogCache
 
-  @tag :tmp_dir
-  test "the retired Nova Sonic resolves to a distinct active successor", %{tmp_dir: tmp_dir} do
-    assert {:ok, artifact} = Builder.build(output_dir: tmp_dir)
-    %{snapshot_path: path} = Builder.write!(artifact)
-    assert {:ok, catalog} = Loader.load(snapshot_source: {:file, path})
+  test "the retired Nova Sonic resolves to a distinct active successor" do
+    catalog = CatalogCache.built_catalog()
 
     assert {:ok, {:amazon_bedrock, "amazon.nova-sonic-v1:0", original}} =
              Catalog.resolve_model(catalog, :amazon_bedrock, "amazon.nova-sonic-v1:0")

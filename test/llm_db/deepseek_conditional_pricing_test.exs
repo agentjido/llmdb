@@ -5,14 +5,14 @@ defmodule LLMDB.DeepSeekConditionalPricingTest do
   alias LLMDB.Loader
   alias LLMDB.Model
   alias LLMDB.Pricing
-  alias LLMDB.Sources.Local
+  alias LLMDB.Test.CatalogCache
 
   @flash_ids ~w(deepseek-flash deepseek-v4-flash deepseek-v4-flash-vision-exp)
   @ids @flash_ids ++ ["deepseek-v4-pro"]
   @meters ~w(input_tokens output_tokens cache_read_tokens)
 
   setup_all do
-    {:ok, data} = Local.load(%{dir: "priv/llm_db/local"})
+    {:ok, data} = CatalogCache.load_local()
 
     models =
       data["deepseek"].models
@@ -145,7 +145,12 @@ defmodule LLMDB.DeepSeekConditionalPricingTest do
 
   test "packaged loading preserves every tariff and never regenerates a reasoning charge", ctx do
     assert {:ok, loaded} =
-             Loader.load(allow: %{deepseek: @ids}, deny: %{}, prefer: [], custom: %{})
+             Loader.load_document(CatalogCache.packaged_snapshot(),
+               allow: %{deepseek: @ids},
+               deny: %{},
+               prefer: [],
+               custom: %{}
+             )
 
     assert length(loaded.models.deepseek) == 4
 

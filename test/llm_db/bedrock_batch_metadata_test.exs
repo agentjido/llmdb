@@ -3,10 +3,10 @@ defmodule LLMDB.BedrockBatchMetadataTest do
 
   alias LLMDB.Build.Normalize
   alias LLMDB.Model
-  alias LLMDB.Sources.Local
+  alias LLMDB.Test.CatalogCache
 
   test "Nova Lite and Nova Pro declare batch inference support" do
-    assert {:ok, data} = Local.load(%{dir: "priv/llm_db/local"})
+    assert {:ok, data} = CatalogCache.load_local()
 
     models =
       data["amazon_bedrock"].models

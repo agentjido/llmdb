@@ -3,7 +3,7 @@ defmodule LLMDB.OpenAIEmbeddingPricingTest do
 
   alias LLMDB.Build.Normalize
   alias LLMDB.Model
-  alias LLMDB.Sources.Local
+  alias LLMDB.Test.CatalogCache
 
   @expected %{
     "text-embedding-3-small" =>
@@ -15,7 +15,7 @@ defmodule LLMDB.OpenAIEmbeddingPricingTest do
   }
 
   setup_all do
-    {:ok, data} = Local.load(%{dir: "priv/llm_db/local"})
+    {:ok, data} = CatalogCache.load_local()
 
     models =
       data["openai"].models

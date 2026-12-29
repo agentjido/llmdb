@@ -1,8 +1,8 @@
 defmodule LLMDB.InferenceCatalogTest do
   use ExUnit.Case, async: false
 
-  alias LLMDB.Packaged
   alias LLMDB.Sources.{InferenceNet, Remote}
+  alias LLMDB.Test.CatalogCache
 
   @models_url "https://api.inference.net/v1/models"
 
@@ -17,7 +17,7 @@ defmodule LLMDB.InferenceCatalogTest do
 
   test "retains every cached public model and removes stale models.dev entries" do
     {:ok, source} = InferenceNet.load(%{})
-    models = Packaged.snapshot()["providers"]["inference"]["models"]
+    models = CatalogCache.packaged_snapshot()["providers"]["inference"]["models"]
 
     assert source["inference"].models != []
     assert Enum.sort(Map.keys(models)) == Enum.sort(Enum.map(source["inference"].models, & &1.id))

@@ -2,6 +2,7 @@ defmodule LLMDB.ContextPriceBandsTest do
   use ExUnit.Case, async: true
 
   alias LLMDB.{Loader, Pricing}
+  alias LLMDB.Test.CatalogCache
 
   @cases [
     {:openai, ~w(gpt-5.6 gpt-5.6-sol gpt-5.6-terra gpt-5.6-luna gpt-6-astra gpt-6-sol gpt-6-luna),
@@ -23,7 +24,13 @@ defmodule LLMDB.ContextPriceBandsTest do
         Map.update(acc, provider, ids, &(&1 ++ ids))
       end)
 
-    {:ok, loaded} = Loader.load(allow: allow, deny: %{}, prefer: [], custom: %{})
+    {:ok, loaded} =
+      Loader.load_document(CatalogCache.packaged_snapshot(),
+        allow: allow,
+        deny: %{},
+        prefer: [],
+        custom: %{}
+      )
 
     %{
       models:

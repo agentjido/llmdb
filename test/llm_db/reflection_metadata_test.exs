@@ -5,14 +5,13 @@ defmodule LLMDB.ReflectionMetadataTest do
   alias LLMDB.ExecutionContract
   alias LLMDB.Generated.ProviderRegistry
   alias LLMDB.Model
-  alias LLMDB.Packaged
   alias LLMDB.Provider
-  alias LLMDB.Sources.Local
+  alias LLMDB.Test.CatalogCache
 
   @model_id "Beam-1.0-501B-A23B"
 
   setup_all do
-    {:ok, data} = Local.load(%{dir: "priv/llm_db/local"})
+    {:ok, data} = CatalogCache.load_local()
     reflection = Map.fetch!(data, "reflection")
 
     provider =
@@ -93,7 +92,7 @@ defmodule LLMDB.ReflectionMetadataTest do
   end
 
   test "packaged catalog includes Reflection with free beta prices and no global reasoning default" do
-    provider = Packaged.snapshot()["providers"]["reflection"]
+    provider = CatalogCache.packaged_snapshot()["providers"]["reflection"]
     assert is_map(provider)
     assert provider["runtime"]["auth"]["env"] == ["REFLECTION_API_KEY"]
     refute provider["catalog_only"]

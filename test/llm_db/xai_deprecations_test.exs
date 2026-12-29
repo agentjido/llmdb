@@ -6,10 +6,8 @@ defmodule LLMDB.XAIDeprecationsTest do
   alias LLMDB.Model
   alias LLMDB.Pricing
   alias LLMDB.Provider
-  alias LLMDB.Snapshot.Builder
-  alias LLMDB.Sources.Local
+  alias LLMDB.Test.CatalogCache
 
-  @local_dir "priv/llm_db/local"
   @deprecated_at "2026-05-07"
   @retires_at "2026-05-15T19:00:00Z"
 
@@ -71,16 +69,10 @@ defmodule LLMDB.XAIDeprecationsTest do
     assert pricing_rate(image, "image.output.2k") == 0.07
   end
 
-  @tag :tmp_dir
-  test "the historical Grok coding replacement retains its two price bands after retirement", %{
-    tmp_dir: tmp_dir
-  } do
-    assert {:ok, artifact} = Builder.build(output_dir: tmp_dir)
-    %{snapshot_path: path} = Builder.write!(artifact)
-
+  test "the historical Grok coding replacement retains its two price bands after retirement" do
     assert {:ok, catalog} =
-             Loader.load(
-               snapshot_source: {:file, path},
+             Loader.load_document(
+               CatalogCache.built_snapshot().document,
                allow: %{xai: ~w(grok-code-fast-1 grok-build-0.1)},
                deny: %{},
                prefer: [],
@@ -159,7 +151,7 @@ defmodule LLMDB.XAIDeprecationsTest do
   end
 
   defp xai_local_data do
-    {:ok, data} = Local.load(%{dir: @local_dir})
+    {:ok, data} = CatalogCache.load_local()
     Map.fetch!(data, "xai")
   end
 

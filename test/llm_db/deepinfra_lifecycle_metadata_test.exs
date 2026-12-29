@@ -3,7 +3,7 @@ defmodule LLMDB.DeepinfraLifecycleMetadataTest do
 
   alias LLMDB.Build.Normalize
   alias LLMDB.Model
-  alias LLMDB.Sources.Local
+  alias LLMDB.Test.CatalogCache
 
   @expected [
     {"zai-org/GLM-4.7-Flash", "2026-09-10T22:32:08Z", "zai-org/GLM-5.3-Flash", "deprecated"},
@@ -37,7 +37,7 @@ defmodule LLMDB.DeepinfraLifecycleMetadataTest do
   ]
 
   test "local and packaged metadata preserve provider deprecation timestamps and replacements" do
-    {:ok, local} = Local.load(%{dir: "priv/llm_db/local"})
+    {:ok, local} = CatalogCache.load_local()
 
     overlays =
       local["deepinfra"].models
@@ -71,7 +71,7 @@ defmodule LLMDB.DeepinfraLifecycleMetadataTest do
   end
 
   test "scheduled deprecation takes effect at the exact UTC timestamp" do
-    {:ok, local} = Local.load(%{dir: "priv/llm_db/local"})
+    {:ok, local} = CatalogCache.load_local()
 
     model =
       local["deepinfra"].models

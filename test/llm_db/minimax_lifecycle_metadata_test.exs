@@ -3,9 +3,8 @@ defmodule LLMDB.MinimaxLifecycleMetadataTest do
 
   alias LLMDB.Build.Normalize
   alias LLMDB.Model
-  alias LLMDB.Sources.Local
+  alias LLMDB.Test.CatalogCache
 
-  @local_dir "priv/llm_db/local"
   @providers ~w[minimax minimax_cn minimax_coding_plan minimax_cn_coding_plan]
   @retired_ids ~w[MiniMax-M2 MiniMax-M2.1]
 
@@ -21,7 +20,7 @@ defmodule LLMDB.MinimaxLifecycleMetadataTest do
   @replacement "MiniMax-M3.1-Flash"
 
   setup_all do
-    {:ok, local} = Local.load(%{dir: @local_dir})
+    {:ok, local} = CatalogCache.load_local()
     snapshot = "priv/llm_db/snapshot.json" |> File.read!() |> Jason.decode!()
     %{local: local, packaged: snapshot["providers"]}
   end

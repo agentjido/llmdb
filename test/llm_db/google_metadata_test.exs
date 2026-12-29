@@ -7,10 +7,8 @@ defmodule LLMDB.GoogleMetadataTest do
   alias LLMDB.Model
   alias LLMDB.Pricing
   alias LLMDB.Provider
-  alias LLMDB.Sources.Local
   alias LLMDB.Validate
-
-  @local_dir "priv/llm_db/local"
+  alias LLMDB.Test.CatalogCache
 
   @retired_lifecycle %{
     "gemini-2.0-flash" => {"2026-06-01", "gemini-3.6-flash"},
@@ -523,7 +521,7 @@ defmodule LLMDB.GoogleMetadataTest do
   defp google_provider_and_models, do: local_provider_and_models(:google)
 
   defp local_provider_and_models(provider_id) do
-    {:ok, data} = Local.load(%{dir: @local_dir})
+    {:ok, data} = CatalogCache.load_local()
     local = Map.fetch!(data, Atom.to_string(provider_id))
     provider = local |> Map.delete(:models) |> Map.put(:id, provider_id) |> Provider.new!()
 

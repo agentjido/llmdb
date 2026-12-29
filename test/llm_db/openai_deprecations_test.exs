@@ -4,10 +4,8 @@ defmodule LLMDB.OpenAIDeprecationsTest do
   alias LLMDB.Build.Normalize
   alias LLMDB.Model
   alias LLMDB.Provider
-  alias LLMDB.Sources.Local
   alias LLMDB.Test.Index, as: Store
-
-  @local_dir "priv/llm_db/local"
+  alias LLMDB.Test.CatalogCache
 
   @expected_lifecycle %{
     "babbage-002" => %{
@@ -382,7 +380,7 @@ defmodule LLMDB.OpenAIDeprecationsTest do
   end
 
   defp openai_provider_and_models do
-    {:ok, data} = Local.load(%{dir: @local_dir})
+    {:ok, data} = CatalogCache.load_local()
     openai = Map.fetch!(data, "openai")
     provider = openai |> Map.delete(:models) |> Map.put(:id, :openai) |> Provider.new!()
 

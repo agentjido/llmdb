@@ -4,12 +4,12 @@ defmodule LLMDB.GoogleConditionalPricingTest do
   alias LLMDB.Build.Normalize
   alias LLMDB.Model
   alias LLMDB.Pricing
-  alias LLMDB.Sources.Local
+  alias LLMDB.Test.CatalogCache
 
   @models ~w(gemini-3.1-pro-preview gemini-3.1-pro-preview-customtools)
 
   setup_all do
-    {:ok, data} = Local.load(%{dir: "priv/llm_db/local"})
+    {:ok, data} = CatalogCache.load_local()
 
     models =
       data["google"].models

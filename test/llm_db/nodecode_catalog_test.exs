@@ -5,7 +5,8 @@ defmodule LLMDB.NodecodeCatalogTest do
   alias LLMDB.Generated.ProviderRegistry
   alias LLMDB.Maintenance.Pricing, as: MaintenancePricing
   alias LLMDB.Snapshot.Builder
-  alias LLMDB.Sources.{Config, Local, ModelsDev, Remote}
+  alias LLMDB.Sources.{Config, ModelsDev, Remote}
+  alias LLMDB.Test.CatalogCache
 
   @moduletag :tmp_dir
 
@@ -17,7 +18,7 @@ defmodule LLMDB.NodecodeCatalogTest do
       )
 
     remote = ModelsDev.transform(Map.take(upstream, ["nodecode"]))
-    {:ok, local} = Local.load(%{dir: "priv/llm_db/local"})
+    {:ok, local} = CatalogCache.load_local()
 
     sources =
       for layer <- [remote, local] do
