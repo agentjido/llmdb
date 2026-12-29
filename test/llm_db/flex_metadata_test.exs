@@ -1,10 +1,10 @@
 defmodule LLMDB.FlexMetadataTest do
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
 
   alias LLMDB.{Catalog, Engine, Loader, Pricing}
   alias LLMDB.Enrich.Flex
   alias LLMDB.Snapshot.Builder
-  alias LLMDB.Sources.{Config, Remote}
+  alias LLMDB.Sources.{Config, ModelsDev, OpenRouter, Remote}
 
   test "cached Flex prices retain provider eligibility and model overrides" do
     route = %{"body" => %{"service_tier" => "flex"}}
@@ -236,19 +236,19 @@ defmodule LLMDB.FlexMetadataTest do
   end
 
   defp build_from_checked_in_sources(tmp_dir) do
-    keys = [:models_dev_cache_dir, :openrouter_cache_dir]
-    original_dirs = Map.new(keys, &{&1, Application.fetch_env!(:llm_db, &1)})
+    upstream = %{cache_dir: "priv/llm_db/upstream"}
 
-    for key <- keys do
-      Application.put_env(:llm_db, key, "priv/llm_db/upstream")
-    end
-
-    try do
-      Builder.build(output_dir: tmp_dir)
-    after
-      for {key, dir} <- original_dirs do
-        Application.put_env(:llm_db, key, dir)
+    sources =
+      for {source, opts} <- Application.fetch_env!(:llm_db, :sources) do
+        if source in [ModelsDev, OpenRouter],
+          do: {source, Map.merge(opts, upstream)},
+          else: {source, opts}
       end
-    end
+
+    Builder.build(
+      sources: sources,
+      lifecycle_policy: "priv/llm_db/local/deprecated-families.toml",
+      output_dir: tmp_dir
+    )
   end
 end
