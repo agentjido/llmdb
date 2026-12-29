@@ -5,6 +5,7 @@ defmodule LLMDB.Test.CatalogCache do
 
   alias LLMDB.{Loader, Packaged}
   alias LLMDB.Snapshot.Builder
+  alias LLMDB.Test.Index
 
   @doc "The checked-in sources in `priv/llm_db/local`, as `LLMDB.Sources.Local.load/1` returns them."
   def load_local do
@@ -22,6 +23,9 @@ defmodule LLMDB.Test.CatalogCache do
       load!(packaged_snapshot(), opts)
     end
   end
+
+  @doc "The default packaged catalog as an index for `LLMDB.Test.Index.install!/1`."
+  def packaged_index, do: cached(:packaged_index, fn -> Index.build!(packaged_catalog()) end)
 
   @doc """
   A snapshot built from the test-configured sources, written to disk and read

@@ -17,25 +17,26 @@ defmodule LLMDB.LLMAPICatalogTest do
     llama-3.3-70b-instruct ministral-8b-2512
   )
 
-  setup :load_catalog
+  setup_all do
+    dir = Path.join(System.tmp_dir!(), "llmapi_catalog_#{System.unique_integer([:positive])}")
 
-  defp load_catalog(%{contract_fixture: true, tmp_dir: tmp_dir}) do
     sources = [
       {LLMAPI, %{cache_dir: Path.expand("../fixtures/llmapi", __DIR__)}},
       {Local, %{dir: "priv/llm_db/local"}}
     ]
 
-    {:ok, artifact} = Builder.build(sources: sources, output_dir: tmp_dir)
+    {:ok, artifact} = Builder.build(sources: sources, output_dir: dir)
     %{snapshot_path: path} = Builder.write!(artifact)
-    on_exit(&Index.clear!/0)
     {:ok, catalog} = Loader.load(snapshot_source: {:file, path})
-    Index.put!(catalog, [])
-    %{generated_at: artifact.snapshot["generated_at"]}
+    File.rm_rf!(dir)
+    %{fixture_index: Index.build!(catalog), generated_at: artifact.snapshot["generated_at"]}
   end
 
-  defp load_catalog(_context) do
-    on_exit(&Index.clear!/0)
-    Index.put!(CatalogCache.packaged_catalog(), [])
+  setup context do
+    if context[:contract_fixture],
+      do: Index.install!(context.fixture_index),
+      else: Index.install!(CatalogCache.packaged_index())
+
     :ok
   end
 
@@ -52,7 +53,6 @@ defmodule LLMDB.LLMAPICatalogTest do
     refute Map.has_key?(local["llmapi"].runtime, :execution)
   end
 
-  @tag :tmp_dir
   @tag :contract_fixture
   test "distinct audio and image prices cannot use the legacy flat input rate" do
     for id <-
@@ -119,7 +119,6 @@ defmodule LLMDB.LLMAPICatalogTest do
     end
   end
 
-  @tag :tmp_dir
   @tag :contract_fixture
   test "reviewed chat models resolve exact wire IDs with text and tool-based object contracts" do
     for id <- @initial_models do
@@ -158,7 +157,6 @@ defmodule LLMDB.LLMAPICatalogTest do
              LLMDB.model("llmapi:claude-haiku-4.5")
   end
 
-  @tag :tmp_dir
   @tag :contract_fixture
   test "media, mixed-protocol and Responses-only models cannot execute through Chat" do
     for id <- ["amazon.titan-embed-text-v2:0", "gpt-5-pro", "gpt-5.6-sol"] do
@@ -181,7 +179,6 @@ defmodule LLMDB.LLMAPICatalogTest do
     assert model.extra["reported_modalities"]["input_modalities"] == ["text", "image"]
   end
 
-  @tag :tmp_dir
   @tag :contract_fixture
   test "GPT-5 chat contracts follow retirement at snapshot build time", %{generated_at: timestamp} do
     assert {:ok, generated_at, _offset} = DateTime.from_iso8601(timestamp)

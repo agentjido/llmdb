@@ -5,8 +5,16 @@ defmodule LLMDB.Test.Index do
 
   def clear!, do: PackagedLookup.clear()
 
-  def put!(snapshot, _opts) do
+  def put!(snapshot, _opts), do: snapshot |> build!() |> install!()
+
+  @doc "Make a built index the catalog that LLMDB reads until the test exits."
+  def install!(db) do
     ExUnit.Callbacks.on_exit(__MODULE__, &clear!/0)
+    :persistent_term.put({PackagedLookup, :catalog}, db)
+  end
+
+  @doc "Write a catalog snapshot to an in-memory packaged index."
+  def build!(snapshot) do
     revision = String.duplicate("a", 64)
 
     providers =
@@ -46,15 +54,12 @@ defmodule LLMDB.Test.Index do
       {:ok, db} = CDB.with_open(path, &CDB.prepare/1)
       provider_ids = Enum.map(providers, & &1.id)
 
-      db =
-        Map.merge(db, %{
-          generation: make_ref(),
-          providers: provider_ids,
-          provider_ids: MapSet.new(provider_ids),
-          generated_at: nil
-        })
-
-      :persistent_term.put({PackagedLookup, :catalog}, db)
+      Map.merge(db, %{
+        generation: make_ref(),
+        providers: provider_ids,
+        provider_ids: MapSet.new(provider_ids),
+        generated_at: nil
+      })
     after
       File.rm_rf!(directory)
     end

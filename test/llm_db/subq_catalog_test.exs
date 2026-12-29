@@ -1,13 +1,12 @@
 defmodule LLMDB.SubQCatalogTest do
   use ExUnit.Case, async: false
 
+  alias LLMDB.Test.CatalogCache
   alias LLMDB.Test.Index
 
   setup do
-    on_exit(&LLMDB.PackagedLookup.clear/0)
-    catalog = LLMDB.Test.CatalogCache.packaged_catalog()
-    Index.put!(catalog, [])
-    ids = for {{:subq, id}, _} <- catalog.models_by_key, do: id
+    Index.install!(CatalogCache.packaged_index())
+    ids = for {{:subq, id}, _} <- CatalogCache.packaged_catalog().models_by_key, do: id
     {:ok, snapshot_ids: ids}
   end
 
