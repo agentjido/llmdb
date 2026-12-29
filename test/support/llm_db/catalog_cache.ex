@@ -5,11 +5,12 @@ defmodule LLMDB.Test.CatalogCache do
 
   alias LLMDB.{Archive, Loader, Packaged}
   alias LLMDB.Snapshot.Builder
+  alias LLMDB.Sources.Local
   alias LLMDB.Test.Index
 
-  @doc "The checked-in sources in `priv/llm_db/local`, as `LLMDB.Sources.Local.load/1` returns them."
+  @doc "The checked-in sources in `priv/llm_db/local`, as `Local.load/1` returns them."
   def load_local do
-    cached(:local, fn -> LLMDB.Sources.Local.load(%{dir: "priv/llm_db/local"}) end)
+    cached(:local, fn -> Local.load(%{dir: "priv/llm_db/local"}) end)
   end
 
   @doc "The packaged snapshot file decoded as plain JSON, without migration or validation."
@@ -76,18 +77,18 @@ defmodule LLMDB.Test.CatalogCache do
     key = {__MODULE__, name}
 
     case :persistent_term.get(key, :missing) do
-      :missing ->
-        :global.trans({key, self()}, fn ->
-          case :persistent_term.get(key, :missing) do
-            :missing ->
-              value = compute.()
-              :persistent_term.put(key, value)
-              value
+      :missing -> :global.trans({key, self()}, fn -> compute_once(key, compute) end)
+      value -> value
+    end
+  end
 
-            value ->
-              value
-          end
-        end)
+  # Another test may have computed the value while this one waited for the lock.
+  defp compute_once(key, compute) do
+    case :persistent_term.get(key, :missing) do
+      :missing ->
+        value = compute.()
+        :persistent_term.put(key, value)
+        value
 
       value ->
         value

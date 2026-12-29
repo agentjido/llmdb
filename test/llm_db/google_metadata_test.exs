@@ -7,8 +7,8 @@ defmodule LLMDB.GoogleMetadataTest do
   alias LLMDB.Model
   alias LLMDB.Pricing
   alias LLMDB.Provider
-  alias LLMDB.Validate
   alias LLMDB.Test.CatalogCache
+  alias LLMDB.Validate
 
   @retired_lifecycle %{
     "gemini-2.0-flash" => {"2026-06-01", "gemini-3.6-flash"},

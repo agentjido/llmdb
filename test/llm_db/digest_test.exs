@@ -2,6 +2,7 @@ defmodule LLMDB.DigestTest do
   use ExUnit.Case, async: true
 
   alias LLMDB.{Digest, Loader, Snapshot}
+  alias LLMDB.Test.CatalogCache
 
   # The eager forms the streamed digests replace. A digest must keep hashing the
   # bytes `term_to_binary/1` produces for these, or every published snapshot ID
@@ -83,7 +84,7 @@ defmodule LLMDB.DigestTest do
 
   describe "Loader.compute_digest/4" do
     test "hashes what the eager canonical form hashed" do
-      snapshot = LLMDB.Test.CatalogCache.packaged_catalog()
+      snapshot = CatalogCache.packaged_catalog()
       runtime = LLMDB.Runtime.compile(provider_ids: Enum.map(snapshot.providers, & &1.id))
 
       semantic_catalog = %{
@@ -163,7 +164,7 @@ defmodule LLMDB.DigestTest do
     |> Map.drop(["snapshot_id", "generated_at", "captured_at", "integration_suite_version"])
   end
 
-  defp packaged_document, do: LLMDB.Test.CatalogCache.packaged_json()
+  defp packaged_document, do: CatalogCache.packaged_json()
 
   defp generate(seed, generator) do
     :rand.seed(:exsss, {seed, seed, seed})
