@@ -473,25 +473,28 @@
       "name": "Abliterated Large Flash",
       "object": "model",
       "price_summary": {
-        "basis": "single_provider",
+        "basis": "lowest_provider",
         "prices": [
           {
             "component": "input",
+            "max_price": "1.25",
             "price": "1",
             "unit": "1m_tokens"
           },
           {
             "component": "output",
+            "max_price": "2.5",
             "price": "2",
             "unit": "1m_tokens"
           },
           {
             "component": "cache_read",
+            "max_price": "0.125",
             "price": "0.1",
             "unit": "1m_tokens"
           }
         ],
-        "provider_count": 1,
+        "provider_count": 2,
         "status": "priced"
       },
       "pricing": {
@@ -526,6 +529,34 @@
           "tools": true,
           "vision": true,
           "web_search": true,
+          "zdr": false
+        },
+        {
+          "cancellation": false,
+          "contextSize": 1000000,
+          "defaultReasoningLevel": "high",
+          "json_output": true,
+          "modelName": "abliteration-abliterated-model-large-flash:include_venice_system_prompt=false",
+          "parallelToolCalls": false,
+          "pricing": {
+            "completion": "0.0025",
+            "input_cache_read": "0.000125",
+            "prompt": "0.00125"
+          },
+          "providerId": "venice",
+          "reasoning": true,
+          "reasoningLevels": [
+            "none",
+            "low",
+            "high",
+            "max"
+          ],
+          "stability": "beta",
+          "streaming": true,
+          "structured_outputs": true,
+          "tools": true,
+          "vision": true,
+          "web_search": false,
           "zdr": false
         }
       ],
@@ -580,25 +611,28 @@
       "name": "Abliterated Large Flash v2",
       "object": "model",
       "price_summary": {
-        "basis": "single_provider",
+        "basis": "lowest_provider",
         "prices": [
           {
             "component": "input",
+            "max_price": "1.25",
             "price": "1",
             "unit": "1m_tokens"
           },
           {
             "component": "output",
+            "max_price": "2.5",
             "price": "2",
             "unit": "1m_tokens"
           },
           {
             "component": "cache_read",
+            "max_price": "0.125",
             "price": "0.1",
             "unit": "1m_tokens"
           }
         ],
-        "provider_count": 1,
+        "provider_count": 2,
         "status": "priced"
       },
       "pricing": {
@@ -633,6 +667,34 @@
           "tools": true,
           "vision": true,
           "web_search": true,
+          "zdr": false
+        },
+        {
+          "cancellation": false,
+          "contextSize": 1000000,
+          "defaultReasoningLevel": "high",
+          "json_output": true,
+          "modelName": "abliteration-abliterated-model-large-flash-v2:include_venice_system_prompt=false",
+          "parallelToolCalls": false,
+          "pricing": {
+            "completion": "0.0025",
+            "input_cache_read": "0.000125",
+            "prompt": "0.00125"
+          },
+          "providerId": "venice",
+          "reasoning": true,
+          "reasoningLevels": [
+            "none",
+            "low",
+            "high",
+            "max"
+          ],
+          "stability": "beta",
+          "streaming": true,
+          "structured_outputs": true,
+          "tools": true,
+          "vision": true,
+          "web_search": false,
           "zdr": false
         }
       ],
@@ -703,7 +765,7 @@
             "unit": "1m_tokens"
           }
         ],
-        "provider_count": 1,
+        "provider_count": 2,
         "status": "priced"
       },
       "pricing": {
@@ -737,6 +799,33 @@
           "tools": true,
           "vision": false,
           "web_search": true,
+          "zdr": false
+        },
+        {
+          "cancellation": false,
+          "contextSize": 1000000,
+          "defaultReasoningLevel": "max",
+          "json_output": true,
+          "modelName": "abliteration-abliterated-model-large-v2:include_venice_system_prompt=false",
+          "parallelToolCalls": false,
+          "pricing": {
+            "completion": "0.005",
+            "input_cache_read": "0.0003",
+            "prompt": "0.003"
+          },
+          "providerId": "venice",
+          "reasoning": true,
+          "reasoningLevels": [
+            "low",
+            "high",
+            "max"
+          ],
+          "stability": "beta",
+          "streaming": true,
+          "structured_outputs": true,
+          "tools": true,
+          "vision": false,
+          "web_search": false,
           "zdr": false
         }
       ],
@@ -917,7 +1006,7 @@
           "cancellation": false,
           "contextSize": 1000000,
           "json_output": true,
-          "modelName": "arlen-1",
+          "modelName": "arlen-1:include_venice_system_prompt=false",
           "parallelToolCalls": false,
           "pricing": {
             "completion": "0.00625",
@@ -4248,21 +4337,21 @@
         "prices": [
           {
             "component": "input",
-            "list_price": "0.44",
+            "list_price": "0.374",
             "max_price": "0.44",
-            "price": "0.308",
+            "price": "0.3366",
             "unit": "1m_tokens"
           },
           {
             "component": "output",
-            "list_price": "1.32",
+            "list_price": "1.122",
             "max_price": "1.32",
-            "price": "0.924",
+            "price": "1.0098",
             "unit": "1m_tokens"
           },
           {
             "component": "cache_read",
-            "max_price": "0.0308",
+            "max_price": "0.044",
             "price": "0.028",
             "unit": "1m_tokens"
           }
@@ -4282,7 +4371,6 @@
           "cancellation": false,
           "contextSize": 1000000,
           "defaultReasoningLevel": "max",
-          "discount": "0.3",
           "json_output": true,
           "modelName": "deepseek-v4-flash-0731",
           "parallelToolCalls": false,
@@ -4329,6 +4417,7 @@
           "providerId": "alibaba",
           "reasoning": true,
           "reasoningLevels": [
+            "none",
             "high",
             "max"
           ],
@@ -4355,6 +4444,7 @@
           "providerId": "novita",
           "reasoning": true,
           "reasoningLevels": [
+            "none",
             "high",
             "max"
           ],
@@ -4382,6 +4472,7 @@
           "providerId": "canopywave",
           "reasoning": true,
           "reasoningLevels": [
+            "none",
             "high",
             "max"
           ],
@@ -4562,17 +4653,17 @@
         "prices": [
           {
             "component": "input",
-            "price": "0.66",
+            "price": "1.32",
             "unit": "1m_tokens"
           },
           {
             "component": "output",
-            "price": "1.98",
+            "price": "3.96",
             "unit": "1m_tokens"
           },
           {
             "component": "cache_read",
-            "price": "0.022",
+            "price": "0.044",
             "unit": "1m_tokens"
           }
         ],
@@ -4581,10 +4672,10 @@
         "time_of_day": true
       },
       "pricing": {
-        "completion": "0.00000198",
-        "input_cache_read": "0.000000022",
-        "pricing_window": "off-peak",
-        "prompt": "0.00000066"
+        "completion": "0.00000396",
+        "input_cache_read": "0.000000044",
+        "pricing_window": "peak",
+        "prompt": "0.00000132"
       },
       "providers": [
         {
@@ -4594,10 +4685,10 @@
           "modelName": "deepseek-v4-pro",
           "parallelToolCalls": false,
           "pricing": {
-            "completion": "0.00198",
-            "input_cache_read": "0.000022",
-            "pricing_window": "off-peak",
-            "prompt": "0.00066",
+            "completion": "0.00396",
+            "input_cache_read": "0.000044",
+            "pricing_window": "peak",
+            "prompt": "0.00132",
             "schedule": {
               "base": {
                 "completion": "0.00198",
@@ -4778,6 +4869,7 @@
           "providerId": "alibaba",
           "reasoning": true,
           "reasoningLevels": [
+            "none",
             "low",
             "high",
             "max"
@@ -4805,6 +4897,7 @@
           "providerId": "togetherai",
           "reasoning": true,
           "reasoningLevels": [
+            "none",
             "low",
             "high",
             "max"
@@ -4832,6 +4925,7 @@
           "providerId": "novita",
           "reasoning": true,
           "reasoningLevels": [
+            "none",
             "low",
             "high",
             "max"
@@ -4922,6 +5016,7 @@
           "providerId": "canopywave",
           "reasoning": true,
           "reasoningLevels": [
+            "none",
             "low",
             "high",
             "max"
@@ -5191,6 +5286,7 @@
           "providerId": "nebius",
           "reasoning": true,
           "reasoningLevels": [
+            "none",
             "low",
             "high",
             "max"
@@ -5219,6 +5315,7 @@
           "providerId": "togetherai",
           "reasoning": true,
           "reasoningLevels": [
+            "none",
             "low",
             "high",
             "max"
@@ -5294,25 +5391,25 @@
           {
             "component": "input",
             "max_price": "0.354",
-            "price": "0.15",
+            "price": "0.24",
             "unit": "1m_tokens"
           },
           {
             "component": "output",
             "max_price": "1.416",
-            "price": "0.6",
+            "price": "0.96",
             "unit": "1m_tokens"
           },
           {
             "component": "cache_read",
             "max_price": "0.0354",
-            "price": "0.003",
+            "price": "0.0048",
             "unit": "1m_tokens"
           },
           {
             "component": "cache_write_5m",
             "max_price": "0.3363",
-            "price": "0.15",
+            "price": "0.3",
             "unit": "1m_tokens"
           }
         ],
@@ -5321,11 +5418,11 @@
         "time_of_day": true
       },
       "pricing": {
-        "completion": "0.0000006",
-        "input_cache_read": "0.000000003",
-        "input_cache_write": "0.00000015",
-        "pricing_window": "off-peak",
-        "prompt": "0.00000015"
+        "completion": "0.0000012",
+        "input_cache_read": "0.000000006",
+        "input_cache_write": "0.0000003",
+        "pricing_window": "peak",
+        "prompt": "0.0000003"
       },
       "providers": [
         {
@@ -5336,11 +5433,11 @@
           "modelName": "deepseek-flash",
           "parallelToolCalls": false,
           "pricing": {
-            "completion": "0.0006",
-            "input_cache_read": "0.000003",
-            "input_cache_write": "0.00015",
-            "pricing_window": "off-peak",
-            "prompt": "0.00015",
+            "completion": "0.0012",
+            "input_cache_read": "0.000006",
+            "input_cache_write": "0.0003",
+            "pricing_window": "peak",
+            "prompt": "0.0003",
             "schedule": {
               "base": {
                 "completion": "0.0006",
@@ -5411,11 +5508,11 @@
           "modelName": "DeepSeek-Flash",
           "parallelToolCalls": false,
           "pricing": {
-            "completion": "0.0006",
-            "input_cache_read": "0.000003",
-            "input_cache_write": "0.00015",
-            "pricing_window": "off-peak",
-            "prompt": "0.00015",
+            "completion": "0.0012",
+            "input_cache_read": "0.000006",
+            "input_cache_write": "0.0003",
+            "pricing_window": "peak",
+            "prompt": "0.0003",
             "schedule": {
               "base": {
                 "completion": "0.0006",
@@ -5493,6 +5590,7 @@
           "providerId": "novita",
           "reasoning": true,
           "reasoningLevels": [
+            "none",
             "low",
             "high",
             "max"
@@ -5520,6 +5618,7 @@
           "providerId": "togetherai",
           "reasoning": true,
           "reasoningLevels": [
+            "none",
             "low",
             "high",
             "max"
@@ -5582,6 +5681,7 @@
           "providerId": "alibaba",
           "reasoning": true,
           "reasoningLevels": [
+            "none",
             "low",
             "high",
             "max"
@@ -5661,10 +5761,10 @@
           "modelName": "deepseek-v4-1-flash-261214",
           "parallelToolCalls": false,
           "pricing": {
-            "completion": "0.0006",
-            "input_cache_read": "0.000003",
-            "pricing_window": "off-peak",
-            "prompt": "0.00015",
+            "completion": "0.0012",
+            "input_cache_read": "0.000006",
+            "pricing_window": "peak",
+            "prompt": "0.0003",
             "schedule": {
               "base": {
                 "completion": "0.0006",
@@ -5706,6 +5806,7 @@
           "providerId": "byteplus",
           "reasoning": true,
           "reasoningLevels": [
+            "none",
             "low",
             "high",
             "max"
@@ -5780,22 +5881,22 @@
         "prices": [
           {
             "component": "input",
-            "price": "0.12",
+            "price": "0.24",
             "unit": "1m_tokens"
           },
           {
             "component": "output",
-            "price": "0.48",
+            "price": "0.96",
             "unit": "1m_tokens"
           },
           {
             "component": "cache_read",
-            "price": "0.002",
+            "price": "0.004",
             "unit": "1m_tokens"
           },
           {
             "component": "cache_write_5m",
-            "price": "0.12",
+            "price": "0.24",
             "unit": "1m_tokens"
           }
         ],
@@ -5804,11 +5905,11 @@
         "time_of_day": true
       },
       "pricing": {
-        "completion": "0.00000048",
-        "input_cache_read": "0.000000002",
-        "input_cache_write": "0.00000012",
-        "pricing_window": "off-peak",
-        "prompt": "0.00000012"
+        "completion": "0.00000096",
+        "input_cache_read": "0.000000004",
+        "input_cache_write": "0.00000024",
+        "pricing_window": "peak",
+        "prompt": "0.00000024"
       },
       "providers": [
         {
@@ -5819,11 +5920,11 @@
           "modelName": "deepseek-v4-1-flash-economy-261214",
           "parallelToolCalls": false,
           "pricing": {
-            "completion": "0.00048",
-            "input_cache_read": "0.000002",
-            "input_cache_write": "0.00012",
-            "pricing_window": "off-peak",
-            "prompt": "0.00012",
+            "completion": "0.00096",
+            "input_cache_read": "0.000004",
+            "input_cache_write": "0.00024",
+            "pricing_window": "peak",
+            "prompt": "0.00024",
             "schedule": {
               "base": {
                 "completion": "0.00048",
@@ -5867,6 +5968,7 @@
           "providerId": "byteplus",
           "reasoning": true,
           "reasoningLevels": [
+            "none",
             "low",
             "high",
             "max"
@@ -5990,6 +6092,7 @@
           "providerId": "modal",
           "reasoning": true,
           "reasoningLevels": [
+            "none",
             "low",
             "high",
             "max"
@@ -6018,6 +6121,7 @@
           "providerId": "togetherai",
           "reasoning": true,
           "reasoningLevels": [
+            "none",
             "low",
             "high",
             "max"
@@ -6120,7 +6224,7 @@
           "contextSize": 1000000,
           "defaultReasoningLevel": "high",
           "json_output": true,
-          "modelName": "deepseek-v4-1-flash-1214-unrestricted",
+          "modelName": "deepseek-v4-1-flash-1214-unrestricted:include_venice_system_prompt=false",
           "parallelToolCalls": false,
           "pricing": {
             "completion": "0.0003",
@@ -6256,6 +6360,7 @@
           "providerId": "novita",
           "reasoning": true,
           "reasoningLevels": [
+            "none",
             "low",
             "high",
             "max"
@@ -6350,6 +6455,7 @@
           "providerId": "alibaba",
           "reasoning": true,
           "reasoningLevels": [
+            "none",
             "low",
             "high",
             "max"
@@ -6408,6 +6514,7 @@
           "providerId": "togetherai",
           "reasoning": true,
           "reasoningLevels": [
+            "none",
             "low",
             "high",
             "max"
@@ -10969,21 +11076,21 @@
         "prices": [
           {
             "component": "input",
-            "list_price": "1.4",
+            "list_price": "1.3111",
             "max_price": "1.4",
-            "price": "0.98",
+            "price": "1.17999",
             "unit": "1m_tokens"
           },
           {
             "component": "output",
-            "list_price": "4.4",
+            "list_price": "3.9332",
             "max_price": "4.4",
-            "price": "3.08",
+            "price": "3.53988",
             "unit": "1m_tokens"
           },
           {
             "component": "cache_read",
-            "max_price": "0.26",
+            "max_price": "0.28",
             "price": "0.14",
             "unit": "1m_tokens"
           }
@@ -11029,7 +11136,6 @@
           "cancellation": false,
           "contextSize": 1000000,
           "defaultReasoningLevel": "high",
-          "discount": "0.3",
           "json_output": true,
           "modelName": "glm-5.3",
           "parallelToolCalls": false,
@@ -18415,7 +18521,6 @@
           "cancellation": false,
           "contextSize": 1048576,
           "defaultReasoningLevel": "high",
-          "discount": "0.05",
           "json_output": true,
           "modelName": "kimi-k3",
           "parallelToolCalls": false,
@@ -18897,6 +19002,116 @@
         "is_moderated": false
       },
       "web_search": true
+    },
+    {
+      "architecture": {
+        "input_modalities": [
+          "text",
+          "image",
+          "video"
+        ],
+        "output_modalities": [
+          "text"
+        ],
+        "tokenizer": "GPT"
+      },
+      "context_length": 1000000,
+      "created": 1797897600,
+      "default_reasoning_level": "medium",
+      "description": "",
+      "family": "moonshot",
+      "free": false,
+      "id": "kimi-k3.2-flash",
+      "kind": "chat",
+      "max_output_tokens": 131072,
+      "name": "Kimi K3.2 Flash",
+      "object": "model",
+      "price_summary": {
+        "basis": "single_provider",
+        "prices": [
+          {
+            "component": "input",
+            "price": "0.3",
+            "unit": "1m_tokens"
+          },
+          {
+            "component": "output",
+            "price": "1.2",
+            "unit": "1m_tokens"
+          },
+          {
+            "component": "cache_read",
+            "price": "0.006",
+            "unit": "1m_tokens"
+          },
+          {
+            "component": "cache_write_5m",
+            "price": "0.3",
+            "unit": "1m_tokens"
+          }
+        ],
+        "provider_count": 1,
+        "status": "priced"
+      },
+      "pricing": {
+        "completion": "0.0000012",
+        "input_cache_read": "0.000000006",
+        "input_cache_write": "0.0000003",
+        "prompt": "0.0000003"
+      },
+      "providers": [
+        {
+          "cancellation": false,
+          "contextSize": 1000000,
+          "defaultReasoningLevel": "medium",
+          "json_output": true,
+          "modelName": "kimi-k3-2-flash:include_venice_system_prompt=false",
+          "parallelToolCalls": false,
+          "pricing": {
+            "completion": "0.0012",
+            "input_cache_read": "0.000006",
+            "input_cache_write": "0.0003",
+            "prompt": "0.0003"
+          },
+          "providerId": "venice",
+          "reasoning": true,
+          "reasoningLevels": [
+            "low",
+            "medium",
+            "high",
+            "max"
+          ],
+          "stability": "stable",
+          "streaming": true,
+          "structured_outputs": true,
+          "tools": true,
+          "video_input": true,
+          "vision": true,
+          "web_search": false,
+          "zdr": false
+        }
+      ],
+      "reasoning_levels": [
+        "low",
+        "medium",
+        "high",
+        "max"
+      ],
+      "released_at": "2026-12-22",
+      "supported_parameters": [
+        "max_tokens",
+        "reasoning",
+        "reasoning_effort",
+        "response_format",
+        "temperature",
+        "tool_choice",
+        "tools",
+        "top_p"
+      ],
+      "top_provider": {
+        "is_moderated": false
+      },
+      "web_search": false
     },
     {
       "architecture": {
@@ -21417,6 +21632,11 @@
             "component": "output",
             "price": "6.4000000000000006",
             "unit": "1m_tokens"
+          },
+          {
+            "component": "cache_read",
+            "price": "0.32",
+            "unit": "1m_tokens"
           }
         ],
         "provider_count": 1,
@@ -21424,6 +21644,7 @@
       },
       "pricing": {
         "completion": "0.0000064",
+        "input_cache_read": "0.00000032",
         "prompt": "0.0000016"
       },
       "providers": [
@@ -21435,6 +21656,7 @@
           "parallelToolCalls": false,
           "pricing": {
             "completion": "0.0064000000000000006",
+            "input_cache_read": "0.00032",
             "prompt": "0.0016000000000000001"
           },
           "providerId": "alibaba",
@@ -21669,20 +21891,22 @@
         "prices": [
           {
             "component": "input",
-            "list_price": "0.5",
-            "price": "0.35",
+            "price": "0.5",
             "unit": "1m_tokens"
           },
           {
             "component": "output",
-            "list_price": "3",
-            "price": "2.1",
+            "price": "3",
             "unit": "1m_tokens"
           },
           {
             "component": "cache_read",
-            "list_price": "0.0199",
-            "price": "0.01393",
+            "price": "0.1",
+            "unit": "1m_tokens"
+          },
+          {
+            "component": "cache_write_5m",
+            "price": "0.625",
             "unit": "1m_tokens"
           }
         ],
@@ -21691,7 +21915,8 @@
       },
       "pricing": {
         "completion": "0.000003",
-        "input_cache_read": "0.0000000199",
+        "input_cache_read": "0.0000001",
+        "input_cache_write": "0.000000625",
         "prompt": "0.0000005"
       },
       "providers": [
@@ -21699,13 +21924,13 @@
           "cancellation": false,
           "contextSize": 262144,
           "defaultReasoningLevel": "medium",
-          "discount": "0.3",
           "json_output": true,
           "modelName": "qwen3.8-27b",
           "parallelToolCalls": false,
           "pricing": {
             "completion": "0.003",
-            "input_cache_read": "0.0000199",
+            "input_cache_read": "0.0001",
+            "input_cache_write": "0.000625",
             "prompt": "0.0005"
           },
           "providerId": "alibaba",
@@ -21787,26 +22012,22 @@
         "prices": [
           {
             "component": "input",
-            "list_price": "0.113",
-            "price": "0.09605",
+            "price": "0.15",
             "unit": "1m_tokens"
           },
           {
             "component": "output",
-            "list_price": "0.382",
-            "price": "0.3247",
+            "price": "0.47",
             "unit": "1m_tokens"
           },
           {
             "component": "cache_read",
-            "list_price": "0.014",
-            "price": "0.0119",
+            "price": "0.016",
             "unit": "1m_tokens"
           },
           {
             "component": "cache_write_5m",
-            "list_price": "0.177",
-            "price": "0.15045",
+            "price": "0.2",
             "unit": "1m_tokens"
           }
         ],
@@ -21814,24 +22035,23 @@
         "status": "priced"
       },
       "pricing": {
-        "completion": "0.000000382",
-        "input_cache_read": "0.000000014",
-        "input_cache_write": "0.000000177",
-        "prompt": "0.000000113"
+        "completion": "0.00000047",
+        "input_cache_read": "0.000000016",
+        "input_cache_write": "0.0000002",
+        "prompt": "0.00000015"
       },
       "providers": [
         {
           "cancellation": false,
           "contextSize": 1000000,
-          "discount": "0.15",
           "json_output": true,
           "modelName": "qwen3.8-flash",
           "parallelToolCalls": false,
           "pricing": {
-            "completion": "0.000382",
-            "input_cache_read": "0.000014",
-            "input_cache_write": "0.000177",
-            "prompt": "0.000113"
+            "completion": "0.00047",
+            "input_cache_read": "0.000016",
+            "input_cache_write": "0.0002",
+            "prompt": "0.00015"
           },
           "providerId": "alibaba",
           "reasoning": true,
@@ -21889,14 +22109,22 @@
         "prices": [
           {
             "component": "input",
-            "list_price": "1.65",
-            "price": "1.4025",
+            "price": "2",
             "unit": "1m_tokens"
           },
           {
             "component": "output",
-            "list_price": "4.951",
-            "price": "4.20835",
+            "price": "6",
+            "unit": "1m_tokens"
+          },
+          {
+            "component": "cache_read",
+            "price": "0.25",
+            "unit": "1m_tokens"
+          },
+          {
+            "component": "cache_write_5m",
+            "price": "2.5",
             "unit": "1m_tokens"
           }
         ],
@@ -21904,20 +22132,23 @@
         "status": "priced"
       },
       "pricing": {
-        "completion": "0.000004951",
-        "prompt": "0.00000165"
+        "completion": "0.000006",
+        "input_cache_read": "0.00000025",
+        "input_cache_write": "0.0000025",
+        "prompt": "0.000002"
       },
       "providers": [
         {
           "cancellation": false,
           "contextSize": 1000000,
-          "discount": "0.15",
           "json_output": true,
           "modelName": "qwen3.8-max-0902",
           "parallelToolCalls": false,
           "pricing": {
-            "completion": "0.004951",
-            "prompt": "0.00165"
+            "completion": "0.006",
+            "input_cache_read": "0.00025",
+            "input_cache_write": "0.0025",
+            "prompt": "0.002"
           },
           "providerId": "alibaba",
           "reasoning": true,
@@ -21979,26 +22210,17 @@
         "prices": [
           {
             "component": "input",
-            "list_price": "0.43",
-            "price": "0.3655",
+            "price": "0.15",
             "unit": "1m_tokens"
           },
           {
             "component": "output",
-            "list_price": "1.66",
-            "price": "1.411",
+            "price": "0.47",
             "unit": "1m_tokens"
           },
           {
-            "component": "image_input",
-            "list_price": "0.78",
-            "price": "0.663",
-            "unit": "1m_tokens"
-          },
-          {
-            "component": "audio_input",
-            "list_price": "3.81",
-            "price": "3.2385",
+            "component": "cache_read",
+            "price": "0.016",
             "unit": "1m_tokens"
           }
         ],
@@ -22006,25 +22228,22 @@
         "status": "priced"
       },
       "pricing": {
-        "audio_input": "0.00000381",
-        "completion": "0.00000166",
-        "image": "0.00000078",
-        "prompt": "0.00000043"
+        "completion": "0.00000047",
+        "input_cache_read": "0.000000016",
+        "prompt": "0.00000015"
       },
       "providers": [
         {
           "audio_input": true,
           "cancellation": false,
           "contextSize": 1000000,
-          "discount": "0.15",
           "json_output": true,
           "modelName": "qwen3.8-omni-flash",
           "parallelToolCalls": false,
           "pricing": {
-            "audio_input": "0.00381",
-            "completion": "0.00166",
-            "image": "0.00078",
-            "prompt": "0.00043"
+            "completion": "0.00047",
+            "input_cache_read": "0.000016",
+            "prompt": "0.00015"
           },
           "providerId": "alibaba",
           "reasoning": true,
@@ -22930,35 +23149,38 @@
         "prices": [
           {
             "component": "input",
-            "list_price": "0.5",
-            "price": "0.3",
+            "price": "0.5",
             "unit": "1m_tokens"
           },
           {
             "component": "output",
-            "list_price": "3",
-            "price": "1.8",
+            "price": "3",
             "unit": "1m_tokens"
           },
           {
             "component": "cache_read",
-            "list_price": "0.05",
-            "price": "0.03",
+            "price": "0.05",
+            "unit": "1m_tokens"
+          },
+          {
+            "component": "cache_write_5m",
+            "price": "0.625",
             "unit": "1m_tokens"
           },
           {
             "component": "web_search",
-            "list_price": "0.01",
-            "price": "0.006",
+            "price": "0.01",
             "unit": "search"
           }
         ],
         "provider_count": 1,
-        "status": "priced"
+        "status": "priced",
+        "tiered": true
       },
       "pricing": {
         "completion": "0.000003",
         "input_cache_read": "0.00000005",
+        "input_cache_write": "0.000000625",
         "prompt": "0.0000005",
         "web_search": "0.01"
       },
@@ -22966,14 +23188,30 @@
         {
           "cancellation": false,
           "contextSize": 1048576,
-          "discount": "0.4",
           "json_output": true,
           "modelName": "qwen3.6-plus",
           "parallelToolCalls": false,
           "pricing": {
             "completion": "0.003",
             "input_cache_read": "0.00005",
+            "input_cache_write": "0.000625",
             "prompt": "0.0005",
+            "tiers": [
+              {
+                "completion": "0.003",
+                "input_cache_read": "0.00005",
+                "name": "up to 256K",
+                "prompt": "0.0005",
+                "up_to_tokens": 256000
+              },
+              {
+                "completion": "0.006",
+                "input_cache_read": "0.0002",
+                "name": "over 256K",
+                "prompt": "0.002",
+                "up_to_tokens": 1048576
+              }
+            ],
             "web_search": "0.01"
           },
           "providerId": "alibaba",
@@ -23158,14 +23396,22 @@
         "prices": [
           {
             "component": "input",
-            "list_price": "0.5",
-            "price": "0.3",
+            "price": "2.5",
             "unit": "1m_tokens"
           },
           {
             "component": "output",
-            "list_price": "3",
-            "price": "1.8",
+            "price": "7.5",
+            "unit": "1m_tokens"
+          },
+          {
+            "component": "cache_read",
+            "price": "0.5",
+            "unit": "1m_tokens"
+          },
+          {
+            "component": "cache_write_5m",
+            "price": "3.125",
             "unit": "1m_tokens"
           }
         ],
@@ -23173,20 +23419,23 @@
         "status": "priced"
       },
       "pricing": {
-        "completion": "0.000003",
-        "prompt": "0.0000005"
+        "completion": "0.0000075",
+        "input_cache_read": "0.0000005",
+        "input_cache_write": "0.000003125",
+        "prompt": "0.0000025"
       },
       "providers": [
         {
           "cancellation": false,
           "contextSize": 1000000,
-          "discount": "0.4",
           "json_output": true,
           "modelName": "qwen3.7-max",
           "parallelToolCalls": false,
           "pricing": {
-            "completion": "0.003",
-            "prompt": "0.0005"
+            "completion": "0.0075",
+            "input_cache_read": "0.0005",
+            "input_cache_write": "0.003125",
+            "prompt": "0.0025"
           },
           "providerId": "alibaba",
           "reasoning": true,
@@ -23254,50 +23503,69 @@
         "prices": [
           {
             "component": "input",
-            "list_price": "0.5",
-            "price": "0.3",
+            "price": "0.4",
             "unit": "1m_tokens"
           },
           {
             "component": "output",
-            "list_price": "3",
-            "price": "1.8",
+            "price": "1.6",
             "unit": "1m_tokens"
           },
           {
             "component": "cache_read",
-            "list_price": "0.05",
-            "price": "0.03",
+            "price": "0.08",
+            "unit": "1m_tokens"
+          },
+          {
+            "component": "cache_write_5m",
+            "price": "0.5",
             "unit": "1m_tokens"
           },
           {
             "component": "web_search",
-            "list_price": "0.01",
-            "price": "0.006",
+            "price": "0.01",
             "unit": "search"
           }
         ],
         "provider_count": 1,
-        "status": "priced"
+        "status": "priced",
+        "tiered": true
       },
       "pricing": {
-        "completion": "0.000003",
-        "input_cache_read": "0.00000005",
-        "prompt": "0.0000005",
+        "completion": "0.0000016",
+        "input_cache_read": "0.00000008",
+        "input_cache_write": "0.0000005",
+        "prompt": "0.0000004",
         "web_search": "0.01"
       },
       "providers": [
         {
           "cancellation": false,
           "contextSize": 1000000,
-          "discount": "0.4",
           "json_output": true,
           "modelName": "qwen3.7-plus",
           "parallelToolCalls": false,
           "pricing": {
-            "completion": "0.003",
-            "input_cache_read": "0.00005",
-            "prompt": "0.0005",
+            "completion": "0.0016",
+            "input_cache_read": "0.00008",
+            "input_cache_write": "0.0005",
+            "prompt": "0.0004",
+            "tiers": [
+              {
+                "completion": "0.0016",
+                "input_cache_read": "0.00008",
+                "name": "up to 256K",
+                "prompt": "0.0004",
+                "up_to_tokens": 256000
+              },
+              {
+                "completion": "0.0048",
+                "input_cache_read": "0.00024",
+                "name": "over 256K",
+                "prompt": "0.0012",
+                "up_to_tokens": 1000000
+              }
+            ],
             "web_search": "0.01"
           },
           "providerId": "alibaba",
@@ -23463,23 +23731,18 @@
         "prices": [
           {
             "component": "input",
-            "list_price": "2",
-            "max_price": "2",
-            "price": "1.7",
+            "price": "2",
             "unit": "1m_tokens"
           },
           {
             "component": "output",
-            "list_price": "6",
-            "max_price": "6",
-            "price": "5.1",
+            "price": "6",
             "unit": "1m_tokens"
           },
           {
             "component": "cache_read",
-            "list_price": "0.17",
-            "max_price": "0.17",
-            "price": "0.1445",
+            "max_price": "0.25",
+            "price": "0.17",
             "unit": "1m_tokens"
           }
         ],
@@ -23524,13 +23787,12 @@
           "cancellation": false,
           "contextSize": 1000000,
           "defaultReasoningLevel": "medium",
-          "discount": "0.15",
           "json_output": true,
           "modelName": "qwen3.8-max",
           "parallelToolCalls": false,
           "pricing": {
             "completion": "0.006",
-            "input_cache_read": "0.00017",
+            "input_cache_read": "0.00025",
             "prompt": "0.002"
           },
           "providerId": "alibaba",
@@ -24333,7 +24595,7 @@
           "cancellation": false,
           "contextSize": 128000,
           "json_output": true,
-          "modelName": "venice-uncensored-1-2",
+          "modelName": "venice-uncensored-1-2:include_venice_system_prompt=false",
           "parallelToolCalls": false,
           "pricing": {
             "completion": "0.0009",
@@ -33730,8 +33992,7 @@
         "prices": [
           {
             "component": "output",
-            "list_price": "0.08",
-            "price": "0.04",
+            "price": "0.08",
             "unit": "image"
           }
         ],
@@ -33747,7 +34008,6 @@
         {
           "cancellation": false,
           "contextSize": 2000,
-          "discount": "0.5",
           "json_output": false,
           "modelName": "qwen-image-edit-max",
           "parallelToolCalls": false,
@@ -33817,8 +34077,7 @@
         "prices": [
           {
             "component": "output",
-            "list_price": "0.04",
-            "price": "0.02",
+            "price": "0.04",
             "unit": "image"
           }
         ],
@@ -33834,7 +34093,6 @@
         {
           "cancellation": false,
           "contextSize": 2000,
-          "discount": "0.5",
           "json_output": false,
           "modelName": "qwen-image-edit-plus",
           "parallelToolCalls": false,
@@ -33908,8 +34166,7 @@
         "prices": [
           {
             "component": "output",
-            "list_price": "0.075",
-            "price": "0.0375",
+            "price": "0.075",
             "unit": "image"
           }
         ],
@@ -33925,7 +34182,6 @@
         {
           "cancellation": false,
           "contextSize": 2000,
-          "discount": "0.5",
           "json_output": false,
           "modelName": "qwen-image-max",
           "parallelToolCalls": false,
@@ -33998,8 +34254,7 @@
         "prices": [
           {
             "component": "output",
-            "list_price": "0.075",
-            "price": "0.0375",
+            "price": "0.075",
             "unit": "image"
           }
         ],
@@ -34015,7 +34270,6 @@
         {
           "cancellation": false,
           "contextSize": 2000,
-          "discount": "0.5",
           "json_output": false,
           "modelName": "qwen-image-max-2025-12-30",
           "parallelToolCalls": false,
@@ -36774,21 +37028,18 @@
         "prices": [
           {
             "component": "output",
-            "list_price": "0.24",
-            "price": "0.144",
+            "price": "0.24",
             "unit": "second"
           },
           {
             "component": "output",
-            "list_price": "0.14",
-            "price": "0.084",
+            "price": "0.14",
             "resolution": "720p",
             "unit": "second"
           },
           {
             "component": "output",
-            "list_price": "0.24",
-            "price": "0.144",
+            "price": "0.24",
             "resolution": "1080p",
             "unit": "second"
           }
@@ -36809,7 +37060,6 @@
         {
           "audio_input": true,
           "cancellation": false,
-          "discount": "0.4",
           "json_output": false,
           "modelName": "happyhorse-1.0-video-edit",
           "parallelToolCalls": false,
@@ -36880,21 +37130,18 @@
         "prices": [
           {
             "component": "output",
-            "list_price": "0.18",
-            "price": "0.072",
+            "price": "0.18",
             "unit": "second"
           },
           {
             "component": "output",
-            "list_price": "0.14",
-            "price": "0.056",
+            "price": "0.14",
             "resolution": "720p",
             "unit": "second"
           },
           {
             "component": "output",
-            "list_price": "0.18",
-            "price": "0.072",
+            "price": "0.18",
             "resolution": "1080p",
             "unit": "second"
           }
@@ -36914,7 +37161,6 @@
       "providers": [
         {
           "cancellation": false,
-          "discount": "0.6",
           "json_output": false,
           "modelName": "happyhorse-1.1-i2v",
           "parallelToolCalls": false,
@@ -36988,21 +37234,18 @@
         "prices": [
           {
             "component": "output",
-            "list_price": "0.18",
-            "price": "0.072",
+            "price": "0.18",
             "unit": "second"
           },
           {
             "component": "output",
-            "list_price": "0.14",
-            "price": "0.056",
+            "price": "0.14",
             "resolution": "720p",
             "unit": "second"
           },
           {
             "component": "output",
-            "list_price": "0.18",
-            "price": "0.072",
+            "price": "0.18",
             "resolution": "1080p",
             "unit": "second"
           }
@@ -37023,7 +37266,6 @@
         {
           "audio_input": true,
           "cancellation": false,
-          "discount": "0.6",
           "json_output": false,
           "modelName": "happyhorse-1.1-r2v",
           "parallelToolCalls": false,
@@ -37097,21 +37339,18 @@
         "prices": [
           {
             "component": "output",
-            "list_price": "0.18",
-            "price": "0.072",
+            "price": "0.18",
             "unit": "second"
           },
           {
             "component": "output",
-            "list_price": "0.14",
-            "price": "0.056",
+            "price": "0.14",
             "resolution": "720p",
             "unit": "second"
           },
           {
             "component": "output",
-            "list_price": "0.18",
-            "price": "0.072",
+            "price": "0.18",
             "resolution": "1080p",
             "unit": "second"
           }
@@ -37131,7 +37370,6 @@
       "providers": [
         {
           "cancellation": false,
-          "discount": "0.6",
           "json_output": false,
           "modelName": "happyhorse-1.1-t2v",
           "parallelToolCalls": false,
@@ -40428,28 +40666,24 @@
         "prices": [
           {
             "component": "output",
-            "list_price": "0.2",
-            "price": "0.15",
+            "price": "0.2",
             "unit": "second"
           },
           {
             "component": "output",
-            "list_price": "0.05",
-            "price": "0.0375",
+            "price": "0.05",
             "resolution": "480p",
             "unit": "second"
           },
           {
             "component": "output",
-            "list_price": "0.1",
-            "price": "0.075",
+            "price": "0.1",
             "resolution": "720p",
             "unit": "second"
           },
           {
             "component": "output",
-            "list_price": "0.2",
-            "price": "0.15",
+            "price": "0.2",
             "resolution": "1080p",
             "unit": "second"
           }
@@ -40471,7 +40705,6 @@
         {
           "audio_input": true,
           "cancellation": false,
-          "discount": "0.25",
           "json_output": false,
           "modelName": "wan3.0-video",
           "parallelToolCalls": false,
@@ -40581,28 +40814,24 @@
         "prices": [
           {
             "component": "output",
-            "list_price": "0.28",
-            "price": "0.224",
+            "price": "0.28",
             "unit": "second"
           },
           {
             "component": "output",
-            "list_price": "0.068",
-            "price": "0.0544",
+            "price": "0.068",
             "resolution": "480p",
             "unit": "second"
           },
           {
             "component": "output",
-            "list_price": "0.14",
-            "price": "0.112",
+            "price": "0.14",
             "resolution": "720p",
             "unit": "second"
           },
           {
             "component": "output",
-            "list_price": "0.28",
-            "price": "0.224",
+            "price": "0.28",
             "resolution": "1080p",
             "unit": "second"
           }
@@ -40624,7 +40853,6 @@
         {
           "audio_input": true,
           "cancellation": false,
-          "discount": "0.2",
           "json_output": false,
           "modelName": "wan3.0-video-prime",
           "parallelToolCalls": false,
