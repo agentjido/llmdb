@@ -12,6 +12,11 @@ defmodule LLMDB.Test.CatalogCache do
     cached(:local, fn -> LLMDB.Sources.Local.load(%{dir: "priv/llm_db/local"}) end)
   end
 
+  @doc "The packaged snapshot file decoded as plain JSON, without migration or validation."
+  def packaged_json do
+    cached(:packaged_json, fn -> Packaged.snapshot_path() |> File.read!() |> Jason.decode!() end)
+  end
+
   @doc "The decoded packaged snapshot, as `LLMDB.Packaged.snapshot/0` returns it."
   def packaged_snapshot, do: cached(:packaged_snapshot, &Packaged.snapshot/0)
 

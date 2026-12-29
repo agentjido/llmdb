@@ -163,9 +163,7 @@ defmodule LLMDB.DigestTest do
     |> Map.drop(["snapshot_id", "generated_at", "captured_at", "integration_suite_version"])
   end
 
-  defp packaged_document do
-    LLMDB.Packaged.snapshot_path() |> File.read!() |> Jason.decode!()
-  end
+  defp packaged_document, do: LLMDB.Test.CatalogCache.packaged_json()
 
   defp generate(seed, generator) do
     :rand.seed(:exsss, {seed, seed, seed})

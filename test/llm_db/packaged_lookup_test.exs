@@ -13,7 +13,8 @@ defmodule LLMDB.PackagedLookupTest do
 
   setup_all do
     assert is_binary(Application.get_env(:llm_db, :catalog_sha256))
-    :ok
+    assert {:ok, source} = Archive.decode(File.read!(LLMDB.Packaged.snapshot_path()))
+    %{source: source}
   end
 
   setup do
@@ -134,33 +135,37 @@ defmodule LLMDB.PackagedLookupTest do
     assert LLMDB.candidates(scope: :openai, require: [chat: true]) == candidates
   end
 
-  test "selection and ties keep the consumer's snapshot order across preload and filters" do
+  test "selection and ties keep the consumer's snapshot order across preload and filters", %{
+    source: source
+  } do
     on_exit(&LLMDB.Store.clear!/0)
-    assert {:ok, source} = Archive.decode(File.read!(LLMDB.Packaged.snapshot_path()))
-
     groups = Enum.group_by(source.models, & &1.provider)
 
-    for provider <- [:openai, :google] do
-      expected =
-        for %{id: id, capabilities: %{chat: true}} <- groups[provider], do: {provider, id}
+    expected =
+      for provider <- [:openai, :google], into: %{} do
+        offers =
+          for %{id: id, capabilities: %{chat: true}} <- groups[provider], do: {provider, id}
 
-      assert length(expected) > 2
-      opts = [scope: provider, require: [chat: true]]
-      LLMDB.Store.clear!()
-      assert_order(opts, expected)
-      assert {:ok, _} = LLMDB.load()
-      assert_order(opts, expected)
+        assert length(offers) > 2
+        {provider, offers}
+      end
 
-      [{_, first} | rest] = expected
-      assert {:ok, _} = LLMDB.load(allow: [provider], deny: %{provider => [first]})
-      assert_order(opts, rest)
-    end
+    LLMDB.Store.clear!()
+    assert_order(expected)
+    assert {:ok, _} = LLMDB.load()
+    assert_order(expected)
+
+    deny = for {provider, [{_, first} | _]} <- expected, into: %{}, do: {provider, [first]}
+    assert {:ok, _} = LLMDB.load(allow: Map.keys(expected), deny: deny)
+    assert_order(Map.new(expected, fn {provider, [_ | rest]} -> {provider, rest} end))
   end
 
-  defp assert_order(opts, expected) do
-    for sort <- [[], [sort_by: :minimum_vram_gb], [sort_by: :minimum_vram_gb, sort_order: :desc]] do
-      assert LLMDB.candidates(opts ++ sort) == expected
-      assert LLMDB.select(opts ++ sort) == {:ok, hd(expected)}
+  defp assert_order(expected_by_provider) do
+    for {provider, expected} <- expected_by_provider,
+        sort <- [[], [sort_by: :minimum_vram_gb], [sort_by: :minimum_vram_gb, sort_order: :desc]] do
+      opts = [scope: provider, require: [chat: true]] ++ sort
+      assert LLMDB.candidates(opts) == expected
+      assert LLMDB.select(opts) == {:ok, hd(expected)}
     end
   end
 
@@ -196,9 +201,7 @@ defmodule LLMDB.PackagedLookupTest do
     end
   end
 
-  test "the offline index includes every offer in the source snapshot" do
-    assert {:ok, original} = Archive.decode(File.read!(LLMDB.Packaged.snapshot_path()))
-
+  test "the offline index includes every offer in the source snapshot", %{source: original} do
     assert Registry.revision() == original.snapshot_id
     assert Enum.map(LLMDB.providers(), & &1.id) == Enum.map(original.providers, & &1.id)
     assert {:ok, db} = CDB.with_open(@index_path, &CDB.prepare/1)

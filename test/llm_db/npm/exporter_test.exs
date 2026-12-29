@@ -3,6 +3,7 @@ defmodule LLMDB.Maintenance.NPMExportTest do
 
   alias LLMDB.Maintenance.NPMExport
   alias LLMDB.Snapshot
+  alias LLMDB.Test.CatalogCache
 
   test "exports provider shards that retain canonical snapshot identity" do
     output_dir =
@@ -16,11 +17,7 @@ defmodule LLMDB.Maintenance.NPMExportTest do
     manifest = NPMExport.export!(output_dir)
     openai = output_dir |> Path.join("providers/openai.json") |> File.read!() |> Jason.decode!()
 
-    assert manifest["snapshot_id"] ==
-             "priv/llm_db/snapshot.json"
-             |> File.read!()
-             |> Jason.decode!()
-             |> Map.fetch!("snapshot_id")
+    assert manifest["snapshot_id"] == CatalogCache.packaged_json()["snapshot_id"]
 
     assert manifest["provider_count"] == map_size(manifest["providers"])
     assert manifest["model_count"] > 1_000
@@ -86,7 +83,8 @@ defmodule LLMDB.Maintenance.NPMExportTest do
     output_dir = Path.join(test_dir, "export")
     on_exit(fn -> File.rm_rf!(test_dir) end)
 
-    NPMExport.export!(output_dir)
+    write_single_provider_snapshot!(source_path, "foo_bar")
+    NPMExport.export!(output_dir, source: source_path)
     prior_manifest = File.read!(Path.join(output_dir, "manifest.json"))
 
     write_single_provider_snapshot!(source_path, "foo_bar", &Map.delete(&1, "generated_at"))
@@ -100,10 +98,7 @@ defmodule LLMDB.Maintenance.NPMExportTest do
   end
 
   defp write_single_provider_snapshot!(path, provider_id, transform \\ &Function.identity/1) do
-    snapshot =
-      "priv/llm_db/snapshot.json"
-      |> File.read!()
-      |> Jason.decode!()
+    snapshot = CatalogCache.packaged_json()
 
     provider =
       snapshot
