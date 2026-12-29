@@ -3,7 +3,7 @@ defmodule LLMDB.Test.CatalogCache do
   # Read-only catalogs that many tests inspect. Each is built once per test run
   # and kept in :persistent_term, so concurrent tests read it without copying.
 
-  alias LLMDB.{Loader, Packaged}
+  alias LLMDB.{Archive, Loader, Packaged}
   alias LLMDB.Snapshot.Builder
   alias LLMDB.Test.Index
 
@@ -15,6 +15,14 @@ defmodule LLMDB.Test.CatalogCache do
   @doc "The packaged snapshot file decoded as plain JSON, without migration or validation."
   def packaged_json do
     cached(:packaged_json, fn -> Packaged.snapshot_path() |> File.read!() |> Jason.decode!() end)
+  end
+
+  @doc "The packaged snapshot file as `LLMDB.Archive.decode/1` returns it."
+  def packaged_archive do
+    cached(:packaged_archive, fn ->
+      {:ok, archive} = Archive.decode(File.read!(Packaged.snapshot_path()))
+      archive
+    end)
   end
 
   @doc "The decoded packaged snapshot, as `LLMDB.Packaged.snapshot/0` returns it."
