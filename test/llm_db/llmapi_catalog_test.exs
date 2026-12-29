@@ -25,7 +25,10 @@ defmodule LLMDB.LLMAPICatalogTest do
       {Local, %{dir: "priv/llm_db/local"}}
     ]
 
-    {:ok, artifact} = Builder.build(sources: sources, output_dir: dir)
+    # setup_all runs outside the per-test log capture.
+    {{:ok, artifact}, _log} =
+      ExUnit.CaptureLog.with_log(fn -> Builder.build(sources: sources, output_dir: dir) end)
+
     %{snapshot_path: path} = Builder.write!(artifact)
     {:ok, catalog} = Loader.load(snapshot_source: {:file, path})
     File.rm_rf!(dir)
