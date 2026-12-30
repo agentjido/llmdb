@@ -1,0 +1,36 @@
+# https://anubisrouter.com/models/glm-5-3-flash (checked 2026-12-25)
+id = "z-ai/glm-5.3-flash"
+provider_model_id = "z-ai/glm-5.3-flash"
+name = "GLM-5.3 Flash"
+family = "glm"
+last_updated = "2026-12-25"
+
+[limits]
+context = 1000000
+output = 65536
+
+[cost]
+input = 0.104
+output = 0.362
+cache_read = 0.028
+
+[modalities]
+input = ["text", "image"]
+output = ["text"]
+
+[capabilities]
+chat = true
+embeddings = false
+
+[capabilities.reasoning]
+enabled = true
+
+[capabilities.tools]
+enabled = true
+
+[capabilities.streaming]
+text = true
+tool_calls = true
+
+[extra.wire]
+protocol = "openai_chat"

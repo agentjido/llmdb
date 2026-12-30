@@ -1,0 +1,36 @@
+# https://anubisrouter.com/models/gemini-4-hydrogen (checked 2026-12-25)
+id = "google/gemini-4-hydrogen"
+provider_model_id = "google/gemini-4-hydrogen"
+name = "Gemini 4 Hydrogen"
+family = "gemini"
+last_updated = "2026-12-25"
+
+[limits]
+context = 1000000
+output = 65536
+
+[cost]
+input = 0.48
+output = 2.38
+cache_read = 0.024
+
+[modalities]
+input = ["text", "image"]
+output = ["text"]
+
+[capabilities]
+chat = true
+embeddings = false
+
+[capabilities.reasoning]
+enabled = true
+
+[capabilities.tools]
+enabled = true
+
+[capabilities.streaming]
+text = true
+tool_calls = true
+
+[extra.wire]
+protocol = "openai_chat"
