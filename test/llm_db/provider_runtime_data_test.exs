@@ -36,6 +36,12 @@ defmodule LLMDB.ProviderRuntimeDataTest do
     :anubisrouter
   ]
 
+  test "zai_coder uses the Z.AI coding endpoint" do
+    provider = CatalogCache.built_snapshot().snapshot["providers"]["zai_coder"]
+    assert provider["base_url"] == "https://api.z.ai/api/coding/paas/v4"
+    assert provider["doc"] == "https://docs.z.ai/devpack/quick-start"
+  end
+
   test "provider TOML owns every executable provider runtime policy" do
     {:ok, providers} = CatalogCache.load_local()
 
