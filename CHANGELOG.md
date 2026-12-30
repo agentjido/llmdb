@@ -7,6 +7,59 @@ This project uses [Calendar Versioning](https://calver.org/) with the format `YY
 
 <!-- changelog -->
 
+## [2026.12.4](https://github.com/agentjido/llmdb/compare/2026.12.3...2026.12.4) (2026-12-30)
+### Breaking Changes:
+
+* return :unknown_provider from model/3 exact lookups for an unknown provider (#502) by mikehostetler
+
+* return :unknown_provider from Spec.resolve/2 for an unknown atom provider (#501) by mikehostetler
+
+* return :unknown_provider for an unknown provider in every model spec form (#500) by mikehostetler
+
+
+
+### Features:
+
+* providers: add Anubis Router OpenAI-compatible runtime metadata (#519) by Anubis Router
+
+* providers: add bf16.ai runtime and catalog metadata (#505) by FiendSaws
+
+* providers: add GreenPT chat execution for two catalog models (#506) by Robert Keus
+
+* providers: add Scrokroad OpenAI-compatible runtime metadata (#497) by PEDRO NETO
+
+* providers: add TrustedRouter runtime metadata (#498) by jperla
+
+* providers: add Hopscotch runtime metadata (#475) by robpalumbowow
+
+* providers: add Beiluo API catalog metadata (#474) by feng2026-3
+
+* providers: add Vooqi API catalog-only metadata (#469) by feng2026-3
+
+* agents: add catalog check commands and model metadata skills (#473) by mikehostetler
+
+* openai: catalog Healthcare pricing for GPT-6.2 Astra, Sol and GPT-6 Astra (#467) by houllette
+
+### Bug Fixes:
+
+* package: point Hex links to jido.run (#514) by mikehostetler
+
+* deps: bump Mint to 1.12.2 for EEF-CVE-2026-155482 (#512) by mikehostetler
+
+* trustedrouter: correct pool limits and add verified operation routes (#509) by mikehostetler
+
+* providers: show the MartLLM name and use api.martllm.com for uberllm (#483) by al-global-tech
+
+* accept provider strings and parse format names in lookups (#492) by mikehostetler
+
+* hopscotch: mark GLM-5.3 as unable to force a named function (#482) by mikehostetler
+
+* npm: share more repeated metadata across provider modules (#481) by mikehostetler
+
+* catalog: verify refreshed inputs and add Claude 5.6 pricing (#477) by mikehostetler
+
+* align model execution metadata with recorded provider requests (#465) by mikehostetler
+
 ## [2026.12.3](https://github.com/agentjido/llmdb/compare/2026.12.2...2026.12.3) (2026-12-18)
 
 
