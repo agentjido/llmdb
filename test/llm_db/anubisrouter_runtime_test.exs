@@ -31,7 +31,7 @@ defmodule LLMDB.AnubisRouterRuntimeTest do
 
     assert Enum.sort(Map.keys(models)) == [
              "deepseek/deepseek-v4.1-flash",
-             "deepseek/deepseek-v4.1-flash-1017-abliterated",
+             "deepseek/deepseek-v4.1-flash-1214-abliterated",
              "google/gemini-3.8-flash",
              "google/gemini-4-hydrogen",
              "z-ai/glm-5.3-flash"
@@ -49,6 +49,6 @@ defmodule LLMDB.AnubisRouterRuntimeTest do
     assert models["deepseek/deepseek-v4.1-flash"].limits.context == 512_000
     assert models["deepseek/deepseek-v4.1-flash"].cost.cache_read == 0.0047
     assert models["google/gemini-3.8-flash"].cost.cache_write == 0.048302
-    assert models["deepseek/deepseek-v4.1-flash-1017-abliterated"].modalities.input == ["text"]
+    assert models["deepseek/deepseek-v4.1-flash-1214-abliterated"].modalities.input == ["text"]
   end
 end
