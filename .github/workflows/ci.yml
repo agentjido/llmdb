@@ -32,11 +32,11 @@ jobs:
           route=hosted
           key="$GITHUB_RUN_ID.$GITHUB_RUN_ATTEMPT ready $GITHUB_SHA"
           target="https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT"
-          for i in {1..16}; do
+          for _ in {1..16}; do
             state=$(timeout 5s gh api "repos/$GITHUB_REPOSITORY/commits/$HEAD_SHA/statuses?per_page=100" |
               jq -r --arg key "$key" --arg target "$target" '
                 [.[] | select(.creator.id == 84222 and .context == "kiln/llmdb/ready" and
-                  .description == $key and .target_url == $target)][0].state // "wait"') || state=wait
+                  .description == $key and .target_url == $target)][0].state // "wait"') || state='wait'
             if [[ "$state" == success ]]; then route=kiln; break; fi
             sleep 2
           done
@@ -218,11 +218,11 @@ jobs:
           [[ "$HOSTED" == skipped ]] || exit 1
           key="$GITHUB_RUN_ID.$GITHUB_RUN_ATTEMPT cleanup $GITHUB_SHA"
           target="https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT"
-          for i in {1..40}; do
+          for _ in {1..40}; do
             state=$(timeout 5s gh api "repos/$GITHUB_REPOSITORY/commits/$HEAD_SHA/statuses?per_page=100" |
               jq -r --arg key "$key" --arg target "$target" '
                 [.[] | select(.creator.id == 84222 and .context == "kiln/llmdb/cleanup" and
-                  .description == $key and .target_url == $target)][0].state // "wait"') || state=wait
+                  .description == $key and .target_url == $target)][0].state // "wait"') || state='wait'
             case "$state" in
               success) [[ "$MANAGED/$SANDBOX" == success/skipped || "$MANAGED/$SANDBOX" == skipped/success ]] || exit 1; echo 'All Kiln jobs passed and all runners and forks were removed.' >> "$GITHUB_STEP_SUMMARY"; exit 0 ;;
               failure) exit 1 ;;
