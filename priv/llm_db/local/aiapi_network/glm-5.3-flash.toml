@@ -1,0 +1,31 @@
+# https://aiapi.network/models/glm-5.3-flash (checked 2026-12-31)
+id = "glm-5.3-flash"
+provider_model_id = "glm-5.3-flash"
+name = "GLM 5.3 Flash"
+family = "glm"
+last_updated = "2026-12-31"
+
+[limits]
+context = 1048576
+output = 131072
+
+[modalities]
+input = ["text", "image", "video"]
+output = ["text"]
+
+[capabilities]
+chat = true
+embeddings = false
+
+[capabilities.reasoning]
+enabled = true
+
+[capabilities.tools]
+enabled = true
+
+[capabilities.streaming]
+text = true
+tool_calls = true
+
+[extra.wire]
+protocol = "openai_chat"

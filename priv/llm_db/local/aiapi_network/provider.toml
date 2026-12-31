@@ -1,0 +1,21 @@
+# AI API (aiapi.network) is not in models.dev. This adds the provider with its
+# OpenAI chat runtime contract and three starter models. Model IDs have no vendor
+# prefix. Rates change and are not fixed here.
+# https://docs.aiapi.network/quickstart
+id = "aiapi_network"
+name = "AI API (aiapi.network)"
+base_url = "https://api.aiapi.network/v1"
+doc = "https://docs.aiapi.network/quickstart"
+env = ["AI_API_KEY"]
+
+[runtime]
+base_url = "https://api.aiapi.network/v1"
+doc_url = "https://docs.aiapi.network/quickstart"
+
+[runtime.auth]
+type = "bearer"
+env = ["AI_API_KEY"]
+
+[runtime.execution]
+text = "openai_chat_compatible"
+object = "openai_chat_compatible"

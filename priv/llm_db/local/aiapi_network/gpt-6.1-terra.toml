@@ -1,0 +1,31 @@
+# https://aiapi.network/models/gpt-6.1-terra (checked 2026-12-31)
+id = "gpt-6.1-terra"
+provider_model_id = "gpt-6.1-terra"
+name = "GPT-6.1 Terra"
+family = "gpt-6"
+last_updated = "2026-12-31"
+
+[limits]
+context = 1050000
+output = 128000
+
+[modalities]
+input = ["text", "image"]
+output = ["text"]
+
+[capabilities]
+chat = true
+embeddings = false
+
+[capabilities.reasoning]
+enabled = true
+
+[capabilities.tools]
+enabled = true
+
+[capabilities.streaming]
+text = true
+tool_calls = true
+
+[extra.wire]
+protocol = "openai_chat"
