@@ -1,29 +1,97 @@
 name: CI
-
 on:
   workflow_dispatch:
   pull_request:
+  merge_group:
   push:
-    branches:
-      - main
+    branches: ['**']
 
+permissions: {}
+env:
+  HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
-permissions:
-  contents: read
-  pull-requests: read
-
 jobs:
+  wake:
+    name: Wake
+    permissions:
+      statuses: read
+    if: github.event_name == 'push' || github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    outputs:
+      route: ${{ steps.route.outputs.route }}
+    steps:
+      - id: route
+        name: Select a runner before starting work
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          route=hosted
+          key="$GITHUB_RUN_ID.$GITHUB_RUN_ATTEMPT ready $GITHUB_SHA"
+          target="https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT"
+          for i in {1..16}; do
+            state=$(timeout 5s gh api "repos/$GITHUB_REPOSITORY/commits/$HEAD_SHA/statuses?per_page=100" |
+              jq -r --arg key "$key" --arg target "$target" '
+                [.[] | select(.creator.id == 84222 and .context == "kiln/llmdb/ready" and
+                  .description == $key and .target_url == $target)][0].state // "wait"') || state=wait
+            if [[ "$state" == success ]]; then route=kiln; break; fi
+            sleep 2
+          done
+          echo "route=$route" >> "$GITHUB_OUTPUT"
+  kiln:
+    name: Kiln
+    needs: wake
+    if: needs.wake.outputs.route == 'kiln' && github.event_name == 'push' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+    uses: agentjido/github-actions/.github/workflows/kiln-matrix.yml@b8093fffbb9523fd6d6c9a31a5026edf8c58daea
+    with:
+      checks: &checks |-
+        [
+        {"role": "test-27-118", "otp": "27.3.4.21", "elixir": "1.18.6-otp-27", "env": "test", "command": "if [[ \"$(git rev-parse --is-shallow-repository)\" == true ]]; then\n  git fetch --unshallow --tags origin \"$GITHUB_SHA\"\nfi\nexport PATH=\"$HOME/actions-runner/externals/node24/bin:$PATH\"\nnode --version | grep '^v24[.]'\nsqlite3 --version\nmix deps.compile\nMIX_ENV=dev mix llm_db.build --install-source\nmix compile --warnings-as-errors\nmix test"},
+        {"role": "test-27-119", "otp": "27.3.4.21", "elixir": "1.19.7-otp-27", "env": "test", "command": "if [[ \"$(git rev-parse --is-shallow-repository)\" == true ]]; then\n  git fetch --unshallow --tags origin \"$GITHUB_SHA\"\nfi\nexport PATH=\"$HOME/actions-runner/externals/node24/bin:$PATH\"\nnode --version | grep '^v24[.]'\nsqlite3 --version\nmix deps.compile\nMIX_ENV=dev mix llm_db.build --install-source\nmix compile --warnings-as-errors\nmix test"},
+        {"role": "test-28-119", "otp": "28.5.0.11", "elixir": "1.19.7-otp-28", "env": "test", "command": "if [[ \"$(git rev-parse --is-shallow-repository)\" == true ]]; then\n  git fetch --unshallow --tags origin \"$GITHUB_SHA\"\nfi\nexport PATH=\"$HOME/actions-runner/externals/node24/bin:$PATH\"\nnode --version | grep '^v24[.]'\nsqlite3 --version\nmix deps.compile\nMIX_ENV=dev mix llm_db.build --install-source\nmix compile --warnings-as-errors\nmix test"},
+        {"role": "test-28-118", "otp": "28.5.0.11", "elixir": "1.18.6-otp-27", "env": "test", "command": "if [[ \"$(git rev-parse --is-shallow-repository)\" == true ]]; then\n  git fetch --unshallow --tags origin \"$GITHUB_SHA\"\nfi\nexport PATH=\"$HOME/actions-runner/externals/node24/bin:$PATH\"\nnode --version | grep '^v24[.]'\nsqlite3 --version\nmix deps.compile\nMIX_ENV=dev mix llm_db.build --install-source\nmix compile --warnings-as-errors\nmix test"},
+        {"role": "quality", "otp": "28.5.0.11", "elixir": "1.19.7-otp-28", "env": "dev", "command": "mix llm_db.build --install-source\nmkdir -p priv/plts\nmix quality\nmix deps.unlock --check-unused\nmix hex.audit\nif [[ \"$GITHUB_EVENT_NAME\" == pull_request ]]; then\n  HEX_API_KEY=dry-run mix hex.publish --dry-run --yes\nfi"},
+        {"role": "catalog-contracts", "otp": "29.2.1", "elixir": "1.20.5-otp-29", "env": "dev", "command": "if [[ \"$(git rev-parse --is-shallow-repository)\" == true ]]; then\n  git fetch --unshallow --tags origin \"$GITHUB_SHA\"\nfi\nunset MIX_ENV\nmix llm_db.build --install-source\nsqlite3 --version\nmix compile\nsha256sum priv/llm_db/catalog.cdb > \"$RUNNER_TEMP/llmdb-catalog.sha256\"\nmix plumbline\nsha256sum --check \"$RUNNER_TEMP/llmdb-catalog.sha256\""},
+        {"role": "consumers", "otp": "27.3.4.21", "elixir": "1.18.6-otp-27", "env": "dev", "command": "if [[ \"$(git rev-parse --is-shallow-repository)\" == true ]]; then\n  git fetch --unshallow --tags origin \"$GITHUB_SHA\"\nfi\nexport PATH=\"$HOME/actions-runner/externals/node24/bin:$PATH\"\nnode --version | grep '^v24[.]'\nmix llm_db.build --install-source\n.github/workflows/scripts/verify_consumer_builds.sh"},
+        {"role": "catalog-build", "otp": "27.3.4.21", "elixir": "1.18.6-otp-27", "env": "dev", "command": "if [[ \"$(git rev-parse --is-shallow-repository)\" == true ]]; then\n  git fetch --unshallow --tags origin \"$GITHUB_SHA\"\nfi\nmix catalog.verify\nmix llm_db.build --install-source\nmix llm_db.build --check --install-source\nmix run --no-start -e '\n  path = LLMDB.Snapshot.source_packaged_path()\n  {:ok, _snapshot} = LLMDB.Snapshot.read(path, integrity_policy: :strict)\n'\nmix llm_db.history.check --allow-missing --allow-outdated"}
+        ]
+
+  sandbox:
+    name: Sandbox
+    needs: wake
+    if: needs.wake.outputs.route == 'kiln' && !(github.event_name == 'push' && github.ref == 'refs/heads/main')
+    permissions:
+      contents: read
+    uses: agentjido/github-actions/.github/workflows/kiln-matrix-sandbox.yml@b8093fffbb9523fd6d6c9a31a5026edf8c58daea
+    with:
+      checks: *checks
+
+  ci:
+    name: CI
+    needs: wake
+    if: "!cancelled() && needs.wake.outputs.route != 'kiln'"
+    permissions:
+      contents: read
+      actions: read
+    uses: ./.github/workflows/hosted-required.yml
+
   workflow-security:
     name: Workflow Security
+    permissions:
+      contents: read
+      pull-requests: read
     runs-on: ubuntu-24.04
     timeout-minutes: 5
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          fetch-depth: 0
           persist-credentials: false
 
       - name: Validate workflow syntax
@@ -36,55 +104,6 @@ jobs:
             --min-severity high \
             --format github \
             .github
-
-  npm:
-    name: NPM Package Spike / Node ${{ matrix.node }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-
-    strategy:
-      fail-fast: false
-      matrix:
-        node: ["22.14", "24"]
-
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          persist-credentials: false
-
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: ${{ matrix.node }}
-          cache: npm
-
-      - uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124 # v1
-        with:
-          otp-version: "27"
-          elixir-version: "1.18"
-
-      - name: Install Elixir dependencies
-        run: mix deps.get
-
-      - name: Build the effective catalog from checked-out inputs
-        run: MIX_ENV=dev mix llm_db.build --install-source
-
-      - name: Install NPM workspace
-        run: npm ci
-
-      - name: Validate downstream TypeScript package
-        run: npm run npm:check
-
-  plumbline:
-    name: Plumbline / Elixir 1.20
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          # The event base SHA can be older than the merge commit's first parent.
-          fetch-depth: 0
-          persist-credentials: false
 
       - name: Check the reviewed API contracts against the pull request base
         env:
@@ -113,49 +132,14 @@ jobs:
             fi
           fi
 
-      - uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124 # v1
-        with:
-          otp-version: "29"
-          elixir-version: "1.20"
-
-      - name: Prepare the catalog and dependencies
-        run: |
-          mix local.hex --force
-          mix local.rebar --force
-          mix deps.get --check-locked
-          mix llm_db.build --install-source
-
-      - name: Verify the quality standard, public API and behavior
-        run: |
-          # The SQLite snapshot tests count toward required coverage.
-          sqlite3 --version
-          mix compile
-          # Switching from dev to test must keep the catalog used for the report.
-          sha256sum priv/llm_db/catalog.cdb > "$RUNNER_TEMP/llmdb-catalog.sha256"
-          # Assess the committed standard offline. LLM reviews never run in CI.
-          mix plumbline
-          sha256sum --check "$RUNNER_TEMP/llmdb-catalog.sha256"
-
-  lint:
-    name: Lint
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-
-    env:
-      MIX_ENV: dev
-
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          persist-credentials: false
-
       - name: Check pull request ownership boundaries
         if: github.event_name == 'pull_request'
         env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          files="$(gh api --paginate repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/files --jq '.[].filename')"
+          files="$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/files" --jq '.[].filename')"
           if echo "$files" | grep -qE '^CHANGELOG\.md$'; then
             echo "::error::CHANGELOG.md should not be edited manually - it is auto-generated by git_ops during releases."
             exit 1
@@ -167,210 +151,82 @@ jobs:
           fi
           echo "No generated-file ownership violations detected."
 
-      - uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124 # v1
-        with:
-          otp-version: "28"
-          elixir-version: "1.19"
-
-      - name: Restore Hex/Mix cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-        with:
-          path: |
-            ~/.hex
-            ~/.mix
-          key: ${{ runner.os }}-beamtools-otp28-elixir1.19-${{ hashFiles('mix.lock') }}
-          restore-keys: |
-            ${{ runner.os }}-beamtools-otp28-elixir1.19-
-
-      - name: Install Hex/Rebar
-        run: |
-          set -euo pipefail
-          mix local.hex --force
-          mix local.rebar --force
-
-      - name: Restore dependencies cache
-        id: deps-cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-        with:
-          path: |
-            deps
-            _build
-          key: ${{ runner.os }}-mix-${{ env.MIX_ENV }}-otp28-elixir1.19-${{ hashFiles('mix.lock') }}
-          restore-keys: |
-            ${{ runner.os }}-mix-${{ env.MIX_ENV }}-otp28-elixir1.19-
-
-      - name: Remove cached rebar3 build artifacts in deps
-        if: steps.deps-cache.outputs.cache-hit != 'true'
-        run: |
-          if [ -d deps ]; then
-            find deps -maxdepth 6 -type d \( -name _build -o -name .rebar3 \) -prune -exec rm -rf {} + || true
-            find deps -maxdepth 6 -type f -name rebar3.crashdump -delete || true
-          fi
-
-      - name: Install dependencies
-        run: mix deps.get
-
-      - name: Compile dependencies
-        if: steps.deps-cache.outputs.cache-hit != 'true'
-        run: mix deps.compile
-
-      - name: Build the effective catalog from checked-out inputs
-        run: mix llm_db.build --install-source
-
-      - name: Create PLT directory
-        run: mkdir -p priv/plts
-
-      - name: Restore Dialyzer PLT cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-        with:
-          path: priv/plts
-          key: ${{ runner.os }}-plt-otp28-elixir1.19-${{ hashFiles('mix.lock', 'mix.exs') }}
-          restore-keys: |
-            ${{ runner.os }}-plt-otp28-elixir1.19-
-
-      - name: Run lint checks
-        run: mix quality
-
-      - name: Check for unused dependencies
-        run: mix deps.unlock --check-unused
-
-      - name: Audit Hex dependencies
-        run: mix hex.audit
-
-      - name: Validate Hex package
-        if: github.event_name == 'pull_request'
-        env:
-          HEX_API_KEY: ${{ secrets.HEX_API_KEY || 'dry-run' }}
-        run: mix hex.publish --dry-run --yes
-
-  test:
-    name: Test / Elixir ${{ matrix.elixir }}
+  npm:
+    name: NPM Package Spike / Node ${{ matrix.node }}
+    permissions:
+      contents: read
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 10
 
     strategy:
       fail-fast: false
       matrix:
-        otp: ["27", "28"]
-        elixir: ["1.18", "1.19"]
-
-    env:
-      MIX_ENV: test
+        node: ["22.14", "24"]
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          fetch-depth: 0
           persist-credentials: false
 
-      # Cache only immutable package downloads; avoid cached archives/binaries.
-      - name: Restore Hex package cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          path: |
-            ~/.hex/packages
-            ~/.hex/cache.ets
-          key: ${{ runner.os }}-hex-v2-otp${{ matrix.otp }}-elixir${{ matrix.elixir }}-${{ hashFiles('mix.lock') }}
-
-      - name: Restore dependencies cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-        with:
-          path: |
-            deps
-            _build
-          key: ${{ runner.os }}-mix-${{ env.MIX_ENV }}-otp${{ matrix.otp }}-elixir${{ matrix.elixir }}-${{ hashFiles('mix.lock') }}
+          node-version: ${{ matrix.node }}
+          package-manager-cache: false
 
       - uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124 # v1
         with:
-          otp-version: ${{ matrix.otp }}
-          elixir-version: ${{ matrix.elixir }}
+          otp-version: "27"
+          elixir-version: "1.18"
 
-      # Always install fresh Hex/Rebar after cache restore to avoid poisoned archives.
-      - name: Install Hex/Rebar
-        run: |
-          set -euo pipefail
-          mix local.hex --force
-          mix local.rebar --force
-          mix hex.info >/dev/null
-
-      - name: Remove cached rebar3 build artifacts in deps
-        run: |
-          if [ -d deps ]; then
-            find deps -maxdepth 6 -type d \( -name _build -o -name .rebar3 \) -prune -exec rm -rf {} + || true
-            find deps -maxdepth 6 -type f -name rebar3.crashdump -delete || true
-          fi
-
-      - name: Install dependencies
+      - name: Install Elixir dependencies
         run: mix deps.get
-
-      - name: Compile dependencies
-        run: mix deps.compile
 
       - name: Build the effective catalog from checked-out inputs
         run: MIX_ENV=dev mix llm_db.build --install-source
 
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: "24"
+      - name: Install NPM workspace
+        run: npm ci
 
-      - name: Compile project
-        run: mix compile --warnings-as-errors
+      - name: Validate downstream TypeScript package
+        run: npm run npm:check
 
-      - name: Run tests
-        run: mix test
-
-  build-check:
-    name: Build Check
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124 # v1
-        with:
-          otp-version: "27"
-          elixir-version: "1.18"
-      - run: mix deps.get
-      - name: Verify reproducible catalog assembly
-        run: mix catalog.verify
-      - name: Install and strictly verify the effective catalog
-        run: |
-          set -euo pipefail
-          mix llm_db.build --install-source
-          mix llm_db.build --check --install-source
-          mix run --no-start -e '
-            path = LLMDB.Snapshot.source_packaged_path()
-            {:ok, _snapshot} = LLMDB.Snapshot.read(path, integrity_policy: :strict)
-          '
-      - name: Check history drift
-        run: mix llm_db.history.check --allow-missing --allow-outdated
-
-  consumer-builds:
-    name: Fresh Git / Path / Hex Consumers
+  summary:
+    name: Summary
+    permissions:
+      statuses: read
+    if: always()
+    needs: [wake, kiln, sandbox, ci, workflow-security, npm]
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
-
+    timeout-minutes: 6
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-
-      - uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124 # v1
-        with:
-          otp-version: "27"
-          elixir-version: "1.18"
-
-      - name: Install dependencies
-        run: mix deps.get
-
-      - name: Build the exact checked-out catalog
-        run: mix llm_db.build --install-source
-
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: "24"
-
-      - name: Verify fresh offline consumer compilation and cold lookup
-        run: .github/workflows/scripts/verify_consumer_builds.sh
+      - name: Require one successful route and verified cleanup
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SCAN: ${{ needs.workflow-security.result }}
+          NPM: ${{ needs.npm.result }}
+          ROUTE: ${{ needs.wake.outputs.route }}
+          MANAGED: ${{ needs.kiln.result }}
+          SANDBOX: ${{ needs.sandbox.result }}
+          HOSTED: ${{ needs.ci.result }}
+        run: |
+          [[ "$SCAN" == success && "$NPM" == success ]] || exit 1
+          if [[ "$ROUTE" != kiln ]]; then
+            [[ "$HOSTED" == success && "$MANAGED" == skipped && "$SANDBOX" == skipped ]] || exit 1
+            echo 'Hosted CI passed' >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          [[ "$HOSTED" == skipped ]] || exit 1
+          key="$GITHUB_RUN_ID.$GITHUB_RUN_ATTEMPT cleanup $GITHUB_SHA"
+          target="https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT"
+          for i in {1..40}; do
+            state=$(timeout 5s gh api "repos/$GITHUB_REPOSITORY/commits/$HEAD_SHA/statuses?per_page=100" |
+              jq -r --arg key "$key" --arg target "$target" '
+                [.[] | select(.creator.id == 84222 and .context == "kiln/llmdb/cleanup" and
+                  .description == $key and .target_url == $target)][0].state // "wait"') || state=wait
+            case "$state" in
+              success) [[ "$MANAGED/$SANDBOX" == success/skipped || "$MANAGED/$SANDBOX" == skipped/success ]] || exit 1; echo 'All Kiln jobs passed and all runners and forks were removed.' >> "$GITHUB_STEP_SUMMARY"; exit 0 ;;
+              failure) exit 1 ;;
+            esac
+            sleep 3
+          done
+          exit 1

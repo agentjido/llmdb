@@ -1,0 +1,267 @@
+name: Hosted required checks
+on:
+  workflow_call:
+permissions:
+  actions: read
+  contents: read
+jobs:
+  plumbline:
+    name: Plumbline / Elixir 1.20
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # The event base SHA can be older than the merge commit's first parent.
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124 # v1
+        with:
+          otp-version: "29"
+          elixir-version: "1.20"
+
+      - name: Prepare the catalog and dependencies
+        run: |
+          mix local.hex --force
+          mix local.rebar --force
+          mix deps.get --check-locked
+          mix llm_db.build --install-source
+
+      - name: Verify the quality standard, public API and behavior
+        run: |
+          # The SQLite snapshot tests count toward required coverage.
+          sqlite3 --version
+          mix compile
+          # Switching from dev to test must keep the catalog used for the report.
+          sha256sum priv/llm_db/catalog.cdb > "$RUNNER_TEMP/llmdb-catalog.sha256"
+          # Assess the committed standard offline. LLM reviews never run in CI.
+          mix plumbline
+          sha256sum --check "$RUNNER_TEMP/llmdb-catalog.sha256"
+
+  lint:
+    name: Lint
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+
+    env:
+      MIX_ENV: dev
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124 # v1
+        with:
+          otp-version: "28"
+          elixir-version: "1.19"
+
+      - name: Restore Hex/Mix cache
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: |
+            ~/.hex
+            ~/.mix
+          key: ${{ runner.os }}-beamtools-otp28-elixir1.19-${{ hashFiles('mix.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-beamtools-otp28-elixir1.19-
+
+      - name: Install Hex/Rebar
+        run: |
+          set -euo pipefail
+          mix local.hex --force
+          mix local.rebar --force
+
+      - name: Restore dependencies cache
+        id: deps-cache
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: |
+            deps
+            _build
+          key: ${{ runner.os }}-mix-${{ env.MIX_ENV }}-otp28-elixir1.19-${{ hashFiles('mix.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-mix-${{ env.MIX_ENV }}-otp28-elixir1.19-
+
+      - name: Remove cached rebar3 build artifacts in deps
+        if: steps.deps-cache.outputs.cache-hit != 'true'
+        run: |
+          if [ -d deps ]; then
+            find deps -maxdepth 6 -type d \( -name _build -o -name .rebar3 \) -prune -exec rm -rf {} + || true
+            find deps -maxdepth 6 -type f -name rebar3.crashdump -delete || true
+          fi
+
+      - name: Install dependencies
+        run: mix deps.get
+
+      - name: Compile dependencies
+        if: steps.deps-cache.outputs.cache-hit != 'true'
+        run: mix deps.compile
+
+      - name: Build the effective catalog from checked-out inputs
+        run: mix llm_db.build --install-source
+
+      - name: Create PLT directory
+        run: mkdir -p priv/plts
+
+      - name: Restore Dialyzer PLT cache
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: priv/plts
+          key: ${{ runner.os }}-plt-otp28-elixir1.19-${{ hashFiles('mix.lock', 'mix.exs') }}
+          restore-keys: |
+            ${{ runner.os }}-plt-otp28-elixir1.19-
+
+      - name: Run lint checks
+        run: mix quality
+
+      - name: Check for unused dependencies
+        run: mix deps.unlock --check-unused
+
+      - name: Audit Hex dependencies
+        run: mix hex.audit
+
+      - name: Validate Hex package
+        if: github.event_name == 'pull_request'
+        env:
+          HEX_API_KEY: dry-run
+        run: mix hex.publish --dry-run --yes
+
+  test:
+    name: Test / Elixir ${{ matrix.elixir }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+
+    strategy:
+      fail-fast: false
+      matrix:
+        otp: ["27", "28"]
+        elixir: ["1.18", "1.19"]
+
+    env:
+      MIX_ENV: test
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # Cache only immutable package downloads; avoid cached archives/binaries.
+      - name: Restore Hex package cache
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: |
+            ~/.hex/packages
+            ~/.hex/cache.ets
+          key: ${{ runner.os }}-hex-v2-otp${{ matrix.otp }}-elixir${{ matrix.elixir }}-${{ hashFiles('mix.lock') }}
+
+      - name: Restore dependencies cache
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: |
+            deps
+            _build
+          key: ${{ runner.os }}-mix-${{ env.MIX_ENV }}-otp${{ matrix.otp }}-elixir${{ matrix.elixir }}-${{ hashFiles('mix.lock') }}
+
+      - uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124 # v1
+        with:
+          otp-version: ${{ matrix.otp }}
+          elixir-version: ${{ matrix.elixir }}
+
+      # Always install fresh Hex/Rebar after cache restore to avoid poisoned archives.
+      - name: Install Hex/Rebar
+        run: |
+          set -euo pipefail
+          mix local.hex --force
+          mix local.rebar --force
+          mix hex.info >/dev/null
+
+      - name: Remove cached rebar3 build artifacts in deps
+        run: |
+          if [ -d deps ]; then
+            find deps -maxdepth 6 -type d \( -name _build -o -name .rebar3 \) -prune -exec rm -rf {} + || true
+            find deps -maxdepth 6 -type f -name rebar3.crashdump -delete || true
+          fi
+
+      - name: Install dependencies
+        run: mix deps.get
+
+      - name: Compile dependencies
+        run: mix deps.compile
+
+      - name: Build the effective catalog from checked-out inputs
+        run: MIX_ENV=dev mix llm_db.build --install-source
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+
+      - name: Compile project
+        run: mix compile --warnings-as-errors
+
+      - name: Run tests
+        run: mix test
+
+  build-check:
+    name: Build Check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124 # v1
+        with:
+          otp-version: "27"
+          elixir-version: "1.18"
+      - run: mix deps.get
+      - name: Verify reproducible catalog assembly
+        run: mix catalog.verify
+      - name: Install and strictly verify the effective catalog
+        run: |
+          set -euo pipefail
+          mix llm_db.build --install-source
+          mix llm_db.build --check --install-source
+          mix run --no-start -e '
+            path = LLMDB.Snapshot.source_packaged_path()
+            {:ok, _snapshot} = LLMDB.Snapshot.read(path, integrity_policy: :strict)
+          '
+      - name: Check history drift
+        run: mix llm_db.history.check --allow-missing --allow-outdated
+
+  consumer-builds:
+    name: Fresh Git / Path / Hex Consumers
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124 # v1
+        with:
+          otp-version: "27"
+          elixir-version: "1.18"
+
+      - name: Install dependencies
+        run: mix deps.get
+
+      - name: Build the exact checked-out catalog
+        run: mix llm_db.build --install-source
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+
+      - name: Verify fresh offline consumer compilation and cold lookup
+        run: .github/workflows/scripts/verify_consumer_builds.sh
