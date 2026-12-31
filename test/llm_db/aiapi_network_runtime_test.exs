@@ -28,6 +28,15 @@ defmodule LLMDB.AIAPINetworkRuntimeTest do
     assert provider.runtime.doc_url == "https://docs.aiapi.network/quickstart"
   end
 
+  test "selects the three starter models for native JSON schema output" do
+    candidates =
+      LLMDB.candidates(scope: :aiapi_network, require: [json_native: true, json_schema: true])
+
+    for id <- ~w(deepseek-v4.1-flash glm-5.3-flash gpt-6.1-terra) do
+      assert {:aiapi_network, id} in candidates
+    end
+  end
+
   test "ships starter model IDs with limits and without fixed rates", %{source: source} do
     models = Map.new(source.models, &{&1.id, &1})
 
