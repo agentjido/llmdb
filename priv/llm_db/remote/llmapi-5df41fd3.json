@@ -32927,6 +32927,132 @@
         "tokenizer": ""
       },
       "created": 0,
+      "description": "Image generation model by Alibaba",
+      "family": "image",
+      "free": false,
+      "id": "qwen-image-3.5",
+      "image": {
+        "max_input_image_bytes": 10485760,
+        "max_input_images": 10,
+        "supported_formats": [
+          "png"
+        ],
+        "supported_sizes": [
+          "1024x1024",
+          "1664x928",
+          "1472x1104",
+          "1328x1328",
+          "1104x1472",
+          "928x1664",
+          "2048x2048"
+        ]
+      },
+      "kind": "image",
+      "name": "Qwen Image 3.5",
+      "object": "model",
+      "price_summary": {
+        "basis": "single_provider",
+        "prices": [
+          {
+            "component": "output",
+            "condition": "up to 2.25 MP",
+            "price": "0.012",
+            "unit": "image"
+          },
+          {
+            "component": "output",
+            "condition": "above 2.25 MP",
+            "price": "0.024",
+            "unit": "image"
+          },
+          {
+            "component": "image_input",
+            "price": "0.008",
+            "unit": "image"
+          }
+        ],
+        "provider_count": 1,
+        "status": "priced"
+      },
+      "pricing": {
+        "completion": "0",
+        "image_generation": "0.012",
+        "image_generation_tiers": [
+          {
+            "price": "0.012",
+            "up_to_pixels": 2250000
+          },
+          {
+            "price": "0.024",
+            "up_to_pixels": 4194304
+          }
+        ],
+        "price_per_input_image": "0.008",
+        "prompt": ""
+      },
+      "providers": [
+        {
+          "cancellation": false,
+          "json_output": false,
+          "modelName": "qwen-image-3.5",
+          "parallelToolCalls": false,
+          "pricing": {
+            "completion": "",
+            "image_generation": "0.012",
+            "image_generation_tiers": [
+              {
+                "price": "0.012",
+                "up_to_pixels": 2250000
+              },
+              {
+                "price": "0.024",
+                "up_to_pixels": 4194304
+              }
+            ],
+            "price_per_input_image": "0.008",
+            "prompt": ""
+          },
+          "providerId": "alibaba",
+          "reasoning": false,
+          "stability": "stable",
+          "streaming": false,
+          "structured_outputs": false,
+          "tools": false,
+          "vision": true,
+          "web_search": false,
+          "zdr": false
+        }
+      ],
+      "reasoning_levels": [],
+      "released_at": "2026-12-30",
+      "supported_parameters": [
+        "prompt",
+        "n",
+        "size",
+        "quality",
+        "output_format",
+        "response_format",
+        "background",
+        "moderation",
+        "image"
+      ],
+      "top_provider": {
+        "is_moderated": false
+      },
+      "web_search": false
+    },
+    {
+      "architecture": {
+        "input_modalities": [
+          "text",
+          "image"
+        ],
+        "output_modalities": [
+          "image"
+        ],
+        "tokenizer": ""
+      },
+      "created": 0,
       "description": "Image generation model by Runware",
       "family": "image",
       "free": false,
@@ -41556,6 +41682,216 @@
         "output_encoding",
         "output_dimension",
         "output_dtype"
+      ],
+      "top_provider": {
+        "is_moderated": false
+      },
+      "web_search": false
+    },
+    {
+      "architecture": {
+        "input_modalities": [
+          "audio",
+          "video"
+        ],
+        "output_modalities": [
+          "audio",
+          "text"
+        ],
+        "tokenizer": ""
+      },
+      "created": 0,
+      "description": "Dubbing model by Elevenlabs",
+      "family": "dubbing",
+      "free": false,
+      "id": "dubbing_v1",
+      "kind": "dubbing",
+      "name": "ElevenLabs Dubbing v1",
+      "object": "model",
+      "price_summary": {
+        "basis": "single_provider",
+        "prices": [
+          {
+            "component": "input",
+            "price": "0.5",
+            "unit": "minute"
+          }
+        ],
+        "provider_count": 1,
+        "status": "priced"
+      },
+      "pricing": {
+        "completion": "0",
+        "prompt": "0.5"
+      },
+      "providers": [
+        {
+          "cancellation": false,
+          "json_output": false,
+          "modelName": "dubbing_v1",
+          "parallelToolCalls": false,
+          "pricing": {
+            "completion": "",
+            "price_per_1min": "0.5",
+            "prompt": ""
+          },
+          "providerId": "elevenlabs",
+          "reasoning": false,
+          "stability": "stable",
+          "streaming": false,
+          "structured_outputs": false,
+          "tools": false,
+          "vision": false,
+          "web_search": false,
+          "zdr": false
+        }
+      ],
+      "reasoning_levels": [],
+      "supported_parameters": [
+        "file",
+        "source_url",
+        "source_language",
+        "target_languages"
+      ],
+      "top_provider": {
+        "is_moderated": false
+      },
+      "web_search": false
+    },
+    {
+      "architecture": {
+        "input_modalities": [
+          "audio",
+          "video"
+        ],
+        "output_modalities": [
+          "audio",
+          "text"
+        ],
+        "tokenizer": ""
+      },
+      "created": 0,
+      "description": "Dubbing model by Elevenlabs",
+      "family": "dubbing",
+      "free": false,
+      "id": "dubbing_v2",
+      "kind": "dubbing",
+      "name": "ElevenLabs Dubbing v2",
+      "object": "model",
+      "price_summary": {
+        "basis": "single_provider",
+        "prices": [
+          {
+            "component": "input",
+            "price": "2.2",
+            "unit": "minute"
+          }
+        ],
+        "provider_count": 1,
+        "status": "priced"
+      },
+      "pricing": {
+        "completion": "0",
+        "prompt": "2.2"
+      },
+      "providers": [
+        {
+          "cancellation": false,
+          "json_output": false,
+          "modelName": "dubbing_v2",
+          "parallelToolCalls": false,
+          "pricing": {
+            "completion": "",
+            "price_per_1min": "2.2",
+            "prompt": ""
+          },
+          "providerId": "elevenlabs",
+          "reasoning": false,
+          "stability": "stable",
+          "streaming": false,
+          "structured_outputs": false,
+          "tools": false,
+          "vision": false,
+          "web_search": false,
+          "zdr": false
+        }
+      ],
+      "reasoning_levels": [],
+      "supported_parameters": [
+        "file",
+        "source_url",
+        "source_language",
+        "target_languages"
+      ],
+      "top_provider": {
+        "is_moderated": false
+      },
+      "web_search": false
+    },
+    {
+      "architecture": {
+        "input_modalities": [
+          "audio",
+          "video"
+        ],
+        "output_modalities": [
+          "audio",
+          "text"
+        ],
+        "tokenizer": ""
+      },
+      "created": 0,
+      "description": "Dubbing model by Elevenlabs",
+      "family": "dubbing",
+      "free": false,
+      "id": "dubbing_v2.5",
+      "kind": "dubbing",
+      "name": "ElevenLabs Dubbing v2.5",
+      "object": "model",
+      "price_summary": {
+        "basis": "single_provider",
+        "prices": [
+          {
+            "component": "input",
+            "price": "2.2",
+            "unit": "minute"
+          }
+        ],
+        "provider_count": 1,
+        "status": "priced"
+      },
+      "pricing": {
+        "completion": "0",
+        "prompt": "2.2"
+      },
+      "providers": [
+        {
+          "cancellation": false,
+          "json_output": false,
+          "modelName": "dubbing_v2.5",
+          "parallelToolCalls": false,
+          "pricing": {
+            "completion": "",
+            "price_per_1min": "2.2",
+            "prompt": ""
+          },
+          "providerId": "elevenlabs",
+          "reasoning": false,
+          "stability": "stable",
+          "streaming": false,
+          "structured_outputs": false,
+          "tools": false,
+          "vision": false,
+          "web_search": false,
+          "zdr": false
+        }
+      ],
+      "reasoning_levels": [],
+      "supported_parameters": [
+        "file",
+        "source_url",
+        "source_language",
+        "target_languages"
       ],
       "top_provider": {
         "is_moderated": false
