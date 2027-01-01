@@ -5739,10 +5739,10 @@
           "modelName": "deepseek-v4-1-flash-261214",
           "parallelToolCalls": false,
           "pricing": {
-            "completion": "0.0006",
-            "input_cache_read": "0.000003",
-            "pricing_window": "off-peak",
-            "prompt": "0.00015",
+            "completion": "0.0012",
+            "input_cache_read": "0.000006",
+            "pricing_window": "peak",
+            "prompt": "0.0003",
             "schedule": {
               "base": {
                 "completion": "0.0006",
@@ -5859,22 +5859,22 @@
         "prices": [
           {
             "component": "input",
-            "price": "0.12",
+            "price": "0.24",
             "unit": "1m_tokens"
           },
           {
             "component": "output",
-            "price": "0.48",
+            "price": "0.96",
             "unit": "1m_tokens"
           },
           {
             "component": "cache_read",
-            "price": "0.002",
+            "price": "0.004",
             "unit": "1m_tokens"
           },
           {
             "component": "cache_write_5m",
-            "price": "0.12",
+            "price": "0.24",
             "unit": "1m_tokens"
           }
         ],
@@ -5883,11 +5883,11 @@
         "time_of_day": true
       },
       "pricing": {
-        "completion": "0.00000048",
-        "input_cache_read": "0.000000002",
-        "input_cache_write": "0.00000012",
-        "pricing_window": "off-peak",
-        "prompt": "0.00000012"
+        "completion": "0.00000096",
+        "input_cache_read": "0.000000004",
+        "input_cache_write": "0.00000024",
+        "pricing_window": "peak",
+        "prompt": "0.00000024"
       },
       "providers": [
         {
@@ -5898,11 +5898,11 @@
           "modelName": "deepseek-v4-1-flash-economy-261214",
           "parallelToolCalls": false,
           "pricing": {
-            "completion": "0.00048",
-            "input_cache_read": "0.000002",
-            "input_cache_write": "0.00012",
-            "pricing_window": "off-peak",
-            "prompt": "0.00012",
+            "completion": "0.00096",
+            "input_cache_read": "0.000004",
+            "input_cache_write": "0.00024",
+            "pricing_window": "peak",
+            "prompt": "0.00024",
             "schedule": {
               "base": {
                 "completion": "0.00048",
@@ -16835,27 +16835,21 @@
       "name": "Grok 4.3",
       "object": "model",
       "price_summary": {
-        "basis": "lowest_provider",
+        "basis": "single_provider",
         "prices": [
           {
             "component": "input",
-            "list_price": "1.25",
-            "max_price": "1.25",
-            "price": "0.875",
+            "price": "1.25",
             "unit": "1m_tokens"
           },
           {
             "component": "output",
-            "list_price": "2.5",
-            "max_price": "2.5",
-            "price": "1.75",
+            "price": "2.5",
             "unit": "1m_tokens"
           },
           {
             "component": "cache_read",
-            "list_price": "0.2",
-            "max_price": "0.2",
-            "price": "0.14",
+            "price": "0.2",
             "unit": "1m_tokens"
           }
         ],
@@ -16898,7 +16892,6 @@
         {
           "cancellation": false,
           "contextSize": 1000000,
-          "discount": "0.3",
           "json_output": true,
           "modelName": "grok-4.3",
           "parallelToolCalls": false,
@@ -16972,26 +16965,22 @@
         "prices": [
           {
             "component": "input",
-            "list_price": "2",
-            "price": "1.4",
+            "price": "2",
             "unit": "1m_tokens"
           },
           {
             "component": "output",
-            "list_price": "6",
-            "price": "4.2",
+            "price": "6",
             "unit": "1m_tokens"
           },
           {
             "component": "cache_read",
-            "list_price": "0.3",
-            "price": "0.21",
+            "price": "0.3",
             "unit": "1m_tokens"
           },
           {
             "component": "web_search",
-            "list_price": "0.005",
-            "price": "0.0035",
+            "price": "0.005",
             "unit": "search"
           }
         ],
@@ -17009,7 +16998,6 @@
           "cancellation": false,
           "contextSize": 500000,
           "defaultReasoningLevel": "medium",
-          "discount": "0.3",
           "json_output": true,
           "modelName": "grok-4.5",
           "parallelToolCalls": false,
@@ -17090,26 +17078,22 @@
         "prices": [
           {
             "component": "input",
-            "list_price": "2",
-            "price": "1.4",
+            "price": "2",
             "unit": "1m_tokens"
           },
           {
             "component": "output",
-            "list_price": "6",
-            "price": "4.2",
+            "price": "6",
             "unit": "1m_tokens"
           },
           {
             "component": "cache_read",
-            "list_price": "0.5",
-            "price": "0.35",
+            "price": "0.5",
             "unit": "1m_tokens"
           },
           {
             "component": "web_search",
-            "list_price": "0.005",
-            "price": "0.0035",
+            "price": "0.005",
             "unit": "search"
           }
         ],
@@ -17128,7 +17112,6 @@
           "cancellation": false,
           "contextSize": 500000,
           "defaultReasoningLevel": "medium",
-          "discount": "0.3",
           "json_output": true,
           "modelName": "grok-4.6",
           "parallelToolCalls": false,
@@ -17222,34 +17205,26 @@
       "name": "Grok 4.7",
       "object": "model",
       "price_summary": {
-        "basis": "lowest_provider",
+        "basis": "single_provider",
         "prices": [
           {
             "component": "input",
-            "list_price": "4",
-            "max_price": "4",
-            "price": "2.8",
+            "price": "4",
             "unit": "1m_tokens"
           },
           {
             "component": "output",
-            "list_price": "12",
-            "max_price": "12",
-            "price": "8.4",
+            "price": "12",
             "unit": "1m_tokens"
           },
           {
             "component": "cache_read",
-            "list_price": "1",
-            "max_price": "1",
-            "price": "0.7",
+            "price": "1",
             "unit": "1m_tokens"
           },
           {
             "component": "web_search",
-            "list_price": "0.005",
-            "max_price": "0.005",
-            "price": "0.0035",
+            "price": "0.005",
             "unit": "search"
           }
         ],
@@ -17268,7 +17243,6 @@
           "cancellation": false,
           "contextSize": 500000,
           "defaultReasoningLevel": "medium",
-          "discount": "0.3",
           "json_output": true,
           "modelName": "grok-4.7",
           "parallelToolCalls": false,
@@ -32078,8 +32052,7 @@
         "prices": [
           {
             "component": "output",
-            "list_price": "0.02",
-            "price": "0.014",
+            "price": "0.02",
             "unit": "image"
           }
         ],
@@ -32094,7 +32067,6 @@
       "providers": [
         {
           "cancellation": false,
-          "discount": "0.3",
           "json_output": false,
           "modelName": "grok-imagine-image",
           "parallelToolCalls": false,
@@ -32160,8 +32132,7 @@
         "prices": [
           {
             "component": "output",
-            "list_price": "0.04",
-            "price": "0.028",
+            "price": "0.04",
             "unit": "image"
           }
         ],
@@ -32176,7 +32147,6 @@
       "providers": [
         {
           "cancellation": false,
-          "discount": "0.3",
           "json_output": false,
           "modelName": "grok-imagine-image-2.0",
           "parallelToolCalls": false,
@@ -35234,34 +35204,29 @@
         "prices": [
           {
             "component": "output",
-            "list_price": "0.05",
-            "price": "0.035",
+            "price": "0.05",
             "unit": "second"
           },
           {
             "component": "output",
-            "list_price": "0.05",
-            "price": "0.035",
+            "price": "0.05",
             "resolution": "480p",
             "unit": "second"
           },
           {
             "component": "output",
-            "list_price": "0.07",
-            "price": "0.049",
+            "price": "0.07",
             "resolution": "720p",
             "unit": "second"
           },
           {
             "component": "video_input",
-            "list_price": "0.01",
-            "price": "0.007",
+            "price": "0.01",
             "unit": "second"
           },
           {
             "component": "image_input",
-            "list_price": "0.002",
-            "price": "0.0014",
+            "price": "0.002",
             "unit": "image"
           }
         ],
@@ -35282,7 +35247,6 @@
       "providers": [
         {
           "cancellation": false,
-          "discount": "0.3",
           "json_output": false,
           "modelName": "grok-imagine-video",
           "parallelToolCalls": false,
@@ -35383,35 +35347,30 @@
         "prices": [
           {
             "component": "output",
-            "list_price": "0.08",
-            "price": "0.056",
+            "price": "0.08",
             "unit": "second"
           },
           {
             "component": "output",
-            "list_price": "0.08",
-            "price": "0.056",
+            "price": "0.08",
             "resolution": "480p",
             "unit": "second"
           },
           {
             "component": "output",
-            "list_price": "0.14",
-            "price": "0.098",
+            "price": "0.14",
             "resolution": "720p",
             "unit": "second"
           },
           {
             "component": "output",
-            "list_price": "0.25",
-            "price": "0.175",
+            "price": "0.25",
             "resolution": "1080p",
             "unit": "second"
           },
           {
             "component": "image_input",
-            "list_price": "0.01",
-            "price": "0.007",
+            "price": "0.01",
             "unit": "image"
           }
         ],
@@ -35432,7 +35391,6 @@
       "providers": [
         {
           "cancellation": false,
-          "discount": "0.3",
           "json_output": false,
           "modelName": "grok-imagine-video-1.5",
           "parallelToolCalls": false,
@@ -35533,35 +35491,30 @@
         "prices": [
           {
             "component": "output",
-            "list_price": "0.02",
-            "price": "0.014",
+            "price": "0.02",
             "unit": "second"
           },
           {
             "component": "output",
-            "list_price": "0.02",
-            "price": "0.014",
+            "price": "0.02",
             "resolution": "480p",
             "unit": "second"
           },
           {
             "component": "output",
-            "list_price": "0.03",
-            "price": "0.021",
+            "price": "0.03",
             "resolution": "720p",
             "unit": "second"
           },
           {
             "component": "output",
-            "list_price": "0.14",
-            "price": "0.098",
+            "price": "0.14",
             "resolution": "1080p",
             "unit": "second"
           },
           {
             "component": "image_input",
-            "list_price": "0.01",
-            "price": "0.007",
+            "price": "0.01",
             "unit": "image"
           }
         ],
@@ -35582,7 +35535,6 @@
       "providers": [
         {
           "cancellation": false,
-          "discount": "0.3",
           "json_output": false,
           "modelName": "grok-imagine-video-1.5-lite",
           "parallelToolCalls": false,
