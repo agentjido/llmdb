@@ -1,0 +1,45 @@
+# https://arka.builditomi.com/docs, /limits and /billing (checked 2027-01-01)
+id = "arka-1.3-max"
+provider_model_id = "arka-1.3-max"
+name = "Arka 1.3 Max"
+family = "arka"
+release_date = "2026-12-31"
+last_updated = "2027-01-01"
+
+[limits]
+context = 262144
+output = 65536
+
+[cost]
+input = 0.10
+output = 0.40
+
+[modalities]
+input = ["text", "image", "audio"]
+output = ["text"]
+
+[capabilities]
+chat = true
+embeddings = false
+
+[capabilities.reasoning]
+enabled = true
+
+[capabilities.reasoning.effort]
+supported = true
+values = ["none", "minimal", "low", "medium", "high", "xhigh"]
+
+[capabilities.tools]
+enabled = true
+parallel = true
+
+[capabilities.json]
+native = true
+schema = true
+
+[capabilities.streaming]
+text = true
+tool_calls = true
+
+[extra.wire]
+protocol = "openai_chat"
