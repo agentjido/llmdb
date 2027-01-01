@@ -124,7 +124,7 @@ defmodule LLMDB.MixProject do
       {:ex_doc, "~> 0.40", only: :dev, runtime: false},
       {:git_ops, "~> 2.12", only: :dev, runtime: false},
       {:git_hooks, "~> 0.9", only: :dev, runtime: false},
-      {:plumbline, "1.0.0-rc.1",
+      {:plumbline, "1.0.0-rc.3",
        only: if(Version.match?(System.version(), "~> 1.20"), do: [:dev, :test], else: []),
        runtime: false},
       {:dialyxir, "~> 1.4", only: [:dev, :test], runtime: false},

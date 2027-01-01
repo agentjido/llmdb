@@ -34,7 +34,8 @@ defmodule LLMDB.ProviderRuntimeDataTest do
     :scrokroad,
     :bf16,
     :anubisrouter,
-    :aiapi_network
+    :aiapi_network,
+    :builditomi
   ]
 
   test "zai_coder uses the Z.AI coding endpoint" do

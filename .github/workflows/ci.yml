@@ -67,7 +67,7 @@ jobs:
     if: needs.wake.outputs.route == 'kiln' && !(github.event_name == 'push' && github.ref == 'refs/heads/main')
     permissions:
       contents: read
-    uses: agentjido/github-actions/.github/workflows/kiln-matrix-sandbox.yml@b8093fffbb9523fd6d6c9a31a5026edf8c58daea
+    uses: agentjido/github-actions/.github/workflows/kiln-matrix-sandbox.yml@93a3fa3a0ce660ec2d4a988f7d318a558837d4df
     with:
       checks: *checks
 
