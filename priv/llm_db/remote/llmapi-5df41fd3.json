@@ -5739,10 +5739,10 @@
           "modelName": "deepseek-v4-1-flash-261214",
           "parallelToolCalls": false,
           "pricing": {
-            "completion": "0.0012",
-            "input_cache_read": "0.000006",
-            "pricing_window": "peak",
-            "prompt": "0.0003",
+            "completion": "0.0006",
+            "input_cache_read": "0.000003",
+            "pricing_window": "off-peak",
+            "prompt": "0.00015",
             "schedule": {
               "base": {
                 "completion": "0.0006",
@@ -5859,22 +5859,22 @@
         "prices": [
           {
             "component": "input",
-            "price": "0.24",
+            "price": "0.12",
             "unit": "1m_tokens"
           },
           {
             "component": "output",
-            "price": "0.96",
+            "price": "0.48",
             "unit": "1m_tokens"
           },
           {
             "component": "cache_read",
-            "price": "0.004",
+            "price": "0.002",
             "unit": "1m_tokens"
           },
           {
             "component": "cache_write_5m",
-            "price": "0.24",
+            "price": "0.12",
             "unit": "1m_tokens"
           }
         ],
@@ -5883,11 +5883,11 @@
         "time_of_day": true
       },
       "pricing": {
-        "completion": "0.00000096",
-        "input_cache_read": "0.000000004",
-        "input_cache_write": "0.00000024",
-        "pricing_window": "peak",
-        "prompt": "0.00000024"
+        "completion": "0.00000048",
+        "input_cache_read": "0.000000002",
+        "input_cache_write": "0.00000012",
+        "pricing_window": "off-peak",
+        "prompt": "0.00000012"
       },
       "providers": [
         {
@@ -5898,11 +5898,11 @@
           "modelName": "deepseek-v4-1-flash-economy-261214",
           "parallelToolCalls": false,
           "pricing": {
-            "completion": "0.00096",
-            "input_cache_read": "0.000004",
-            "input_cache_write": "0.00024",
-            "pricing_window": "peak",
-            "prompt": "0.00024",
+            "completion": "0.00048",
+            "input_cache_read": "0.000002",
+            "input_cache_write": "0.00012",
+            "pricing_window": "off-peak",
+            "prompt": "0.00012",
             "schedule": {
               "base": {
                 "completion": "0.00048",
@@ -6889,17 +6889,17 @@
         "prices": [
           {
             "component": "input",
-            "price": "0.75",
+            "price": "1.5",
             "unit": "1m_tokens"
           },
           {
             "component": "output",
-            "price": "3.75",
+            "price": "7.5",
             "unit": "1m_tokens"
           },
           {
             "component": "cache_read",
-            "price": "0.075",
+            "price": "0.15",
             "unit": "1m_tokens"
           }
         ],
@@ -6907,9 +6907,9 @@
         "status": "priced"
       },
       "pricing": {
-        "completion": "0.00000375",
-        "input_cache_read": "0.000000075",
-        "prompt": "0.00000075"
+        "completion": "0.0000075",
+        "input_cache_read": "0.00000015",
+        "prompt": "0.0000015"
       },
       "providers": [
         {
@@ -6920,9 +6920,9 @@
           "modelName": "gemini-2.5-pro",
           "parallelToolCalls": false,
           "pricing": {
-            "completion": "0.00375",
-            "input_cache_read": "0.000075",
-            "prompt": "0.00075"
+            "completion": "0.0075",
+            "input_cache_read": "0.00015",
+            "prompt": "0.0015"
           },
           "providerId": "google-ai-studio",
           "reasoning": true,
@@ -7766,37 +7766,37 @@
         "prices": [
           {
             "component": "input",
-            "price": "0.75",
+            "price": "1.5",
             "unit": "1m_tokens"
           },
           {
             "component": "output",
-            "price": "3.75",
+            "price": "7.5",
             "unit": "1m_tokens"
           },
           {
             "component": "cache_read",
-            "price": "0.075",
+            "price": "0.15",
             "unit": "1m_tokens"
           },
           {
             "component": "cache_write_5m",
-            "price": "0.0416667",
+            "price": "0.0833333333333333",
             "unit": "1m_tokens"
           },
           {
             "component": "reasoning",
-            "price": "3.75",
+            "price": "7.5",
             "unit": "1m_tokens"
           },
           {
             "component": "image_input",
-            "price": "0.75",
+            "price": "1.5",
             "unit": "1m_tokens"
           },
           {
             "component": "audio_input",
-            "price": "0.75",
+            "price": "1.5",
             "unit": "1m_tokens"
           },
           {
@@ -7809,13 +7809,13 @@
         "status": "priced"
       },
       "pricing": {
-        "audio_input": "0.00000075",
-        "completion": "0.00000375",
-        "image": "0.00000075",
-        "input_cache_read": "0.000000075",
-        "input_cache_write": "0.0000000416667",
-        "internal_reasoning": "0.00000375",
-        "prompt": "0.00000075",
+        "audio_input": "0.0000015",
+        "completion": "0.0000075",
+        "image": "0.0000015",
+        "input_cache_read": "0.00000015",
+        "input_cache_write": "0.0000000833333333",
+        "internal_reasoning": "0.0000075",
+        "prompt": "0.0000015",
         "web_search": "0.014"
       },
       "providers": [
@@ -7828,13 +7828,13 @@
           "modelName": "gemini-3.6-flash",
           "parallelToolCalls": false,
           "pricing": {
-            "audio_input": "0.00075",
-            "completion": "0.00375",
-            "image": "0.00075",
-            "input_cache_read": "0.000075",
-            "input_cache_write": "0.0000416667",
-            "internal_reasoning": "0.00375",
-            "prompt": "0.00075",
+            "audio_input": "0.0015",
+            "completion": "0.0075",
+            "image": "0.0015",
+            "input_cache_read": "0.00015",
+            "input_cache_write": "0.0000833333333333333",
+            "internal_reasoning": "0.0075",
+            "prompt": "0.0015",
             "web_search": "0.014"
           },
           "providerId": "google-ai-studio",
@@ -7909,51 +7909,51 @@
         "prices": [
           {
             "component": "input",
-            "list_price": "0.75",
-            "max_price": "0.75",
-            "price": "0.6375",
+            "list_price": "1.5",
+            "max_price": "1.5",
+            "price": "1.275",
             "unit": "1m_tokens"
           },
           {
             "component": "output",
-            "list_price": "3.75",
-            "max_price": "3.75",
-            "price": "3.1875",
+            "list_price": "7.5",
+            "max_price": "7.5",
+            "price": "6.375",
             "unit": "1m_tokens"
           },
           {
             "component": "cache_read",
-            "list_price": "0.075",
-            "max_price": "0.075",
-            "price": "0.06375",
+            "list_price": "0.15",
+            "max_price": "0.15",
+            "price": "0.1275",
             "unit": "1m_tokens"
           },
           {
             "component": "cache_write_5m",
-            "list_price": "0.0416667",
-            "max_price": "0.0416667",
-            "price": "0.035416695",
+            "list_price": "0.0833333333333333",
+            "max_price": "0.0833333333333333",
+            "price": "0.070833333333333305",
             "unit": "1m_tokens"
           },
           {
             "component": "reasoning",
-            "list_price": "3.75",
-            "max_price": "3.75",
-            "price": "3.1875",
+            "list_price": "7.5",
+            "max_price": "7.5",
+            "price": "6.375",
             "unit": "1m_tokens"
           },
           {
             "component": "image_input",
-            "list_price": "0.75",
-            "max_price": "0.75",
-            "price": "0.6375",
+            "list_price": "1.5",
+            "max_price": "1.5",
+            "price": "1.275",
             "unit": "1m_tokens"
           },
           {
             "component": "audio_input",
-            "list_price": "0.75",
-            "max_price": "0.75",
-            "price": "0.6375",
+            "list_price": "1.5",
+            "max_price": "1.5",
+            "price": "1.275",
             "unit": "1m_tokens"
           },
           {
@@ -7968,13 +7968,13 @@
         "status": "priced"
       },
       "pricing": {
-        "audio_input": "0.00000075",
-        "completion": "0.00000375",
-        "image": "0.00000075",
-        "input_cache_read": "0.000000075",
-        "input_cache_write": "0.0000000416667",
-        "internal_reasoning": "0.00000375",
-        "prompt": "0.00000075",
+        "audio_input": "0.0000015",
+        "completion": "0.0000075",
+        "image": "0.0000015",
+        "input_cache_read": "0.00000015",
+        "input_cache_write": "0.0000000833333333",
+        "internal_reasoning": "0.0000075",
+        "prompt": "0.0000015",
         "web_search": "0.014"
       },
       "providers": [
@@ -7987,13 +7987,13 @@
           "modelName": "gemini-3.7-flash",
           "parallelToolCalls": false,
           "pricing": {
-            "audio_input": "0.00075",
-            "completion": "0.00375",
-            "image": "0.00075",
-            "input_cache_read": "0.000075",
-            "input_cache_write": "0.0000416667",
-            "internal_reasoning": "0.00375",
-            "prompt": "0.00075",
+            "audio_input": "0.0015",
+            "completion": "0.0075",
+            "image": "0.0015",
+            "input_cache_read": "0.00015",
+            "input_cache_write": "0.0000833333333333333",
+            "internal_reasoning": "0.0075",
+            "prompt": "0.0015",
             "web_search": "0.014"
           },
           "providerId": "google-ai-studio",
@@ -8021,13 +8021,13 @@
           "modelName": "gemini-3.7-flash",
           "parallelToolCalls": false,
           "pricing": {
-            "audio_input": "0.00075",
-            "completion": "0.00375",
-            "image": "0.00075",
-            "input_cache_read": "0.000075",
-            "input_cache_write": "0.0000416667",
-            "internal_reasoning": "0.00375",
-            "prompt": "0.00075",
+            "audio_input": "0.0015",
+            "completion": "0.0075",
+            "image": "0.0015",
+            "input_cache_read": "0.00015",
+            "input_cache_write": "0.0000833333333333333",
+            "internal_reasoning": "0.0075",
+            "prompt": "0.0015",
             "web_search": "0.014"
           },
           "providerId": "google-vertex",
@@ -8057,13 +8057,13 @@
           "modelName": "google/gemini-3.7-flash",
           "parallelToolCalls": false,
           "pricing": {
-            "audio_input": "0.00075",
-            "completion": "0.00375",
-            "image": "0.00075",
-            "input_cache_read": "0.000075",
-            "input_cache_write": "0.0000416667",
-            "internal_reasoning": "0.00375",
-            "prompt": "0.00075",
+            "audio_input": "0.0015",
+            "completion": "0.0075",
+            "image": "0.0015",
+            "input_cache_read": "0.00015",
+            "input_cache_write": "0.0000833333333333333",
+            "internal_reasoning": "0.0075",
+            "prompt": "0.0015",
             "web_search": "0.007"
           },
           "providerId": "novita",
@@ -8135,51 +8135,51 @@
         "prices": [
           {
             "component": "input",
-            "list_price": "0.75",
-            "max_price": "0.75",
-            "price": "0.6375",
+            "list_price": "1.5",
+            "max_price": "1.5",
+            "price": "1.275",
             "unit": "1m_tokens"
           },
           {
             "component": "output",
-            "list_price": "3.75",
-            "max_price": "3.75",
-            "price": "3.1875",
+            "list_price": "7.5",
+            "max_price": "7.5",
+            "price": "6.375",
             "unit": "1m_tokens"
           },
           {
             "component": "cache_read",
-            "list_price": "0.075",
-            "max_price": "0.075",
-            "price": "0.06375",
+            "list_price": "0.15",
+            "max_price": "0.15",
+            "price": "0.1275",
             "unit": "1m_tokens"
           },
           {
             "component": "cache_write_5m",
-            "list_price": "0.0416666666666667",
-            "max_price": "0.0416666666666667",
-            "price": "0.035416666666666695",
+            "list_price": "0.0833333333333333",
+            "max_price": "0.0833333333333333",
+            "price": "0.070833333333333305",
             "unit": "1m_tokens"
           },
           {
             "component": "reasoning",
-            "list_price": "3.75",
-            "max_price": "3.75",
-            "price": "3.1875",
+            "list_price": "7.5",
+            "max_price": "7.5",
+            "price": "6.375",
             "unit": "1m_tokens"
           },
           {
             "component": "image_input",
-            "list_price": "0.75",
-            "max_price": "0.75",
-            "price": "0.6375",
+            "list_price": "1.5",
+            "max_price": "1.5",
+            "price": "1.275",
             "unit": "1m_tokens"
           },
           {
             "component": "audio_input",
-            "list_price": "0.75",
-            "max_price": "0.75",
-            "price": "0.6375",
+            "list_price": "1.5",
+            "max_price": "1.5",
+            "price": "1.275",
             "unit": "1m_tokens"
           },
           {
@@ -8194,13 +8194,13 @@
         "status": "priced"
       },
       "pricing": {
-        "audio_input": "0.00000075",
-        "completion": "0.00000375",
-        "image": "0.00000075",
-        "input_cache_read": "0.000000075",
-        "input_cache_write": "0.0000000416666667",
-        "internal_reasoning": "0.00000375",
-        "prompt": "0.00000075",
+        "audio_input": "0.0000015",
+        "completion": "0.0000075",
+        "image": "0.0000015",
+        "input_cache_read": "0.00000015",
+        "input_cache_write": "0.0000000833333333",
+        "internal_reasoning": "0.0000075",
+        "prompt": "0.0000015",
         "web_search": "0.014"
       },
       "providers": [
@@ -8212,13 +8212,13 @@
           "modelName": "gemini-3.8-flash",
           "parallelToolCalls": false,
           "pricing": {
-            "audio_input": "0.00075",
-            "completion": "0.00375",
-            "image": "0.00075",
-            "input_cache_read": "0.000075",
-            "input_cache_write": "0.0000416666666666667",
-            "internal_reasoning": "0.00375",
-            "prompt": "0.00075",
+            "audio_input": "0.0015",
+            "completion": "0.0075",
+            "image": "0.0015",
+            "input_cache_read": "0.00015",
+            "input_cache_write": "0.0000833333333333333",
+            "internal_reasoning": "0.0075",
+            "prompt": "0.0015",
             "web_search": "0.014"
           },
           "providerId": "google-ai-studio",
@@ -8246,13 +8246,13 @@
           "modelName": "gemini-3.8-flash",
           "parallelToolCalls": false,
           "pricing": {
-            "audio_input": "0.00075",
-            "completion": "0.00375",
-            "image": "0.00075",
-            "input_cache_read": "0.000075",
-            "input_cache_write": "0.0000416666666666667",
-            "internal_reasoning": "0.00375",
-            "prompt": "0.00075",
+            "audio_input": "0.0015",
+            "completion": "0.0075",
+            "image": "0.0015",
+            "input_cache_read": "0.00015",
+            "input_cache_write": "0.0000833333333333333",
+            "internal_reasoning": "0.0075",
+            "prompt": "0.0015",
             "web_search": "0.014"
           },
           "providerId": "google-vertex",
@@ -8282,13 +8282,13 @@
           "modelName": "google/gemini-3.8-flash",
           "parallelToolCalls": false,
           "pricing": {
-            "audio_input": "0.00075",
-            "completion": "0.00375",
-            "image": "0.00075",
-            "input_cache_read": "0.000075",
-            "input_cache_write": "0.0000416666666666667",
-            "internal_reasoning": "0.00375",
-            "prompt": "0.00075",
+            "audio_input": "0.0015",
+            "completion": "0.0075",
+            "image": "0.0015",
+            "input_cache_read": "0.00015",
+            "input_cache_write": "0.0000833333333333333",
+            "internal_reasoning": "0.0075",
+            "prompt": "0.0015",
             "web_search": "0.014"
           },
           "providerId": "novita",
@@ -8315,13 +8315,13 @@
           "modelName": "gemini-3.8-flash",
           "parallelToolCalls": false,
           "pricing": {
-            "audio_input": "0.00075",
-            "completion": "0.00375",
-            "image": "0.00075",
-            "input_cache_read": "0.000075",
-            "input_cache_write": "0.0000416666666666667",
-            "internal_reasoning": "0.00375",
-            "prompt": "0.00075"
+            "audio_input": "0.0015",
+            "completion": "0.0075",
+            "image": "0.0015",
+            "input_cache_read": "0.00015",
+            "input_cache_write": "0.0000833333333333333",
+            "internal_reasoning": "0.0075",
+            "prompt": "0.0015"
           },
           "providerId": "computebase",
           "reasoning": true,
@@ -8417,7 +8417,7 @@
           },
           {
             "component": "image_input",
-            "price": "2",
+            "price": "4",
             "unit": "1m_tokens"
           },
           {
@@ -8437,7 +8437,7 @@
       "pricing": {
         "audio_input": "0.000004",
         "completion": "0.00002",
-        "image": "0.000002",
+        "image": "0.000004",
         "input_cache_read": "0.0000002",
         "input_cache_write": "0.0000001875",
         "internal_reasoning": "0.00002",
@@ -8456,7 +8456,7 @@
           "pricing": {
             "audio_input": "0.004",
             "completion": "0.02",
-            "image": "0.002",
+            "image": "0.004",
             "input_cache_read": "0.0002",
             "input_cache_write": "0.0001875",
             "internal_reasoning": "0.02",
@@ -8489,7 +8489,7 @@
           "pricing": {
             "audio_input": "0.004",
             "completion": "0.02",
-            "image": "0.002",
+            "image": "0.004",
             "input_cache_read": "0.0002",
             "input_cache_write": "0.0001875",
             "internal_reasoning": "0.02",
@@ -8589,7 +8589,7 @@
           },
           {
             "component": "image_input",
-            "price": "2",
+            "price": "4",
             "unit": "1m_tokens"
           },
           {
@@ -8609,7 +8609,7 @@
       "pricing": {
         "audio_input": "0.000004",
         "completion": "0.00002",
-        "image": "0.000002",
+        "image": "0.000004",
         "input_cache_read": "0.0000002",
         "input_cache_write": "0.0000001875",
         "internal_reasoning": "0.00002",
@@ -8628,7 +8628,7 @@
           "pricing": {
             "audio_input": "0.004",
             "completion": "0.02",
-            "image": "0.002",
+            "image": "0.004",
             "input_cache_read": "0.0002",
             "input_cache_write": "0.0001875",
             "internal_reasoning": "0.02",
@@ -8661,7 +8661,7 @@
           "pricing": {
             "audio_input": "0.004",
             "completion": "0.02",
-            "image": "0.002",
+            "image": "0.004",
             "input_cache_read": "0.0002",
             "input_cache_write": "0.0001875",
             "internal_reasoning": "0.02",
@@ -14386,10 +14386,10 @@
         "tiered": true
       },
       "pricing": {
-        "completion": "0.00002",
-        "input_cache_read": "0.0000004",
-        "input_cache_write": "0.000005",
-        "prompt": "0.000004",
+        "completion": "0.00003",
+        "input_cache_read": "0.0000005",
+        "input_cache_write": "0.00000625",
+        "prompt": "0.000005",
         "web_search": "0.014"
       },
       "providers": [
@@ -14401,23 +14401,23 @@
           "modelName": "gpt-5.6-sol",
           "parallelToolCalls": false,
           "pricing": {
-            "completion": "0.02",
-            "input_cache_read": "0.0004",
-            "input_cache_write": "0.005",
-            "prompt": "0.004",
+            "completion": "0.03",
+            "input_cache_read": "0.0005",
+            "input_cache_write": "0.00625",
+            "prompt": "0.005",
             "tiers": [
               {
-                "completion": "0.02",
-                "input_cache_read": "0.0004",
+                "completion": "0.03",
+                "input_cache_read": "0.0005",
                 "name": "Short Context",
-                "prompt": "0.004",
+                "prompt": "0.005",
                 "up_to_tokens": 272000
               },
               {
-                "completion": "0.03",
-                "input_cache_read": "0.0008",
+                "completion": "0.045",
+                "input_cache_read": "0.001",
                 "name": "Long Context",
-                "prompt": "0.008",
+                "prompt": "0.01",
                 "up_to_tokens": 1050000
               }
             ],
@@ -25457,7 +25457,7 @@
         "prices": [
           {
             "component": "input",
-            "price": "0.002",
+            "price": "0.016",
             "unit": "1k_characters"
           }
         ],
@@ -25466,7 +25466,7 @@
       },
       "pricing": {
         "completion": "0",
-        "prompt": "0.002"
+        "prompt": "0.016"
       },
       "providers": [
         {
@@ -25476,7 +25476,7 @@
           "parallelToolCalls": false,
           "pricing": {
             "completion": "",
-            "price_per_1k_char": "0.002",
+            "price_per_1k_char": "0.016",
             "prompt": ""
           },
           "providerId": "google-ai-studio",
@@ -25525,7 +25525,7 @@
         "prices": [
           {
             "component": "input",
-            "price": "0.004",
+            "price": "0.038",
             "unit": "1k_characters"
           }
         ],
@@ -25534,7 +25534,7 @@
       },
       "pricing": {
         "completion": "0",
-        "prompt": "0.004"
+        "prompt": "0.038"
       },
       "providers": [
         {
@@ -25544,7 +25544,7 @@
           "parallelToolCalls": false,
           "pricing": {
             "completion": "",
-            "price_per_1k_char": "0.004",
+            "price_per_1k_char": "0.038",
             "prompt": ""
           },
           "providerId": "google-ai-studio",
@@ -25593,7 +25593,7 @@
         "prices": [
           {
             "component": "input",
-            "price": "0.004",
+            "price": "0.033",
             "unit": "1k_characters"
           }
         ],
@@ -25602,7 +25602,7 @@
       },
       "pricing": {
         "completion": "0",
-        "prompt": "0.004"
+        "prompt": "0.033"
       },
       "providers": [
         {
@@ -25612,7 +25612,7 @@
           "parallelToolCalls": false,
           "pricing": {
             "completion": "",
-            "price_per_1k_char": "0.004",
+            "price_per_1k_char": "0.033",
             "prompt": ""
           },
           "providerId": "google-ai-studio",
@@ -25661,7 +25661,7 @@
         "prices": [
           {
             "component": "input",
-            "price": "0.0012",
+            "price": "0.019",
             "unit": "1k_characters"
           }
         ],
@@ -25670,7 +25670,7 @@
       },
       "pricing": {
         "completion": "0",
-        "prompt": "0.0012"
+        "prompt": "0.019"
       },
       "providers": [
         {
@@ -25680,7 +25680,7 @@
           "parallelToolCalls": false,
           "pricing": {
             "completion": "",
-            "price_per_1k_char": "0.0012",
+            "price_per_1k_char": "0.019",
             "prompt": ""
           },
           "providerId": "google-ai-studio",
@@ -25729,7 +25729,7 @@
         "prices": [
           {
             "component": "input",
-            "price": "0.0018",
+            "price": "0.027",
             "unit": "1k_characters"
           }
         ],
@@ -25738,7 +25738,7 @@
       },
       "pricing": {
         "completion": "0",
-        "prompt": "0.0018"
+        "prompt": "0.027"
       },
       "providers": [
         {
@@ -25748,7 +25748,7 @@
           "parallelToolCalls": false,
           "pricing": {
             "completion": "",
-            "price_per_1k_char": "0.0018",
+            "price_per_1k_char": "0.027",
             "prompt": ""
           },
           "providerId": "google-ai-studio",
